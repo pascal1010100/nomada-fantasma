@@ -176,6 +176,21 @@ try {
                 assert(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "Card overflow");
               }
               await p.locator("#destinos").screenshot({ path: join(output, `destinations-${locale}-${width}-${theme}.png`), animations: "disabled" });
+              const activeLink = atitlan.locator("a");
+              const activePhoto = atitlan.locator("img");
+              await activePhoto.scrollIntoViewIfNeeded();
+              assert(await activePhoto.evaluate(img => {
+                const r = img.getBoundingClientRect();
+                const target = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                return target?.closest("a")?.getAttribute("href") === img.closest("article")?.querySelector("a")?.getAttribute("href");
+              }), "Photo should activate the native destination link");
+              await activeLink.focus();
+              assert(await activeLink.evaluate(el => document.activeElement === el), "Destination link should receive keyboard focus");
+              assert(await activeLink.evaluate(el => el.getBoundingClientRect().height >= 44), "Destination link must be a 44px touch target");
+              if (width === 1440 && theme === "dark") {
+                await activeLink.press("Enter");
+                await p.waitForURL(url => url.pathname === "/" + locale + "/rutas-magicas/lago-atitlan");
+              }
 
             }
           } finally {
