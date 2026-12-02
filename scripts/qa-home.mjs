@@ -114,6 +114,51 @@ try {
     });
   }
   await context.close();
+
+  // Capture the real Routes hero in both themes and languages.
+  // Use separate contexts to avoid stored theme state crossing configurations.
+  for (const width of [320, 375, 768, 1440]) {
+    for (const locale of ["es", "en"]) {
+      for (const theme of ["dark", "light"]) {
+        await check(`routes ${locale} ${width} ${theme} layout`, async () => {
+          const ctx = await browser.newContext({ viewport: { width, height: width <= 375 ? 812 : 900 }, colorScheme: theme, reducedMotion: "reduce" });
+          try {
+            await ctx.addInitScript(value => localStorage.setItem("nf-theme", value), theme);
+            await ctx.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
+            const p = await ctx.newPage();
+            const response = await p.goto(new URL("/" + locale + "/rutas-magicas", base).href, { waitUntil: "domcontentloaded" });
+            assert(response?.ok(), "Routes page failed");
+            const hero = p.locator('section[aria-labelledby="nf-routes-title"]');
+            await hero.waitFor();
+            await p.waitForFunction(dark => document.documentElement.classList.contains("dark") === dark, theme === "dark");
+            await p.evaluate(() => document.fonts.ready);
+            assert.equal(await p.locator("h1").count(), 1);
+            const layout = await hero.evaluate(el => {
+              const title = el.querySelector("h1");
+              const search = el.querySelector('input[type="search"]');
+              const rect = element => {
+                const r = element.getBoundingClientRect();
+                return { left: r.left, right: r.right, width: r.width };
+              };
+              return { viewport: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth, title: rect(title), search: rect(search) };
+            });
+            assert(layout.scrollWidth <= layout.viewport + 1, "Page overflow");
+            for (const item of [layout.title, layout.search]) {
+              assert(item.left >= -1 && item.right <= layout.viewport + 1, "Hero content clipped");
+              assert(Math.abs((item.left + item.right) / 2 - layout.viewport / 2) < 3, "Hero is not centered");
+            }
+            assert(await hero.locator('a[href="#destinos"]').isVisible());
+            assert(await hero.locator('a[href="/' + locale + '/shuttles"]').isVisible());
+            if (width === 375 || width === 1440) {
+              await p.screenshot({ path: join(output, `routes-${locale}-${width}-${theme}.png`), animations: "disabled" });
+            }
+          } finally {
+            await ctx.close();
+          }
+        });
+      }
+    }
+  }
 } finally {
   await browser.close();
 }
