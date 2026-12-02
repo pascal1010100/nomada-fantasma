@@ -12,7 +12,7 @@ interface TownMapProps {
 
 const MapClient = dynamic(() => import('../../mapa/MapClient'), {
     ssr: false,
-    loading: () => {
+    loading: function LoadingPlaceholder() {
         const t = useTranslations('Map');
         return (
             <div className="h-[300px] flex items-center justify-center bg-gray-200 dark:bg-gray-700 rounded-lg">
