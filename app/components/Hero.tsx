@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Bus, Compass } from "lucide-react";
+import { ArrowUpRight, Bus, Compass, Pause, Play } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 /**
@@ -12,6 +14,12 @@ import { useLocale, useTranslations } from "next-intl";
 export default function Hero() {
   const t = useTranslations("Hero");
   const locale = useLocale();
+  const reduceMotion = useReducedMotion();
+  const [paused, setPaused] = useState(false);
+  const active = !reduceMotion && !paused;
+  const sonarLabel = locale === "es"
+    ? (paused ? "Reanudar sonar" : "Pausar sonar")
+    : (paused ? "Resume sonar" : "Pause sonar");
 
   return (
     <section
@@ -35,6 +43,38 @@ export default function Hero() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(8,15,19,0.88),rgba(8,15,19,0.36)_55%,transparent_100%)] lg:block"
         />
+
+        {/* A quiet cartographic signature: static rings plus animated sonar pulses. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-[-22%] top-[2%] aspect-square w-[88%] max-w-[650px] opacity-70 sm:right-[-8%] sm:top-[-8%] lg:right-[-4%] lg:top-[0%] lg:w-[53%]"
+        >
+          <svg viewBox="0 0 480 480" fill="none" className="h-full w-full">
+            <g stroke="#a4e0d5" strokeWidth="0.7">
+              <circle cx="240" cy="240" r="76" opacity="0.34" />
+              <circle cx="240" cy="240" r="130" opacity="0.26" />
+              <circle cx="240" cy="240" r="185" opacity="0.19" strokeDasharray="2 6" />
+              <path d="M240 38v23m0 358v23M38 240h23m358 0h23" opacity="0.6" />
+              <path d="M240 225v30m-15-15h30" opacity="0.65" />
+            </g>
+            <circle cx="240" cy="240" r="3" fill="#a4e0d5" />
+            {active && [0, 2.4, 4.8].map((delay) => (
+              <motion.circle
+                key={delay}
+                cx="240"
+                cy="240"
+                r="190"
+                stroke="#a4e0d5"
+                strokeWidth="1.2"
+                vectorEffect="non-scaling-stroke"
+                style={{ transformOrigin: "240px 240px", transformBox: "view-box" }}
+                initial={{ scale: 0.16, opacity: 0 }}
+                animate={{ scale: [0.16, 0.26, 1.12], opacity: [0, 0.65, 0] }}
+                transition={{ duration: 7.2, delay, repeat: Infinity, ease: "linear", times: [0, 0.12, 1] }}
+              />
+            ))}
+          </svg>
+        </div>
 
         <div className="relative flex flex-1 flex-col justify-end px-6 pb-9 pt-28 sm:px-10 sm:pb-14 lg:px-16 lg:pb-20 lg:pt-40">
           <div className="mb-auto flex items-center gap-3 pb-14 text-xs font-medium uppercase tracking-[0.22em] text-[#d7e7df]">
@@ -71,7 +111,17 @@ export default function Hero() {
 
         <div className="relative flex items-center justify-between gap-4 border-t border-white/15 bg-[#080f13]/75 px-6 py-4 text-[11px] font-medium uppercase tracking-[0.16em] text-[#c4d6ce] sm:px-10 lg:px-16">
           <span>Lago de Atitlán · Guatemala</span>
-          <Compass aria-hidden="true" className="h-5 w-5 shrink-0 text-[#a4e0d5]" />
+          {!reduceMotion ? (
+            <button
+              type="button"
+              aria-label={sonarLabel}
+              title={sonarLabel}
+              onClick={() => setPaused((value) => !value)}
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 text-[#a4e0d5] transition-colors hover:bg-white/10 motion-reduce:transition-none"
+            >
+              {paused ? <Play aria-hidden="true" className="h-4 w-4" /> : <Pause aria-hidden="true" className="h-4 w-4" />}
+            </button>
+          ) : <Compass aria-hidden="true" className="h-5 w-5 shrink-0 text-[#a4e0d5]" />}
         </div>
       </div>
     </section>
