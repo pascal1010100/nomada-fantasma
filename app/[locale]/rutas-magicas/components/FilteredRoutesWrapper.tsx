@@ -29,8 +29,9 @@ interface FilteredRoutesWrapperProps {
   routes: Route[];
   region?: Region;
   searchQuery?: string;
+  onClearSearch?: () => void;
 }
 
-export default function FilteredRoutesWrapper({ routes, region, searchQuery = '' }: FilteredRoutesWrapperProps) {
-  return <FilteredRoutes routes={routes} region={region} searchQuery={searchQuery} />;
+export default function FilteredRoutesWrapper({ routes, region, searchQuery = '', onClearSearch }: FilteredRoutesWrapperProps) {
+  return <FilteredRoutes routes={routes} region={region} searchQuery={searchQuery} onClearSearch={onClearSearch} />;
 }
