@@ -1,0 +1,100 @@
+// Read-only browser smoke tests. Run against a locally built Next.js server.
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.NF_PLAYWRIGHT_MODULE || "playwright");
+const base = new URL(process.env.NF_QA_BASE_URL || "http://127.0.0.1:3100");
+assert(["127.0.0.1", "localhost"].includes(base.hostname), "QA is local-only");
+const output = process.env.NF_QA_OUTPUT || "test-results/home";
+await mkdir(output, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const failures = [];
+const check = async (name, fn) => {
+  try { await fn(); console.log("PASS " + name); }
+  catch (error) { failures.push(name + ": " + error.message); console.error("FAIL " + name + ": " + error.message); }
+};
+
+try {
+  for (const width of [320, 375, 768, 1024, 1440, 1920]) {
+    for (const locale of ["es", "en"]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: "dark", reducedMotion: "reduce" });
+      // Never call external services, submit bookings, or send messages.
+      await context.route("**/*", route => {
+        const request = route.request();
+        const url = new URL(request.url());
+        return url.origin === base.origin && ["GET", "HEAD"].includes(request.method())
+          ? route.continue() : route.abort();
+      });
+      const page = await context.newPage();
+      const label = locale + " " + width;
+      await check(label + " loads without horizontal overflow", async () => {
+        const response = await page.goto(new URL("/" + locale, base).href, { waitUntil: "domcontentloaded" });
+        assert(response?.ok(), "Expected HTTP success");
+        await page.locator("#nf-home-title").waitFor();
+        assert.equal(await page.locator("html").getAttribute("lang"), locale);
+        assert.equal(await page.locator("h1").count(), 1);
+        assert.equal(await page.locator("#nf-home-title").isVisible(), true);
+        const sizes = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth }));
+        assert(sizes.content <= sizes.viewport + 1, "Horizontal overflow: " + JSON.stringify(sizes));
+      });
+      await check(label + " localized discovery links", async () => {
+        for (const href of ["/rutas-magicas", "/shuttles", "/mapa?town=san-pedro"]) {
+          const link = page.locator('main a[href="/' + locale + href + '"]').first();
+          assert(await link.isVisible(), "Missing visible link " + href);
+        }
+        assert.equal(await page.getByRole("button", { name: /pausar animación|pause sonar animation/i }).count(), 0);
+      });
+      if (width === 375 || width === 1440) {
+        await check(label + " dark and light screenshots", async () => {
+          await page.getByRole("button", { name: "Tema oscuro", exact: true }).filter({ visible: true }).click();
+          await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
+          await page.screenshot({ path: join(output, locale + "-" + width + "-dark.png"), fullPage: true, animations: "disabled" });
+          await page.getByRole("button", { name: "Tema claro", exact: true }).filter({ visible: true }).click();
+          await page.waitForFunction(() => !document.documentElement.classList.contains("dark"));
+          await page.screenshot({ path: join(output, locale + "-" + width + "-light.png"), fullPage: true, animations: "disabled" });
+        });
+      }
+      if (width === 375) {
+        await check(label + " mobile menu and focus restoration", async () => {
+          const trigger = page.getByRole("button", { name: locale === "es" ? "Abrir menú" : "Open menu" });
+          await trigger.click();
+          const drawer = page.getByRole("dialog");
+          await drawer.waitFor({ state: "visible" });
+          await page.waitForFunction(() => document.querySelector("#mobile-drawer")?.contains(document.activeElement));
+          await page.keyboard.press("Escape");
+          await drawer.waitFor({ state: "hidden" });
+          assert(await trigger.evaluate(el => document.activeElement === el));
+        });
+      }
+      await context.close();
+    }
+  }
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
+  await context.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
+  const page = await context.newPage();
+  await check("sonar pause and resume", async () => {
+    await page.goto(new URL("/es", base).href);
+    await page.getByRole("button", { name: "Pausar animación del sonar" }).click();
+    await page.getByRole("button", { name: "Reanudar animación del sonar" }).click();
+    assert(await page.getByRole("button", { name: "Pausar animación del sonar" }).isVisible());
+  });
+  await check("concierge opens and closes without sending messages", async () => {
+    const trigger = page.getByRole("button", { name: "Abrir opciones de ayuda" });
+    await trigger.click();
+    const panel = page.locator("#quick-contact-panel");
+    await panel.waitFor({ state: "visible" });
+    assert.equal(await panel.locator('a[href^="mailto:"]').count(), 1);
+    assert.equal(await panel.locator("a").count(), 2);
+    await page.keyboard.press("Escape");
+    await panel.waitFor({ state: "hidden" });
+    assert(await trigger.evaluate(el => document.activeElement === el));
+  });
+  await context.close();
+} finally {
+  await browser.close();
+}
+if (failures.length) throw new Error(failures.join("\n"));
+console.log("All Home browser smoke checks passed.");
