@@ -38,7 +38,7 @@ export default function Navbar() {
   const rafId = useRef<number | null>(null);
 
   const isHome = pathname === `/${locale}` || pathname === `/${locale}/` || pathname === "/";
-  const hasHero = isHome || pathname.includes("/rutas-magicas");
+  const hasHero = isHome || pathname === `/${locale}/rutas-magicas` || pathname === `/${locale}/rutas-magicas/`;
 
   const isActive = (href: string) => {
     // Standardize href and pathname to compare without locale prefix
