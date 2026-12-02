@@ -2,42 +2,25 @@
 
 import { motion } from 'framer-motion';
 import { SearchInput } from '@/components/ui/SearchInput';
-import { useState, useEffect, useCallback, KeyboardEvent } from 'react';
+import type { KeyboardEvent } from 'react';
+import { useLocale } from 'next-intl';
 
 interface SearchBarProps {
   onSearch: (query: string) => void;
   placeholder?: string;
   className?: string;
   value?: string;
-  defaultValue?: string;
-  delay?: number;
 }
 
 export default function SearchBar({ 
   onSearch, 
   placeholder = 'Buscar rutas...',
   className = '',
-  value,
-  defaultValue = '',
-  delay = 300
+  value: searchQuery = '',
 }: SearchBarProps) {
-  // Use value if provided, otherwise use defaultValue
-  const [searchQuery, setSearchQuery] = useState(value ?? defaultValue);
-  
-  // Update internal state when value prop changes
-  useEffect(() => {
-    if (value !== undefined) {
-      setSearchQuery(value);
-    }
-  }, [value]);
-  
-  // Debounce search
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      onSearch(searchQuery);
-    }, delay);
-    
-    return () => clearTimeout(timer);
+  const locale = useLocale();
+  const handleClear = () => onSearch('');
+  return () => clearTimeout(timer);
   }, [searchQuery, onSearch, delay]);
 
   const handleClear = useCallback(() => {
@@ -53,7 +36,8 @@ export default function SearchBar({
     >
       <SearchInput
         value={searchQuery}
-        onChange={(value: string) => setSearchQuery(value)}
+        onChange={onSearch}
+        aria-label={placeholder}
         placeholder={placeholder}
         onClear={handleClear}
         showClear={!!searchQuery}
@@ -72,7 +56,7 @@ export default function SearchBar({
           initial={{ opacity: 0, y: -5 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          Buscando: <span className="font-medium text-cyberPurple">{searchQuery}</span>
+          {locale === "es" ? "Buscando:" : "Searching:"} <span className="font-medium text-cyberPurple">{searchQuery}</span>
         </motion.div>
       )}
     </motion.div>
