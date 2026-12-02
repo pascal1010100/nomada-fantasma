@@ -9,10 +9,10 @@ import { useLocale, useTranslations } from "next-intl"
 
 export default function HeroSection({
   onSearch,
-  defaultQuery = "",
+  searchQuery = "",
 }: {
   onSearch?: (query: string) => void
-  defaultQuery?: string
+  searchQuery?: string
 }) {
   const t = useTranslations("Routes")
   const locale = useLocale()
@@ -78,7 +78,7 @@ export default function HeroSection({
           >
             <SearchBar
               onSearch={handleSearch}
-              defaultValue={defaultQuery}
+              value={searchQuery}
               placeholder={t("search")}
               className="w-full"
             />
