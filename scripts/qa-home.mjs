@@ -190,6 +190,24 @@ try {
               if (width === 1440 && theme === "dark") {
                 await activeLink.press("Enter");
                 await p.waitForURL(url => url.pathname === "/" + locale + "/rutas-magicas/lago-atitlan");
+                const detail = p.locator('section[aria-labelledby="nf-route-detail-title"]');
+                await detail.waitFor();
+                assert.equal(await p.locator("h1").count(), 1);
+                assert(await detail.locator('a[href="/' + locale + '/rutas-magicas"]').isVisible(), "Return link missing");
+                const cover = detail.locator("img");
+                await p.waitForFunction(img => img.complete && img.naturalWidth > 0, await cover.elementHandle());
+                assert(await p.locator('main a[href="/' + locale + '/mapa"]').first().isVisible(), "Map link missing");
+                assert(await p.locator('main a[href="/' + locale + '/contacto"]').first().isVisible(), "Support link missing");
+                const townAnchors = p.locator('main a[href="#pueblos-section"]');
+                if (await townAnchors.count()) assert.equal(await p.locator("#pueblos-section").count(), 1);
+                await p.screenshot({ path: join(output, `atitlan-${locale}-1440-dark.png`), animations: "disabled" });
+                await p.setViewportSize({ width: 375, height: 812 });
+                assert(await detail.evaluate(el => {
+                  const title = el.querySelector("h1");
+                  const r = title.getBoundingClientRect();
+                  return r.left >= 0 && r.right <= document.documentElement.clientWidth + 1 && document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1;
+                }), "Detail hero overflows mobile");
+                await p.screenshot({ path: join(output, `atitlan-${locale}-375-dark.png`), animations: "disabled" });
               }
 
             }
