@@ -38,6 +38,9 @@ try {
         assert.equal(await page.locator("h1").count(), 1);
         assert.equal(await page.locator("#nf-home-title").isVisible(), true);
         const sizes = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth }));
+        const brand = page.locator("header nav > a").first();
+        assert(await brand.isVisible());
+        assert(await brand.evaluate(el => { const text = el.lastElementChild; return !!text && text.scrollWidth <= text.clientWidth + 1 && el.getBoundingClientRect().right <= document.documentElement.clientWidth; }), "Brand text is clipped");
         assert(sizes.content <= sizes.viewport + 1, "Horizontal overflow: " + JSON.stringify(sizes));
       });
       await check(label + " localized discovery links", async () => {
@@ -49,10 +52,18 @@ try {
       });
       if (width === 375 || width === 1440) {
         await check(label + " dark and light screenshots", async () => {
-          await page.getByRole("button", { name: "Tema oscuro", exact: true }).filter({ visible: true }).click();
+          const chooseTheme = async (name) => {
+            if (width < 480) await page.getByRole("button", { name: locale === "es" ? "Abrir menú" : "Open menu" }).click();
+            await page.getByRole("button", { name, exact: true }).filter({ visible: true }).click();
+            if (width < 480) {
+              await page.keyboard.press("Escape");
+              await page.getByRole("dialog").waitFor({ state: "hidden" });
+            }
+          };
+          await chooseTheme("Tema oscuro");
           await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
           await page.screenshot({ path: join(output, locale + "-" + width + "-dark.png"), fullPage: true, animations: "disabled" });
-          await page.getByRole("button", { name: "Tema claro", exact: true }).filter({ visible: true }).click();
+          await chooseTheme("Tema claro");
           await page.waitForFunction(() => !document.documentElement.classList.contains("dark"));
           await page.screenshot({ path: join(output, locale + "-" + width + "-light.png"), fullPage: true, animations: "disabled" });
         });
