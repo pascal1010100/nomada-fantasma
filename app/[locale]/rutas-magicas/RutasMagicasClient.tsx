@@ -1,8 +1,7 @@
 'use client';
 
-import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import { useDebounce } from '@/app/_hooks/useDebounce';
-import { useState, useCallback, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useDeferredValue } from 'react';
 import HeroSection from './components/HeroSection';
 import FilteredRoutesWrapper from './components/FilteredRoutesWrapper';
 import { Region, Route } from './lib/types';
@@ -20,40 +19,20 @@ interface RutasMagicasClientProps {
 
 export default function RutasMagicasClient({ routes }: RutasMagicasClientProps) {
   const t = useTranslations('Routes');
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [searchQuery, setSearchQuery] = useState('');
-  const debouncedSearchQuery = useDebounce(searchQuery, 300);
+  const searchQuery = searchParams.get('q') || '';
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const region = searchParams.get('region') as Region | null;
 
-  // Sincronizar el estado con los parámetros de la URL
-  useEffect(() => {
-    const query = searchParams.get('q') || '';
-    setSearchQuery(query);
-  }, [searchParams]);
-
-  // Actualizar la URL cuando cambia la búsqueda
-  useEffect(() => {
-    const params = new URLSearchParams(searchParams.toString());
-
-    if (debouncedSearchQuery) {
-      params.set('q', debouncedSearchQuery);
-    } else {
-      params.delete('q');
-    }
-
-    const newUrl = `${pathname}${params.toString() ? `?${params.toString()}` : ''}`;
-    const currentUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
-
-    if (newUrl !== currentUrl) {
-      router.replace(newUrl, { scroll: false });
-    }
-  }, [debouncedSearchQuery, pathname, router, searchParams]);
-
+  // The URL is the source of truth. Next.js integrates native history updates
+  // with useSearchParams, without a new server navigation for each keystroke.
   const handleSearch = useCallback((query: string) => {
-    setSearchQuery(query);
+    const url = new URL(window.location.href);
+    if (query) url.searchParams.set('q', query);
+    else url.searchParams.delete('q');
+    if (url.href !== window.location.href) window.history.replaceState(null, '', url.href);
   }, []);
+  const clearSearch = useCallback(() => handleSearch(''), [handleSearch]);
 
   return (
     <div className="relative min-h-screen overflow-x-hidden">
@@ -68,9 +47,9 @@ export default function RutasMagicasClient({ routes }: RutasMagicasClientProps) 
       <div className="relative nf-page-safe-loose">
         <ParticlesBackground />
 
-        <HeroSection onSearch={handleSearch} defaultQuery={searchQuery} />
+        <HeroSection onSearch={handleSearch} searchQuery={searchQuery} />
 
-        <main className="relative z-10">
+        <div className="relative z-10">
           <div id="destinos" className="nf-scroll-mt-nav max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12 md:pt-20 md:pb-16 lg:pt-24 lg:pb-20">
             <div className="mx-auto mb-10 max-w-3xl text-center md:mb-14">
               <div className="mb-4 inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.24em] text-primary">
@@ -86,10 +65,11 @@ export default function RutasMagicasClient({ routes }: RutasMagicasClientProps) 
             <FilteredRoutesWrapper
               routes={routes}
               region={region || undefined}
-              searchQuery={searchQuery}
+              searchQuery={deferredSearchQuery}
+              onClearSearch={clearSearch}
             />
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );
