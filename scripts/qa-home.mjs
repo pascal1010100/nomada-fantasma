@@ -162,6 +162,21 @@ try {
             assert(await hero.locator('a[href="/' + locale + '/shuttles"]').isVisible());
             if (width === 375 || width === 1440) {
               await p.screenshot({ path: join(output, `routes-${locale}-${width}-${theme}.png`), animations: "disabled" });
+              const cards = p.locator("#destinos [data-route-card]");
+              await cards.first().waitFor();
+              assert.equal(await cards.count(), 3);
+              const atitlan = cards.filter({ has: p.locator('a[href="/' + locale + '/rutas-magicas/lago-atitlan"]') });
+              assert.equal(await atitlan.count(), 1);
+              assert.equal(await cards.locator("a").count(), 1, "Coming-soon destinations must not navigate");
+              for (const card of await cards.all()) {
+                await card.scrollIntoViewIfNeeded();
+                const photo = card.locator("img");
+                await photo.waitFor();
+                await p.waitForFunction(el => el.complete && el.naturalWidth > 0, await photo.elementHandle());
+                assert(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "Card overflow");
+              }
+              await p.locator("#destinos").screenshot({ path: join(output, `destinations-${locale}-${width}-${theme}.png`), animations: "disabled" });
+
             }
           } finally {
             await ctx.close();
