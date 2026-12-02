@@ -1,39 +1,57 @@
-// app/components/layout/Footer.tsx
 "use client";
 
 import Link from "next/link";
-import { Mail, MapPin } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { ArrowUpRight, Ghost, Mail, MapPin } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 
 export default function Footer() {
   const t = useTranslations("Footer");
+  const nav = useTranslations("Navigation");
+  const locale = useLocale();
+  const links = [
+    { href: "/rutas-magicas", label: nav("routes") },
+    { href: "/shuttles", label: nav("shuttles") },
+    { href: "/mapa", label: nav("map") },
+    { href: "/contacto", label: t("contact") },
+  ];
 
   return (
-    <footer className="mt-16">
-      <div className="mx-auto w-[min(1200px,96%)] rounded-3xl border border-border/60 bg-card/60 px-6 py-6 sm:px-8 sm:py-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-sm text-muted-foreground">
-            {t("rights", { year: new Date().getFullYear() })}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <a
-              href="mailto:hola@nomadafantasma.com"
-              className="inline-flex items-center gap-2 underline-offset-2 hover:underline"
-            >
-              <Mail className="h-4 w-4" />
-              hola@nomadafantasma.com
-            </a>
-            <span className="opacity-40">•</span>
-            <span className="inline-flex items-center gap-2">
-              <MapPin className="h-4 w-4" />
-              {t("remote")}
-            </span>
-            <span className="opacity-40">•</span>
-            <Link href="/contacto" className="underline-offset-2 hover:underline">
-              {t("contact")}
+    <footer className="mx-auto mt-16 max-w-[1440px] px-4 pb-24 sm:px-6 lg:px-8">
+      <div className="relative isolate overflow-hidden rounded-[24px] border border-border/80 bg-card/70 px-6 py-8 sm:px-10 sm:py-10">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_100%_0%,hsl(var(--primary)/0.07),transparent_55%)]" />
+        <div className="relative grid gap-8 md:grid-cols-[1fr_auto] md:items-start">
+          <div className="min-w-0">
+            <Link href={`/${locale}`} className="group inline-flex items-center gap-3 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-primary/20 bg-background/70 text-primary">
+                <Ghost aria-hidden="true" className="h-5 w-5" />
+              </span>
+              <span className="text-lg font-semibold tracking-[-0.04em] text-foreground">{nav("brandName")}</span>
             </Link>
+            <div className="mt-4 inline-flex items-center gap-2 text-sm text-muted-foreground">
+              <MapPin aria-hidden="true" className="h-4 w-4 shrink-0" />
+              <span>Atitlán · Guatemala</span>
+            </div>
           </div>
+          <nav aria-label={locale === "es" ? "Enlaces del pie de página" : "Footer links"}>
+            <ul className="grid grid-cols-1 gap-x-8 gap-y-1 min-[380px]:grid-cols-2">
+              {links.map(link => (
+                <li key={link.href}>
+                  <Link href={`/${locale}${link.href}`} className="group inline-flex min-h-[44px] items-center gap-2 rounded-md text-sm text-foreground/85 transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
+                    {link.label}
+                    <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+        <div className="relative mt-8 flex flex-col gap-3 border-t border-border/70 pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <span>{t("rights", { year: new Date().getFullYear() })}</span>
+          <a href="mailto:hola@nomadafantasma.com" className="inline-flex min-h-[44px] items-center gap-2 break-all rounded-md text-foreground/85 transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
+            <Mail aria-hidden="true" className="h-4 w-4 shrink-0" />
+            hola@nomadafantasma.com
+          </a>
         </div>
       </div>
     </footer>
