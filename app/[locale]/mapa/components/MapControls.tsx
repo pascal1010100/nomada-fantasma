@@ -17,7 +17,7 @@ const MapControlButton = ({ label, Icon, onClick, active, mode }: MapControlButt
     aria-pressed={active}
     onClick={onClick}
     className={cn(
-      "relative grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary motion-reduce:transition-none",
+      "relative grid h-[46px] w-[46px] min-h-[46px] min-w-[46px] shrink-0 place-items-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary motion-reduce:transition-none",
       active && mode === "ghost" && "border-purple-500/40 bg-purple-500/15 text-purple-700 dark:text-purple-300",
       active && mode === "nomad" && "border-primary/40 bg-primary/10 text-primary"
     )}
@@ -39,7 +39,7 @@ interface MapControlsProps {
   isNomadMode: boolean;
 }
 
-const groupClass = "flex w-[54px] flex-col items-center gap-0.5 rounded-xl border border-border/80 bg-card p-1 shadow-sm";
+const groupClass = "flex w-[58px] flex-col items-center gap-0.5 rounded-xl border border-border/80 bg-card p-1 shadow-sm";
 
 export const MapControls = ({
   onZoomIn,
