@@ -21,8 +21,9 @@ interface FilteredRoutesProps {
   routes: Route[]
   region?: Region
   searchQuery?: string
+  onClearSearch?: () => void
 }
-export default function FilteredRoutes({ routes, region, searchQuery = "" }: FilteredRoutesProps) {
+export default function FilteredRoutes({ routes, region, searchQuery = "", onClearSearch }: FilteredRoutesProps) {
   const t = useTranslations("Routes")
   const td = useTranslations('Data.routes');
 
@@ -59,7 +60,7 @@ export default function FilteredRoutes({ routes, region, searchQuery = "" }: Fil
           </p>
           {searchQuery && (
             <button
-              onClick={() => (window.location.href = window.location.pathname)}
+              onClick={onClearSearch}
               className="mt-4 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-cyberPurple hover:bg-cyberPurple/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyberPurple transition-colors"
             >
               {t("clearSearch")}
