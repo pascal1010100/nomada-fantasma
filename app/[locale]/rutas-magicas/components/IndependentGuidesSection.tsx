@@ -1,5 +1,7 @@
+'use client';
+
 import { Compass } from 'lucide-react';
-import { getLocale } from 'next-intl/server';
+import { useLocale } from 'next-intl';
 import GuideCard from './GuideCard';
 
 type GuideEntry = {
@@ -27,13 +29,13 @@ type IndependentGuidesSectionProps = {
   guides: GuideEntry[];
 };
 
-export default async function IndependentGuidesSection({
+export default function IndependentGuidesSection({
   title,
   subtitle,
   guides,
 }: IndependentGuidesSectionProps) {
+  const locale = useLocale();
   if (guides.length === 0) return null;
-  const locale = await getLocale();
 
   return (
     <section className="border-t border-border/70 pt-8 sm:pt-10">
