@@ -218,6 +218,96 @@ try {
       }
     }
   }
+
+  // Map interaction checks with deterministic mock places, never live API requests.
+  const mapPlaces = [
+    { id: "qa-wifi", name: "QA Cafe", category: "wifi", lat: 14.6907, lng: -91.2025, town_slug: "san-pedro", is_active: true },
+    { id: "qa-cowork", name: "QA Cowork", category: "cowork", lat: 14.695, lng: -91.210, town_slug: "san-pedro", is_active: true },
+    { id: "qa-dock", name: "QA Dock", category: "puerto", lat: 14.685, lng: -91.195, town_slug: "san-pedro", is_active: true },
+  ];
+  for (const width of [375, 1440]) {
+    for (const locale of ["es", "en"]) {
+      await check(`map ${locale} ${width} controls, search, filters and themes`, async () => {
+        const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: "dark", reducedMotion: "reduce" });
+        try {
+          await ctx.addInitScript(() => localStorage.setItem("nf-theme", "dark"));
+          await ctx.route("**/*", async route => {
+            const request = route.request();
+            const url = new URL(request.url());
+            if (url.origin === base.origin && ["GET", "HEAD"].includes(request.method())) return route.continue();
+            if (url.hostname.endsWith(".supabase.co") && url.pathname === "/rest/v1/places" && ["GET", "OPTIONS"].includes(request.method())) {
+              return route.fulfill({ status: 200, contentType: "application/json", headers: {
+                "access-control-allow-origin": base.origin,
+                "access-control-allow-headers": "*",
+                "access-control-allow-methods": "GET, OPTIONS"
+              }, body: JSON.stringify(mapPlaces) });
+            }
+            // Map tiles and all remaining external requests deliberately blocked.
+            return route.abort();
+          });
+          const p = await ctx.newPage();
+          const response = await p.goto(new URL("/" + locale + "/mapa?town=san-pedro", base).href, { waitUntil: "domcontentloaded" });
+          assert(response?.ok(), "Map page failed");
+          const controls = p.locator("[data-map-controls]");
+          await controls.waitFor();
+          const waitMarkers = count => p.waitForFunction(n => document.querySelectorAll(".leaflet-marker-icon.nf-map-point").length === n, count, { timeout: 10000 });
+          await waitMarkers(3);
+          assert.equal(await p.locator("h1").count(), 1);
+          assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Map page overflows");
+          for (const button of await controls.locator("button").all()) {
+            assert(await button.evaluate(el => { const r = el.getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }), "Control below 44px");
+          }
+          const filter = p.getByRole("button", { name: locale === "es" ? /^Filtros/ : /^Filters/ });
+          const panel = p.getByRole("group", { name: locale === "es" ? "Leyenda del Mapa" : "Map Legend" });
+          const nomad = controls.getByRole("button", { name: /Modo Nómada|Nomad Mode/ });
+          const ghost = controls.getByRole("button", { name: /Modo Fantasma|Ghost Mode/ });
+          await filter.click();
+          await panel.waitFor();
+          const wifi = panel.getByRole("button", { name: /^Wi-Fi/ });
+          await wifi.click();
+          await p.waitForFunction(() => !new URLSearchParams(location.search).get("cats")?.split(",").includes("wifi") && new URLSearchParams(location.search).has("cats"));
+          assert.equal(new URL(p.url()).searchParams.get("town"), "san-pedro");
+          await waitMarkers(2);
+          await wifi.focus();
+          await p.keyboard.press("Escape");
+          await panel.waitFor({ state: "hidden" });
+          assert(await filter.evaluate(el => document.activeElement === el), "Filter focus not restored");
+          await nomad.click();
+          assert.equal(await nomad.getAttribute("aria-pressed"), "true");
+          await waitMarkers(1);
+          await nomad.click();
+          await waitMarkers(2);
+          await ghost.click();
+          assert.equal(await ghost.getAttribute("aria-pressed"), "true");
+          await ghost.click();
+          const search = p.getByRole("searchbox");
+          await search.fill("QA Dock");
+          await waitMarkers(1);
+          const clear = p.getByRole("button", { name: locale === "es" ? "Limpiar búsqueda" : "Clear search", exact: true });
+          await clear.click();
+          assert.equal(await search.inputValue(), "");
+          await waitMarkers(2);
+          assert(await search.evaluate(el => document.activeElement === el), "Search focus not restored");
+          await p.getByRole("button", { name: locale === "es" ? "Acercar" : "Zoom in", exact: true }).click();
+          await p.getByRole("button", { name: locale === "es" ? "Volver al inicio" : "Back to start", exact: true }).click();
+          const map = p.locator(".leaflet-container").first();
+          await map.scrollIntoViewIfNeeded();
+          await p.screenshot({ path: join(output, `map-fixture-${locale}-${width}-dark.png`), animations: "disabled" });
+          const tile = p.locator(".leaflet-tile").first();
+          await tile.waitFor({ state: "attached" });
+          assert((await tile.getAttribute("src"))?.includes("dark_all"), "Expected dark tiles");
+          await p.evaluate(() => {
+            localStorage.setItem("nf-theme", "light");
+            document.documentElement.classList.remove("dark");
+          });
+          await p.waitForFunction(() => Array.from(document.querySelectorAll(".leaflet-tile")).some(el => el.src.includes("light_all")));
+          await p.screenshot({ path: join(output, `map-fixture-${locale}-${width}-light.png`), animations: "disabled" });
+        } finally {
+          await ctx.close();
+        }
+      });
+    }
+  }
 } finally {
   await browser.close();
 }
