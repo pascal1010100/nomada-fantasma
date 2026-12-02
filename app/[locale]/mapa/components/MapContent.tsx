@@ -42,12 +42,12 @@ export function MapContent({ searchQuery, children, onMetaChange }: MapContentPr
     const searchParams = useSearchParams();
     const townParam = searchParams?.get('town');
     const microRouteParam = searchParams?.get('microRoute');
-    const [realPoints, setRealPoints] = useState<Point[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const [result, setResult] = useState<{ town: typeof townParam; points: Point[] } | null>(null);
+    const isLoading = result === null || result.town !== townParam;
+    const realPoints = useMemo(() => isLoading ? [] : result?.points ?? [], [isLoading, result]);
 
     useEffect(() => {
         let cancelled = false;
-        setIsLoading(true);
         const load = async () => {
             let placesQuery = supabase
                 .from('places')
@@ -71,8 +71,7 @@ export function MapContent({ searchQuery, children, onMetaChange }: MapContentPr
                         lng: item.lng as number,
                         townSlug: item.town_slug || undefined
                     }));
-                setRealPoints(mappedPlaces);
-                setIsLoading(false);
+                setResult({ town: townParam, points: mappedPlaces });
                 return;
             }
 
@@ -88,8 +87,7 @@ export function MapContent({ searchQuery, children, onMetaChange }: MapContentPr
             const { data: accommodationsData, error: accommodationsError } = await accommodationsQuery;
             if (cancelled) return;
             if (accommodationsError || !accommodationsData) {
-                setRealPoints([]);
-                setIsLoading(false);
+                setResult({ town: townParam, points: [] });
                 return;
             }
 
@@ -108,10 +106,11 @@ export function MapContent({ searchQuery, children, onMetaChange }: MapContentPr
                         townSlug: item.pueblo_slug || undefined
                     };
                 });
-            setRealPoints(mapped);
-            setIsLoading(false);
+            setResult({ town: townParam, points: mapped });
         };
-        load();
+        void load().catch(() => {
+            if (!cancelled) setResult({ town: townParam, points: [] });
+        });
         return () => {
             cancelled = true;
         };
