@@ -1,9 +1,7 @@
-'use client';
+"use client";
 
-import { motion } from 'framer-motion';
-import { SearchInput } from '@/components/ui/SearchInput';
-import type { KeyboardEvent } from 'react';
-import { useLocale } from 'next-intl';
+import { Search, X } from "lucide-react";
+import { useLocale } from "next-intl";
 
 interface SearchBarProps {
   onSearch: (query: string) => void;
@@ -12,46 +10,38 @@ interface SearchBarProps {
   value?: string;
 }
 
-export default function SearchBar({ 
-  onSearch, 
-  placeholder = 'Buscar rutas...',
-  className = '',
-  value: searchQuery = '',
+export default function SearchBar({
+  onSearch,
+  placeholder = "Buscar rutas...",
+  className = "",
+  value = "",
 }: SearchBarProps) {
   const locale = useLocale();
-  const handleClear = () => onSearch('');
   return (
-    <motion.div 
-      className={`w-full max-w-2xl mx-auto ${className}`}
-      initial={{ opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: 'easeOut' }}
-    >
-      <SearchInput
-        value={searchQuery}
-        onChange={onSearch}
-        aria-label={placeholder}
-        placeholder={placeholder}
-        onClear={handleClear}
-        showClear={!!searchQuery}
-        onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-          if (e.key === 'Escape') {
-            (e.target as HTMLInputElement).blur();
-          }
-        }}
-        className="w-full shadow-lg shadow-cyberPurple/10 hover:shadow-cyberPurple/20 transition-shadow"
-        iconClassName="group-hover:text-electricBlue transition-colors"
-      />
-      
-      {searchQuery && (
-        <motion.div 
-          className="mt-1 text-xs text-foreground/70"
-          initial={{ opacity: 0, y: -5 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          {locale === "es" ? "Buscando:" : "Searching:"} <span className="font-medium text-cyberPurple">{searchQuery}</span>
-        </motion.div>
-      )}
-    </motion.div>
+    <div className={className}>
+      <div className="relative flex min-h-[56px] items-center rounded-2xl border border-border bg-background/95 shadow-[0_6px_24px_-16px_hsl(var(--primary)/0.45)] transition-colors focus-within:border-primary/70 focus-within:ring-2 focus-within:ring-primary/15 motion-reduce:transition-none">
+        <Search aria-hidden="true" className="pointer-events-none absolute left-4 h-5 w-5 text-primary" />
+        <input
+          type="search"
+          value={value}
+          onChange={event => onSearch(event.target.value)}
+          placeholder={placeholder}
+          aria-label={placeholder}
+          autoComplete="off"
+          onKeyDown={event => { if (event.key === "Escape") event.currentTarget.blur(); }}
+          className="min-h-[56px] min-w-0 w-full rounded-2xl bg-transparent pl-12 pr-14 text-base text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none"
+        />
+        {value && (
+          <button type="button" onClick={() => onSearch("")}
+            aria-label={locale === "es" ? "Limpiar búsqueda" : "Clear search"}
+            className="absolute right-1.5 grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <X aria-hidden="true" className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+      <div aria-live="polite" className="mt-2 min-h-5 text-xs text-muted-foreground">
+        {value && <>{locale === "es" ? "Buscando:" : "Searching:"} <span className="font-medium text-foreground">{value}</span></>}
+      </div>
+    </div>
   );
 }
