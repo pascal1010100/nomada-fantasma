@@ -39,7 +39,7 @@ export default function HomeConversionSections() {
   return (
     <section aria-labelledby="nf-discovery-title" className="mx-auto mb-24 mt-16 max-w-[1600px] px-3 sm:mt-24 sm:px-6 lg:px-8">
       <div className="mb-8 grid gap-4 px-3 sm:px-4 lg:grid-cols-2 lg:items-end">
-        <h2 id="nf-discovery-title" className="max-w-2xl text-[clamp(2rem,4.5vw,4rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-foreground">
+        <h2 id="nf-discovery-title" className="max-w-2xl text-[length:var(--nf-exp-heading)] font-semibold leading-[1.05] tracking-[-0.045em] text-foreground">
           {t("quick.title")}
         </h2>
         <p className="max-w-lg text-base leading-relaxed text-muted-foreground lg:justify-self-end">
@@ -55,7 +55,7 @@ export default function HomeConversionSections() {
             <Link
               key={card.key}
               href={card.href}
-              className={`group relative isolate flex min-h-[260px] flex-col overflow-hidden rounded-[1.5rem] border border-white/15 bg-[#152a30] p-6 text-[#f0f1e9] transition-colors hover:border-[#a4e0d5]/70 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#75d5c7] motion-reduce:transition-none sm:p-8 lg:min-h-[360px] ${featured ? "md:col-span-2 lg:col-span-1" : ""}`}
+              className={`group relative isolate flex min-h-[260px] flex-col overflow-hidden rounded-[var(--nf-exp-radius)] border border-white/15 bg-[var(--nf-exp-surface)] p-6 text-[var(--nf-exp-text)] transition-colors duration-[var(--nf-exp-duration)] hover:border-[#a4e0d5]/70 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--nf-exp-accent-strong)] motion-reduce:transition-none sm:p-8 lg:min-h-[360px] ${featured ? "md:col-span-2 lg:col-span-1" : ""}`}
             >
               {featured ? (
                 <>
@@ -69,7 +69,7 @@ export default function HomeConversionSections() {
                   <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,15,19,0.55),rgba(8,15,19,0.4)_25%,#080f13_100%)]" />
                 </>
               ) : (
-                <svg aria-hidden="true" viewBox="0 0 300 220" fill="none" className="pointer-events-none absolute right-[-25px] top-[-20px] h-auto w-[75%] max-w-[320px] text-[#a4e0d5] opacity-25">
+                <svg aria-hidden="true" viewBox="0 0 300 220" fill="none" className="pointer-events-none absolute right-[-25px] top-[-20px] h-auto w-[75%] max-w-[320px] text-[var(--nf-exp-accent)] opacity-25">
                   {card.key === "map" ? (
                     <g stroke="currentColor" strokeWidth="0.8">
                       {[0, 16, 32, 48, 64].map((offset) => (
@@ -94,7 +94,7 @@ export default function HomeConversionSections() {
                   <Icon aria-hidden="true" className="h-4 w-4" />
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                <ArrowUpRight aria-hidden="true" className="h-5 w-5 text-[#a4e0d5] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
+                <ArrowUpRight aria-hidden="true" className="h-5 w-5 text-[var(--nf-exp-accent)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
               </div>
 
               <div className="relative mt-auto">
@@ -104,7 +104,7 @@ export default function HomeConversionSections() {
                 <p className="mt-3 max-w-md text-sm leading-relaxed text-[#e0ebe7] sm:text-base">
                   {card.desc}
                 </p>
-                <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#a4e0d5]">
+                <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[var(--nf-exp-accent)]">
                   {card.cta}
                   <span aria-hidden="true" className="h-px w-5 bg-current transition-all group-hover:w-8 motion-reduce:transition-none" />
                 </span>
