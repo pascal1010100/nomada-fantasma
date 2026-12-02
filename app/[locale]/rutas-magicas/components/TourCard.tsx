@@ -26,16 +26,14 @@ const buttonTap = {
 export default function TourCard({ tour, puebloSlug, className = '' }: TourCardProps) {
   const t = useTranslations('Tours');
   const tourSlug = (normalizeSlug(tour.slug) ?? normalizeId(tour.id))?.toLowerCase();
-  if (!tourSlug) {
-    return null;
-  }
-  const td = useTranslations(`Data.tours.${tourSlug}`);
+  const td = useTranslations('Data.tours');
   const locale = useLocale();
+  if (!tourSlug) return null;
 
   // Fallback to original values if translation doesn't exist yet
-  const name = td.has('name') ? td('name') : (tour.name ?? tour.title ?? 'Tour');
-  const description = td.has('description') ? td('description') : tour.description;
-  const meeting_point = td.has('meeting_point') ? td('meeting_point') : tour.meeting_point;
+  const name = td.has(`${tourSlug}.name`) ? td(`${tourSlug}.name`) : (tour.name ?? tour.title ?? 'Tour');
+  const description = td.has(`${tourSlug}.description`) ? td(`${tourSlug}.description`) : tour.description;
+  const meeting_point = td.has(`${tourSlug}.meeting_point`) ? td(`${tourSlug}.meeting_point`) : tour.meeting_point;
   const pickupTime = tour.pickup_time?.trim() || '';
   const pickupTimeLabel = formatTourTimeDisplay(pickupTime);
   const durationLabel = `${tour.duration_hours} ${t('hours', { count: tour.duration_hours })}`;
