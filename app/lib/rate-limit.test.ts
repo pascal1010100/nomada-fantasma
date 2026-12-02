@@ -1,10 +1,18 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { checkRateLimit, getClientIP, cleanupRateLimitStore } from './rate-limit';
 
 describe('Rate Limit', () => {
   beforeEach(() => {
-    // Reset store before each test
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+  });
+
+  afterEach(() => {
+    // Entries created in the current millisecond survive cleanup(0).
+    // Advance the controlled clock before clearing them to isolate tests.
+    vi.advanceTimersByTime(1);
     cleanupRateLimitStore(0);
+    vi.useRealTimers();
   });
 
   describe('checkRateLimit', () => {
@@ -56,13 +64,13 @@ describe('Rate Limit', () => {
       expect(blocked.allowed).toBe(false);
     });
 
-    it('should reset after window expires', async () => {
+    it('should reset after window expires', () => {
       const config = { max: 1, windowMs: 100 };
       checkRateLimit('192.168.1.6', config);
       const blocked = checkRateLimit('192.168.1.6', config);
       expect(blocked.allowed).toBe(false);
 
-      await new Promise(resolve => setTimeout(resolve, 150));
+      vi.advanceTimersByTime(150);
 
       const unblocked = checkRateLimit('192.168.1.6', config);
       expect(unblocked.allowed).toBe(true);
@@ -120,12 +128,14 @@ describe('Rate Limit', () => {
 
   describe('cleanupRateLimitStore', () => {
     it('should remove old entries', () => {
-      // Add an entry
-      checkRateLimit('192.168.1.7');
-      
-      // Manually age it (in real scenario this would be time-based)
-      // This test verifies the cleanup function exists and doesn't error
-      expect(() => cleanupRateLimitStore(0)).not.toThrow();
+      const identifier = '192.168.1.7';
+      for (let i = 0; i < 5; i++) checkRateLimit(identifier);
+      expect(checkRateLimit(identifier).allowed).toBe(false);
+      vi.advanceTimersByTime(1);
+      cleanupRateLimitStore(0);
+      const result = checkRateLimit(identifier);
+      expect(result.allowed).toBe(true);
+      expect(result.remaining).toBe(4);
     });
   });
 });
