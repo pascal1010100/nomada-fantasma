@@ -30,6 +30,7 @@ export default function Hero() {
   const glowId = `nf-glow-${uid}`;
   const blurId = `nf-soft-${uid}`;
   const coreId = `nf-core-${uid}`;
+  const terrainId = `nf-terrain-${uid}`;
   const sonarLabel = locale === "es"
     ? (paused ? "Reanudar animación del sonar" : "Pausar animación del sonar")
     : (paused ? "Resume sonar animation" : "Pause sonar animation");
@@ -63,9 +64,50 @@ export default function Hero() {
       <div className="hero-halo relative isolate flex min-h-[540px] flex-col justify-center overflow-hidden rounded-[28px] border border-border/80 bg-card/70 sm:min-h-[600px] lg:min-h-[650px]">
         <div aria-hidden="true" className="nf-grid pointer-events-none absolute inset-0 z-0 opacity-70" />
         <div aria-hidden="true" className="nf-vignette pointer-events-none absolute inset-0 z-10" />
-        <motion.div className="theme--carto map-surface pointer-events-none absolute inset-0 z-[18]" aria-hidden="true" {...mapAnimation} />
-        <div className="theme--sonar sonar-hud pointer-events-none absolute inset-0 z-20 opacity-60" aria-hidden="true" />
+        <motion.div
+          className="theme--carto map-surface pointer-events-none inset-0"
+          style={{ position: "absolute", zIndex: 18 }}
+          aria-hidden="true"
+          {...mapAnimation}
+        >
+          {/* Decorative terrain contours, not navigational or geographical data. */}
+          <svg viewBox="0 0 1400 700" preserveAspectRatio="xMidYMid slice"
+            className="pointer-events-none absolute inset-0 z-[2] h-full w-full">
+            <defs>
+              <linearGradient id={terrainId} x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity="0.42" />
+                <stop offset="50%" stopColor="hsl(var(--primary))" stopOpacity="0.12" />
+                <stop offset="100%" stopColor="hsl(var(--accent))" stopOpacity="0.28" />
+              </linearGradient>
+            </defs>
+            <g fill="none" stroke={`url(#${terrainId})`} strokeWidth="1" opacity="0.65">
+              {[0, 1, 2, 3, 4, 5, 6].map((index) => (
+                <path
+                  key={index}
+                  d="M-100 486C-4 420 30 390 97 400S180 486 256 473 348 375 302 308 183 236 158 158 220 55 307 48"
+                  transform={`translate(${index * 22} ${index * 12})`}
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+              {[0, 1, 2, 3, 4, 5].map((index) => (
+                <path
+                  key={index}
+                  d="M1100 -105C1066 8 1010 61 1028 140S1172 207 1175 296 1088 391 1139 457 1302 477 1480 572"
+                  transform={`translate(${index * 26} ${index * 13})`}
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </g>
+            <g stroke="hsl(var(--primary))" fill="none" strokeWidth="0.85" opacity="0.25">
+              <path d="M0 553C170 553 219 596 355 574S538 509 635 554 851 642 983 590 1180 550 1400 610" strokeDasharray="2 9" />
+              <circle cx="355" cy="574" r="4" />
+              <circle cx="983" cy="590" r="4" />
+            </g>
+          </svg>
+        </motion.div>
+        <div className="theme--sonar sonar-hud pointer-events-none inset-0 opacity-50" style={{ position: "absolute", zIndex: 20 }} aria-hidden="true" />
         <motion.div className="compass-rose rose-tr absolute z-[24] pointer-events-none" aria-hidden="true" {...compassAnimation} />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[25] bg-[radial-gradient(ellipse_at_12%_75%,hsl(var(--primary)/0.06),transparent_48%),radial-gradient(ellipse_at_90%_10%,hsl(var(--accent)/0.07),transparent_45%)]" />
 
         <div className="theme--sonar pointer-events-none absolute inset-0 z-30" aria-hidden="true">
           <svg className="h-full w-full" viewBox="0 0 1400 700" preserveAspectRatio="xMidYMid slice">
@@ -113,6 +155,10 @@ export default function Hero() {
         {/* A quiet central scrim protects text contrast without replacing the map. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[35] bg-[radial-gradient(ellipse_at_center,hsl(var(--background)/0.64)_0%,hsl(var(--background)/0.24)_48%,transparent_76%)]" />
 
+        <div aria-hidden="true" className="pointer-events-none absolute inset-4 z-[36] hidden rounded-[19px] border border-foreground/5 sm:block">
+          <span className="absolute left-0 top-0 h-5 w-5 rounded-tl-[19px] border-l border-t border-primary/25" />
+          <span className="absolute bottom-0 right-0 h-5 w-5 rounded-br-[19px] border-b border-r border-primary/25" />
+        </div>
         <div className="relative z-40 mx-auto w-full max-w-5xl px-5 py-20 text-center sm:px-10 sm:py-24">
           <div className="mx-auto max-w-4xl">
             <div className="mb-7 inline-flex max-w-full items-center gap-2 rounded-full border border-border/80 bg-background/70 px-3.5 py-2 text-[10px] font-medium uppercase tracking-[0.16em] text-foreground sm:text-xs">
