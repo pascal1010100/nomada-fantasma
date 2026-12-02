@@ -121,17 +121,21 @@ export default function TownExperiencesPanel({
   return (
     <div className="space-y-8">
       <section id="experiencias-section">
-        <div className="text-center mb-8">
-          <h2 className="text-3xl md:text-4xl font-bold mb-3">
-            <span className="bg-gradient-to-r from-purple-600 via-cyan-500 to-purple-600 bg-clip-text text-transparent">
+        <div className="mb-4 max-w-3xl sm:mb-6">
+          <h2 className="mb-3 text-[clamp(1.8rem,3.5vw,3rem)] font-semibold leading-tight tracking-[-0.045em] text-foreground">
+            <span className="text-foreground">
               {experiencesTitle}
             </span>
           </h2>
-          <p className="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+          <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
             {experiencesSubtitle}
           </p>
         </div>
-        <ToursSection puebloSlug={townSlug} tours={tours} className="mb-12" />
+        {tours.length > 0 ? <ToursSection puebloSlug={townSlug} tours={tours} className="mb-8" /> : (
+          <div className="rounded-[24px] border border-border/80 bg-card p-6 text-sm leading-relaxed text-muted-foreground">
+            {locale === 'es' ? 'No hay experiencias publicadas en este momento.' : 'No experiences are currently published.'}
+          </div>
+        )}
       </section>
 
       <IndependentGuidesSection
