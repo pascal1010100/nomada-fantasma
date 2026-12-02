@@ -350,6 +350,12 @@ try {
             await dialog.waitFor();
             await p.waitForFunction(() => document.querySelector('[aria-modal="true"]')?.contains(document.activeElement));
             assert(await dialog.evaluate(el => {
+              const overlay = el.closest('.fixed');
+              if (overlay?.parentElement !== document.body) return false;
+              const r = el.getBoundingClientRect();
+              return [r.top + 12, r.bottom - 12].every(y => el.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+            }), "Dialog is not topmost at its visible edges");
+            assert(await dialog.evaluate(el => {
               const r = el.getBoundingClientRect();
               return r.left >= -1 && r.right <= document.documentElement.clientWidth + 1 && r.height <= window.innerHeight;
             }), "Dialog overflows");

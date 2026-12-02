@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useId, FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { ShuttleRoute } from '@/types/shuttle';
 import { X, CheckCircle2, Loader2, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -252,9 +253,9 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
         onClose();
     };
 
-    return (
+    return createPortal(
         <AnimatePresence>
-            <div className="fixed inset-0 z-[9999] overflow-y-auto bg-black/80 backdrop-blur-md">
+            <div className="fixed inset-0 z-[2147483000] overflow-y-auto bg-black/80 backdrop-blur-md">
                 <div className="flex min-h-full items-start justify-center px-3 py-4 sm:p-6 md:p-12">
                     <motion.div
                         ref={dialogRef}
@@ -578,6 +579,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                     </motion.div>
                 </div>
             </div>
-        </AnimatePresence>
+        </AnimatePresence>,
+        document.body
     );
 }
