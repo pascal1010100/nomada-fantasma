@@ -311,6 +311,72 @@ try {
       });
     }
   }
+
+  // Shuttles shell and private inquiry: no production inventory or writes.
+  for (const width of [375, 1440]) {
+    for (const locale of ["es", "en"]) {
+      for (const theme of ["dark", "light"]) {
+        await check(`shuttles ${locale} ${width} ${theme} private inquiry`, async () => {
+          const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: "reduce" });
+          let writeAttempts = 0;
+          try {
+            await ctx.addInitScript(value => localStorage.setItem("nf-theme", value), theme);
+            await ctx.route("**/*", route => {
+              const request = route.request();
+              const url = new URL(request.url());
+              if (url.pathname === "/api/shuttles/reserve") { writeAttempts++; return route.abort(); }
+              return url.origin === base.origin && ["GET", "HEAD"].includes(request.method()) ? route.continue() : route.abort();
+            });
+            const p = await ctx.newPage();
+            const response = await p.goto(new URL("/" + locale + "/shuttles", base).href, { waitUntil: "domcontentloaded" });
+            assert(response?.ok(), "Shuttles page failed");
+            await p.locator("#nf-shuttles-title").waitFor();
+            assert.equal(await p.locator("h1").count(), 1);
+            await p.waitForFunction(dark => document.documentElement.classList.contains("dark") === dark, theme === "dark");
+            assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Shuttles page overflows");
+            for (const id of ["nf-shuttle-origin", "nf-shuttle-destination", "nf-shuttle-search"]) {
+              const field = p.locator("#" + id);
+              assert(await field.evaluate(el => el.labels?.length === 1 && el.getBoundingClientRect().height >= 44), "Unlabeled or undersized filter");
+            }
+            const search = p.getByRole("searchbox");
+            await search.fill("nf-unmatched-route");
+            await p.getByRole("button", { name: locale === "es" ? "Limpiar búsqueda" : "Clear search", exact: true }).click();
+            assert.equal(await search.inputValue(), "");
+            assert(await search.evaluate(el => document.activeElement === el), "Search focus not restored");
+            const trigger = p.getByRole("button", { name: locale === "es" ? "Solicitar Cotización Privada" : "Request Private Quote", exact: true });
+            await p.screenshot({ path: join(output, `shuttles-${locale}-${width}-${theme}.png`), fullPage: true, animations: "disabled" });
+            await trigger.click();
+            const dialog = p.getByRole("dialog", { name: locale === "es" ? "Consulta Traslado Privado" : "Private Transfer Inquiry" });
+            await dialog.waitFor();
+            await p.waitForFunction(() => document.querySelector('[aria-modal="true"]')?.contains(document.activeElement));
+            assert(await dialog.evaluate(el => {
+              const r = el.getBoundingClientRect();
+              return r.left >= -1 && r.right <= document.documentElement.clientWidth + 1 && r.height <= window.innerHeight;
+            }), "Dialog overflows");
+            const fields = dialog.locator("form input, form select");
+            assert((await fields.count()) >= 8);
+            for (const field of await fields.all()) {
+              assert(await field.evaluate(el => el.labels?.length === 1), "Dialog field lacks a label");
+            }
+            await dialog.getByLabel(locale === "es" ? "Origen" : "Origin", { exact: true }).fill("QA origin");
+            await dialog.getByLabel(locale === "es" ? "Destino" : "Destination", { exact: true }).fill("QA destination");
+            const submit = dialog.locator('button[type="submit"]');
+            await submit.focus();
+            await p.keyboard.press("Tab");
+            const close = dialog.getByRole("button", { name: locale === "es" ? "Cerrar" : "Close", exact: true });
+            assert(await close.evaluate(el => document.activeElement === el), "Dialog did not wrap keyboard focus");
+            await p.screenshot({ path: join(output, `shuttles-modal-${locale}-${width}-${theme}.png`), animations: "disabled" });
+            await p.keyboard.press("Escape");
+            await dialog.waitFor({ state: "hidden" });
+            assert(await trigger.evaluate(el => document.activeElement === el), "Private inquiry did not restore focus");
+            assert.equal(writeAttempts, 0, "Unexpected booking request");
+          } finally {
+            await ctx.close();
+          }
+        });
+      }
+    }
+  }
 } finally {
   await browser.close();
 }
