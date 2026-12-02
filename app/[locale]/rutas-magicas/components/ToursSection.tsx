@@ -1,7 +1,7 @@
 'use client';
 
 import TourCard from './TourCard';
-import { Zap } from 'lucide-react';
+import { Compass } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Tour } from '@/app/lib/types';
 
@@ -19,18 +19,18 @@ export default function ToursSection({ puebloSlug, className = '', tours }: Tour
   }
 
   return (
-    <section className={`py-12 ${className}`}>
-      <div className="container mx-auto px-4">
+    <section className={`py-5 sm:py-7 ${className}`}>
+      <div className="w-full">
         <div className="flex items-center mb-8">
-          <div className="p-2 rounded-full bg-cyan-100 dark:bg-cyan-900/50 mr-3">
-            <Zap className="w-6 h-6 text-cyan-600 dark:text-cyan-400" />
+          <div className="mr-3 grid h-10 w-10 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary/5">
+            <Compass aria-hidden="true" className="h-5 w-5 text-primary" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <h2 className="text-2xl font-semibold tracking-tight text-foreground">
             {t('title')}
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 xl:gap-6">
           {tours.map((tour) => (
             <TourCard
               key={tour.id}
@@ -41,7 +41,7 @@ export default function ToursSection({ puebloSlug, className = '', tours }: Tour
         </div>
 
         <div className="mt-8 text-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             {t('sectionDesc')}
           </p>
         </div>
