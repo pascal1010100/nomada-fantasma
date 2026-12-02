@@ -59,7 +59,7 @@ describe('Rate Limit', () => {
     it('should reset after window expires', async () => {
       const config = { max: 1, windowMs: 100 };
       checkRateLimit('192.168.1.6', config);
-      let blocked = checkRateLimit('192.168.1.6', config);
+      const blocked = checkRateLimit('192.168.1.6', config);
       expect(blocked.allowed).toBe(false);
 
       await new Promise(resolve => setTimeout(resolve, 150));
