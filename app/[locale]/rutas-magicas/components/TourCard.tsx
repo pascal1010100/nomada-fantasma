@@ -2,10 +2,9 @@
 
 import { normalizeId, normalizeSlug, Tour } from '@/app/lib/types';
 import { formatTourTimeDisplay } from '@/app/lib/tours';
-import { Clock, MapPin, ArrowRight } from 'lucide-react';
+import { Clock, MapPin, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
 import { useLocale, useTranslations } from 'next-intl';
 
 interface TourCardProps {
@@ -13,15 +12,6 @@ interface TourCardProps {
   puebloSlug: string;
   className?: string;
 }
-
-const buttonHover = {
-  scale: 1.03,
-  transition: { duration: 0.2 },
-};
-
-const buttonTap = {
-  scale: 0.98,
-};
 
 export default function TourCard({ tour, puebloSlug, className = '' }: TourCardProps) {
   const t = useTranslations('Tours');
@@ -44,87 +34,41 @@ export default function TourCard({ tour, puebloSlug, className = '' }: TourCardP
   const priceMaxValue = (tour.price_max ?? tour.price_min ?? tour.price ?? 0);
   const hasPriceRange = priceMaxValue > priceValue;
 
+  const href = `/${locale}/rutas-magicas/lago-atitlan/${puebloSlug}/tours/${tourSlug}`;
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      className={`group relative bg-white dark:bg-gray-800 rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col h-full overflow-hidden border border-gray-100 dark:border-gray-700 hover:border-cyan-200 dark:hover:border-cyan-900/50 ${className}`}
-    >
-      {/* Imagen del tour con overlay y efecto de zoom */}
-      <Link
-        href={`/${locale}/rutas-magicas/lago-atitlan/${puebloSlug}/tours/${tourSlug}`}
-        className="block h-48 relative overflow-hidden group"
-        aria-label={t('detailsAria', { title: name })}
-      >
-        <Image
-          src={tour.image_url || '/images/tours/default-tour.svg'}
-          alt={name}
-          fill
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          priority={false}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 p-4">
-          <h3 className="text-xl font-bold text-white drop-shadow-md">{name}</h3>
+    <article className={`group relative isolate flex h-full min-w-0 flex-col overflow-hidden rounded-[24px] border border-border/80 bg-card transition-[border-color,box-shadow] duration-300 hover:border-primary/50 hover:shadow-[0_12px_40px_-22px_hsl(var(--primary)/0.25)] focus-within:ring-2 focus-within:ring-primary/30 motion-reduce:transition-none ${className}`}>
+      <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+        <Image src={tour.image_url || '/images/tours/default-tour.svg'} alt="" fill
+          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035] group-focus-within:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none"
+          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
+      </div>
+      <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
+        <div>
+          <h3 className="text-2xl font-semibold leading-tight tracking-[-0.04em] text-foreground">{name}</h3>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
         </div>
-      </Link>
-
-      {/* Contenido de la tarjeta */}
-      <div className="p-5 flex flex-col flex-grow">
-        <p className="text-gray-600 dark:text-gray-300 text-sm mb-4 line-clamp-2">
-          {description}
-        </p>
-
-        {/* Detalles del tour */}
-        <div className="mt-auto space-y-3">
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <div className="flex items-center text-gray-600 dark:text-gray-300">
-              <Clock className="w-4 h-4 mr-2 text-cyan-500 flex-shrink-0" />
-              <span className="truncate" title={timeLabel}>{timeLabel}</span>
-            </div>
-
-            <div className="flex items-center text-gray-600 dark:text-gray-300">
-              <MapPin className="w-4 h-4 mr-2 text-cyan-500 flex-shrink-0" />
-              <span className="truncate" title={meeting_point}>{meeting_point}</span>
-            </div>
+        <div className="space-y-2.5 text-sm text-muted-foreground">
+          <div className="flex items-start gap-2.5">
+            <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span className="min-w-0 break-words">{timeLabel}</span>
           </div>
-
-          {/* Precio y acciones */}
-          <div className="pt-3 mt-3 border-t border-gray-100 dark:border-gray-700">
-            <div className="flex flex-col space-y-3">
-              <div className="flex justify-between items-center">
-                <div>
-                  <span className="text-xl font-bold text-gray-900 dark:text-white">
-                    Q{priceValue.toLocaleString()}
-                  </span>
-                  <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">
-                    {hasPriceRange ? t('fromPrice') : t('perPerson')}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex w-full">
-                <motion.div
-                  whileHover={buttonHover}
-                  whileTap={buttonTap}
-                  className="w-full"
-                >
-                  <Link
-                    href={`/${locale}/rutas-magicas/lago-atitlan/${puebloSlug}/tours/${tourSlug}`}
-                    className="w-full flex items-center justify-center px-4 py-3 text-sm font-bold text-white bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-cyan-800 rounded-xl shadow-sm hover:shadow-md transition-all duration-300"
-                    aria-label={t('detailsAria', { title: name })}
-                  >
-                    {t('viewDetails')}
-                    <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                  </Link>
-                </motion.div>
-              </div>
-            </div>
+          {meeting_point && <div className="flex items-start gap-2.5">
+            <MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span className="min-w-0 break-words">{meeting_point}</span>
+          </div>}
+        </div>
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
+          <div>
+            <span className="text-xs text-muted-foreground">{hasPriceRange ? t('fromPrice') : t('perPerson')}</span>
+            <div className="text-2xl font-semibold tracking-tight text-foreground">Q{priceValue.toLocaleString(locale)}</div>
           </div>
+          <Link href={href} aria-label={t('detailsAria', { title: name })} className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 text-sm font-semibold text-foreground after:absolute after:inset-0 after:z-20 after:rounded-[24px] after:content-[''] group-hover:border-primary/60 group-hover:bg-primary/10 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+            {t('viewDetails')}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
+          </Link>
         </div>
       </div>
-    </motion.div>
+    </article>
   );
 }
