@@ -29,28 +29,20 @@ export default function Hero() {
   const strokeId = `nf-stroke-${uid}`;
   const glowId = `nf-glow-${uid}`;
   const blurId = `nf-soft-${uid}`;
+  const coreId = `nf-core-${uid}`;
   const sonarLabel = locale === "es"
     ? (paused ? "Reanudar animación del sonar" : "Pausar animación del sonar")
     : (paused ? "Resume sonar animation" : "Pause sonar animation");
 
-  // Preserve the original expanding rings, with a softer continuous rhythm.
-  const ring = (delay: number): MotionProps => ({
+  // Three equally spaced wavefronts. Fade in/out at the cycle seam.
+  // A shared scale for each group's two strokes keeps the glow aligned.
+  const pulse = (delay: number): MotionProps => ({
     initial: false,
     animate: active
-      ? { opacity: [0.36, 0.23, 0], scale: [0.58, 1.12, 1.9] }
-      : { opacity: 0.23, scale: 1 },
+      ? { opacity: [0, 0.72, 0.42, 0], scale: [0.24, 0.43, 1.05, 1.72] }
+      : { opacity: 0, scale: 1 },
     transition: active
-      ? { duration: 8.2, ease: EASE, repeat: Infinity, repeatDelay: 0.6, delay }
-      : { duration: 0 },
-  });
-
-  const glow = (delay: number): MotionProps => ({
-    initial: false,
-    animate: active
-      ? { opacity: [0.21, 0.12, 0], scale: [0.52, 1.08, 1.85] }
-      : { opacity: 0.12, scale: 1 },
-    transition: active
-      ? { duration: 8.2, ease: EASE, repeat: Infinity, repeatDelay: 0.6, delay }
+      ? { duration: 9, ease: "linear", times: [0, 0.13, 0.55, 1], repeat: Infinity, delay }
       : { duration: 0 },
   });
 
@@ -78,30 +70,48 @@ export default function Hero() {
         <div className="theme--sonar pointer-events-none absolute inset-0 z-30" aria-hidden="true">
           <svg className="h-full w-full" viewBox="0 0 1400 700" preserveAspectRatio="xMidYMid slice">
             <defs>
-              <radialGradient id={strokeId} cx="50%" cy="45%" r="65%">
+              <linearGradient id={strokeId} x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="var(--nf-wave-stroke-1)" />
-                <stop offset="68%" stopColor="var(--nf-wave-stroke-2)" />
-                <stop offset="100%" stopColor="rgba(0,0,0,0)" />
-              </radialGradient>
+                <stop offset="48%" stopColor="var(--nf-wave-stroke-2)" />
+                <stop offset="100%" stopColor="var(--nf-wave-stroke-1)" />
+              </linearGradient>
               <radialGradient id={glowId} cx="50%" cy="45%" r="70%">
                 <stop offset="0%" stopColor="var(--nf-wave-glow-1)" />
                 <stop offset="72%" stopColor="var(--nf-wave-glow-2)" />
                 <stop offset="100%" stopColor="rgba(0,0,0,0)" />
               </radialGradient>
-              <filter id={blurId}><feGaussianBlur stdDeviation="7" /></filter>
+              <radialGradient id={coreId}>
+                <stop offset="0%" stopColor="var(--nf-wave-glow-1)" stopOpacity="0.85" />
+                <stop offset="100%" stopColor="var(--nf-wave-glow-2)" stopOpacity="0" />
+              </radialGradient>
+              <filter id={blurId} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4" /></filter>
             </defs>
             <g transform="translate(520 270)">
-              <motion.circle r={160} fill={`url(#${glowId})`} filter={`url(#${blurId})`} {...glow(0.1)} />
-              <motion.circle r={260} fill={`url(#${glowId})`} filter={`url(#${blurId})`} {...glow(1.2)} />
-              <motion.circle r={160} fill="none" stroke={`url(#${strokeId})`} strokeWidth={1.6} {...ring(0)} />
-              <motion.circle r={235} fill="none" stroke={`url(#${strokeId})`} strokeWidth={1.4} {...ring(0.9)} />
-              <motion.circle r={320} fill="none" stroke={`url(#${strokeId})`} strokeWidth={1.2} {...ring(1.8)} />
+              {/* Static atmospheric depth; never flashes or disappears. */}
+              <circle r="255" fill={`url(#${glowId})`} opacity="0.18" />
+              <circle r="110" fill={`url(#${coreId})`} opacity="0.36" />
+              <g fill="none" stroke={`url(#${strokeId})`} strokeWidth="0.8" opacity="0.28">
+                <circle r="100" />
+                <circle r="185" strokeDasharray="2 7" />
+                <circle r="270" />
+              </g>
+              <g stroke={`url(#${strokeId})`} strokeWidth="1" opacity="0.48" fill="none">
+                <path d="M-14 0H14M0-14V14M-270-6v12M270-6v12M-6-270h12M-6 270h12" />
+                <circle r="5" />
+              </g>
+              <circle r="2" fill="var(--nf-wave-stroke-1)" />
+              {[-6, -3, 0].map((delay) => (
+                <motion.g key={delay} style={{ originX: 0.5, originY: 0.5 }} {...pulse(delay)}>
+                  <circle r="270" fill="none" stroke={`url(#${strokeId})`} strokeWidth="5" opacity="0.24" filter={`url(#${blurId})`} />
+                  <circle r="270" fill="none" stroke={`url(#${strokeId})`} strokeWidth="1.45" />
+                </motion.g>
+              ))}
             </g>
           </svg>
         </div>
 
         {/* A quiet central scrim protects text contrast without replacing the map. */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[35] bg-[radial-gradient(ellipse_at_center,hsl(var(--background)/0.72)_0%,hsl(var(--background)/0.32)_48%,transparent_76%)]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[35] bg-[radial-gradient(ellipse_at_center,hsl(var(--background)/0.64)_0%,hsl(var(--background)/0.24)_48%,transparent_76%)]" />
 
         <div className="relative z-40 mx-auto w-full max-w-5xl px-5 py-20 text-center sm:px-10 sm:py-24">
           <div className="mx-auto max-w-4xl">
