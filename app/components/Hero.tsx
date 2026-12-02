@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Bus, Compass, Pause, Play } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
-import { useState } from "react";
+import { motion, useInView, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 /**
@@ -16,13 +16,25 @@ export default function Hero() {
   const locale = useLocale();
   const reduceMotion = useReducedMotion();
   const [paused, setPaused] = useState(false);
-  const active = !reduceMotion && !paused;
+  const heroRef = useRef<HTMLElement>(null);
+  const inView = useInView(heroRef, { amount: "some" });
+  const [pageVisible, setPageVisible] = useState(true);
+
+  useEffect(() => {
+    const syncVisibility = () => setPageVisible(!document.hidden);
+    syncVisibility();
+    document.addEventListener("visibilitychange", syncVisibility);
+    return () => document.removeEventListener("visibilitychange", syncVisibility);
+  }, []);
+
+  const active = !reduceMotion && !paused && inView && pageVisible;
   const sonarLabel = locale === "es"
     ? (paused ? "Reanudar sonar" : "Pausar sonar")
     : (paused ? "Resume sonar" : "Pause sonar");
 
   return (
     <section
+      ref={heroRef}
       aria-labelledby="nf-home-title"
       className="nf-page-safe-loose mx-auto max-w-[1600px] px-3 sm:px-6 lg:px-8"
     >
@@ -86,18 +98,18 @@ export default function Hero() {
             <span className="block">{t("title1")}</span>
             <span className="block font-light text-[var(--nf-exp-accent)]">{t("title2")}</span>
           </h1>
-          <p className="mt-7 max-w-[34rem] text-base leading-relaxed text-[var(--nf-exp-copy)] sm:text-lg">
+          <motion.p initial={reduceMotion ? false : { y: 8 }} animate={{ y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }} className="mt-7 max-w-[34rem] text-base leading-relaxed text-[var(--nf-exp-copy)] sm:text-lg">
             {t("description")}
-          </p>
+          </motion.p>
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <motion.div initial={reduceMotion ? false : { y: 12 }} animate={{ y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.65, delay: reduceMotion ? 0 : 0.08, ease: [0.22, 1, 0.36, 1] }} className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <Link
               href={`/${locale}/rutas-magicas`}
               className="group inline-flex min-h-[52px] items-center justify-center gap-3 rounded-full bg-[var(--nf-exp-accent)] px-6 py-3.5 text-sm font-semibold text-[var(--nf-exp-ink)] transition-colors duration-[var(--nf-exp-duration)] hover:bg-[var(--nf-exp-accent-hover)] hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none"
             >
               <Compass aria-hidden="true" className="h-4 w-4 shrink-0" />
               {t("magicalRoutes")}
-              <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
+              <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-focus-visible:-translate-y-0.5 group-focus-visible:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
             </Link>
             <Link
               href={`/${locale}/shuttles`}
@@ -106,7 +118,7 @@ export default function Hero() {
               <Bus aria-hidden="true" className="h-4 w-4 shrink-0" />
               {t("shuttles")}
             </Link>
-          </div>
+          </motion.div>
         </div>
 
         <div className="relative flex items-center justify-between gap-4 border-t border-white/15 bg-[#080f13]/75 px-6 py-4 text-[11px] font-medium uppercase tracking-[0.16em] text-[#c4d6ce] sm:px-10 lg:px-16">
