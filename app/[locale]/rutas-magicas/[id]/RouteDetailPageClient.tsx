@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Calendar, CheckCircle, Map, MapPin, Mountain, Star, Users, Wifi, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Calendar, CheckCircle, Map, MapPin, Mountain, Users, Wifi, Zap } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Route } from '../lib/types';
 import RouteCard from '../components/RouteCard';
@@ -57,91 +58,46 @@ export default function RouteDetailPageClient({
       })())
     : route.highlights;
 
-  const renderRatingStars = (rating: number, small = false) => {
-    const size = small ? 'w-4 h-4' : 'w-5 h-5';
-    const reviewCount = Math.floor(rating * 50) + 20;
-
-    return (
-      <div className={`flex items-center ${small ? 'space-x-0.5' : 'space-x-1'}`}>
-        {[1, 2, 3, 4, 5].map((star) => (
-          <Star
-            key={star}
-            className={`${size} ${star <= Math.round(rating) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300 dark:text-gray-600'}`}
-          />
-        ))}
-        {!small && (
-          <span className="ml-2 text-sm text-gray-600 dark:text-gray-300">
-            {rating.toFixed(1)} {tRoute('reviews', { count: reviewCount })}
-          </span>
-        )}
-      </div>
-    );
-  };
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-950">
-      <div className="relative h-[500px] overflow-hidden">
-        <div
-          className="absolute inset-0 bg-cover bg-center transition-all duration-1000"
-          style={{ backgroundImage: `url(${route.coverImage})` }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-br from-purple-900/80 via-gray-900/70 to-cyan-900/60" />
-          <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent" />
-        </div>
-
-        <div className="relative z-10 container mx-auto px-4 h-full flex flex-col">
+    <div className="min-h-screen bg-background text-foreground">
+      <section aria-labelledby="nf-route-detail-title" className="relative isolate flex min-h-[540px] overflow-hidden bg-[#101923] text-white sm:min-h-[620px]">
+        {isAtitlanPage ? (
+          <Image src={route.coverImage} alt="" fill priority sizes="100vw" className="object-cover object-center" />
+        ) : (
+          <div aria-hidden="true" className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${route.coverImage})` }} />
+        )}
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#08131f] via-[#08131f]/25 to-[#08131f]/65" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#08131f]/70 via-transparent to-transparent" />
+        <div className="relative mx-auto flex w-full max-w-[1440px] flex-col px-5 sm:px-8 lg:px-12">
           <div className="nf-page-safe-loose">
-            <Link
-              href={`/${locale}/rutas-magicas`}
-              className="inline-flex items-center text-white/90 hover:text-white transition-colors duration-200 group"
-            >
-              <ArrowLeft className="w-5 h-5 mr-2 transition-transform group-hover:-translate-x-1" />
+            <Link href={`/${locale}/rutas-magicas`} className="group inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 bg-black/25 px-4 text-sm font-medium text-white backdrop-blur-sm hover:border-white/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+              <ArrowLeft aria-hidden="true" className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
               {tRoute('backToRoutes')}
             </Link>
           </div>
-
-          <div className="mt-auto pb-12">
-            <div className="mb-4 inline-flex items-center rounded-full border border-purple-400/30 bg-purple-500/10 px-4 py-1.5 text-sm font-medium text-purple-300 backdrop-blur-sm">
-              <span className="relative flex h-2 w-2 mr-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75"></span>
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-400"></span>
-              </span>
-              <span className="tracking-wider">{tRoute('badge')}</span>
+          <div className="mt-auto max-w-4xl pb-12 pt-20 sm:pb-16">
+            <div className="mb-5 inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-black/30 px-3.5 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-white sm:text-xs">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#97e5ec]" />
+              {tRoute('badge')}
             </div>
-
-            <div className="flex flex-wrap items-center gap-3 mb-4">
-              <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold">
-                <span className="bg-gradient-to-r from-purple-400 via-cyan-300 to-purple-400 bg-clip-text text-transparent">
-                  {localizedTitle}
-                </span>
-              </h1>
+            <h1 id="nf-route-detail-title" className="text-[clamp(2.75rem,7.8vw,7rem)] font-semibold leading-[1.02] tracking-[-0.055em] text-white">{localizedTitle}</h1>
+            <p className="mt-5 max-w-2xl text-pretty text-base leading-relaxed text-white/90 sm:text-xl">{localizedSummary}</p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-white/90">
+              <span className="inline-flex items-center gap-2"><MapPin aria-hidden="true" className="h-4 w-4 text-[#97e5ec]" />{isAtitlanPage ? 'Guatemala' : tRoutes(`regions.${route.region}`)}</span>
+              {isAtitlanPage ? (
+                <span className="inline-flex items-center gap-2"><Mountain aria-hidden="true" className="h-4 w-4 text-[#97e5ec]" />{tLake('elevationValue')}</span>
+              ) : (
+                <>
+                  <span className="inline-flex items-center gap-2"><Calendar aria-hidden="true" className="h-4 w-4 text-[#97e5ec]" />{tRoute('durationDescription', { days: route.durationDays })}</span>
+                  <span className="inline-flex items-center gap-2"><Users aria-hidden="true" className="h-4 w-4 text-[#97e5ec]" />{tRoute('groupDescription', { min: route.groupSize.min, max: route.groupSize.max })}</span>
+                </>
+              )}
             </div>
-
-            <div className="flex flex-wrap items-center gap-4 text-white/90 mb-6">
-              <div className="flex items-center bg-white/10 backdrop-blur-sm px-3 py-1.5 rounded-full">
-                <MapPin className="w-4 h-4 mr-1.5 text-cyan-400" />
-                <span className="text-sm">{tRoutes(`regions.${route.region}`)}</span>
-              </div>
-              <div className="flex items-center bg-white/10 backdrop-blur-sm px-3 py-1.5 rounded-full">
-                <Calendar className="w-4 h-4 mr-1.5 text-purple-400" />
-                <span className="text-sm">{tRoute('durationDescription', { days: route.durationDays })}</span>
-              </div>
-              <div className="flex items-center bg-white/10 backdrop-blur-sm px-3 py-1.5 rounded-full">
-                <Users className="w-4 h-4 mr-1.5 text-cyan-400" />
-                <span className="text-sm">{tRoute('groupDescription', { min: route.groupSize.min, max: route.groupSize.max })}</span>
-              </div>
-              <div className="flex items-center bg-white/10 backdrop-blur-sm px-3 py-1.5 rounded-full">
-                <Wifi className="w-4 h-4 mr-1.5 text-purple-400" />
-                <span className="text-sm">{'⭐'.repeat(route.wifiRating)} WiFi</span>
-              </div>
-            </div>
-
-            <div className="mb-6">{renderRatingStars(route.rating)}</div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="container mx-auto px-4 py-12 -mt-16 relative z-20">
+      <div className="relative mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6 border border-purple-100 dark:border-purple-900/30 flex flex-col sm:flex-row gap-4 items-center justify-between relative overflow-hidden group">
@@ -208,7 +164,7 @@ export default function RouteDetailPageClient({
             </div>
           </div>
 
-          <div className="lg:sticky lg:top-6 h-fit">
+          <div className="h-fit lg:sticky lg:nf-sticky-below-nav">
             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg overflow-hidden border border-gray-100 dark:border-gray-700/50">
               <div className="p-6">
                 {isAtitlanPage ? (
@@ -294,10 +250,10 @@ export default function RouteDetailPageClient({
                 <div className="ml-3">
                   <h4 className="text-sm font-medium text-blue-800 dark:text-blue-200">{tRoute('helpCardTitle')}</h4>
                   <p className="mt-1 text-sm text-blue-700 dark:text-blue-300">{tRoute('helpCardText')}</p>
-                  <a href="#" className="mt-2 inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300">
+                  <Link href={`/${locale}/contacto`} className="mt-2 inline-flex min-h-[44px] items-center text-sm font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                     {tRoute('supportLink')}
                     <ArrowRight className="w-4 h-4 ml-1" />
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -306,9 +262,9 @@ export default function RouteDetailPageClient({
       </div>
 
       {isAtitlanPage && pueblos.length > 0 && (
-        <div id="pueblos-section" className="py-16 bg-white dark:bg-gray-900">
-          <div className="container mx-auto px-4">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-8">{tRoute('townsAroundLake')}</h2>
+        <div id="pueblos-section" className="nf-scroll-mt-nav border-t border-border/70 bg-background py-12 sm:py-16">
+          <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+            <h2 className="mb-8 text-[clamp(1.8rem,3.5vw,3rem)] font-semibold tracking-[-0.045em] text-foreground">{tRoute('townsAroundLake')}</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               {pueblos.map((pueblo) => (
                 <div key={pueblo.id} className="group">
