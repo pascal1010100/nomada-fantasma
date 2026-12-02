@@ -87,7 +87,7 @@ export default function Navbar() {
       if (e.key !== "Tab" || !drawerRef.current) return;
       const drawer = drawerRef.current;
       const items = Array.from(drawer.querySelectorAll<HTMLElement>(FOCUSABLE))
-        .filter(el => !el.hasAttribute("disabled") && el.getAttribute("aria-hidden") !== "true");
+        .filter(el => !el.hasAttribute("disabled") && el.getAttribute("aria-hidden") !== "true" && el.getClientRects().length > 0);
       if (!items.length) {
         e.preventDefault();
         drawer.focus();
@@ -134,7 +134,7 @@ export default function Navbar() {
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-card/70 transition-colors group-hover:border-primary/50">
               <Ghost aria-hidden="true" className="h-4 w-4 text-primary" />
             </span>
-            <span className="truncate text-sm font-semibold tracking-[-0.035em] max-[380px]:max-w-[8.5rem]">{t("brandName")}</span>
+            <span className="text-sm font-semibold leading-tight tracking-[-0.035em] [overflow-wrap:normal]">{t("brandName")}</span>
           </Link>
 
           <ul className="hidden items-center gap-1 xl:flex">
@@ -159,8 +159,10 @@ export default function Navbar() {
           </ul>
 
           <div className="flex shrink-0 items-center gap-1.5 xl:hidden">
-            <LanguageSwitcher />
-            <ThemeToggle />
+            <div className="hidden items-center gap-1.5 min-[480px]:flex">
+              <LanguageSwitcher />
+              <ThemeToggle />
+            </div>
             <button
               aria-label={open ? t("closeMenu") : t("openMenu")}
               aria-expanded={open}
@@ -235,7 +237,13 @@ export default function Navbar() {
                     );
                   })}
                 </ul>
-                <div className="mt-auto p-4 text-xs text-muted-foreground">
+                <div className="mt-auto border-t border-border/70 px-4 py-3 min-[480px]:hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <LanguageSwitcher />
+                    <ThemeToggle />
+                  </div>
+                </div>
+                <div className="p-4 text-xs text-muted-foreground min-[480px]:mt-auto">
                   © {new Date().getFullYear()} {t("brandName")}
                 </div>
               </nav>
