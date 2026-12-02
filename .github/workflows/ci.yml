@@ -52,5 +52,38 @@ jobs:
         if: ${{ !cancelled() }}
 
       - name: Build Next.js
+        id: build
         run: pnpm build
         if: ${{ !cancelled() }}
+
+      - name: Install isolated Playwright runner
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        id: browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/nf-playwright" --no-save --package-lock=false playwright@1.65.2
+          "$RUNNER_TEMP/nf-playwright/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Home browser smoke tests
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        timeout-minutes: 6
+        run: |
+          pnpm start --hostname 127.0.0.1 --port 3100 > "$RUNNER_TEMP/nf-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:3100/es >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:3100/es >/dev/null
+          NF_PLAYWRIGHT_MODULE="$RUNNER_TEMP/nf-playwright/node_modules/playwright" node scripts/qa-home.mjs
+
+      - name: Upload Home screenshots and server log
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: home-browser-qa
+          path: |
+            test-results/home/
+            ${{ runner.temp }}/nf-server.log
+          if-no-files-found: warn
+          retention-days: 7
