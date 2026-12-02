@@ -1,6 +1,6 @@
 // Read-only browser smoke tests. Run against a locally built Next.js server.
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 
@@ -388,6 +388,73 @@ try {
       }
     }
   }
+
+  // Diagnostic lab measurements, not real-user Core Web Vitals or Lighthouse scores.
+  const measurements = [];
+  for (const [device, width, cpuRate, latency, download, upload] of [
+    ["mobile", 375, 4, 150, 200000, 100000],
+    ["desktop", 1440, 1, 0, -1, -1],
+  ]) {
+    for (let run = 1; run <= 3; run++) {
+      await check(`performance home ${device} sample ${run}`, async () => {
+        const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1, colorScheme: "dark", reducedMotion: "reduce" });
+        try {
+          await ctx.route("**/*", route => {
+            const req = route.request();
+            return new URL(req.url()).origin === base.origin && ["GET", "HEAD"].includes(req.method()) ? route.continue() : route.abort();
+          });
+          await ctx.addInitScript(() => {
+            const metrics = { lcp: null, cls: 0, longTasks: 0, blockingMs: 0 };
+            window.__nfLabMetrics = metrics;
+            const observe = (type, fn) => {
+              if (PerformanceObserver.supportedEntryTypes.includes(type)) {
+                new PerformanceObserver(list => list.getEntries().forEach(fn)).observe({ type, buffered: true });
+              }
+            };
+            observe("largest-contentful-paint", e => { metrics.lcp = e.startTime; });
+            observe("layout-shift", e => { if (!e.hadRecentInput) metrics.cls += e.value; });
+            observe("longtask", e => { metrics.longTasks++; metrics.blockingMs += Math.max(0, e.duration - 50); });
+          });
+          const p = await ctx.newPage();
+          const cdp = await ctx.newCDPSession(p);
+          await cdp.send("Network.enable");
+          await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+          await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpuRate });
+          if (latency) await cdp.send("Network.emulateNetworkConditions", { offline: false, latency, downloadThroughput: download, uploadThroughput: upload });
+          const res = await p.goto(new URL("/es", base).href, { waitUntil: "load", timeout: 30000 });
+          assert(res?.ok());
+          await p.locator("#nf-home-title").waitFor();
+          await p.waitForTimeout(1500);
+          const data = await p.evaluate(() => {
+            const nav = performance.getEntriesByType("navigation")[0];
+            const resources = performance.getEntriesByType("resource");
+            const local = resources.filter(e => new URL(e.name).origin === location.origin);
+            const js = local.filter(e => e.initiatorType === "script" || new URL(e.name).pathname.endsWith(".js"));
+            const css = local.filter(e => new URL(e.name).pathname.endsWith(".css"));
+            const sum = (entries, key) => entries.reduce((total, e) => total + e[key], 0);
+            return {
+              ttfbMs: Math.round(nav.responseStart),
+              fcpMs: Math.round(performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0),
+              lcpMs: window.__nfLabMetrics.lcp === null ? null : Math.round(window.__nfLabMetrics.lcp),
+              layoutShiftSum: Number(window.__nfLabMetrics.cls.toFixed(4)),
+              longTasks: window.__nfLabMetrics.longTasks,
+              observedBlockingMs: Math.round(window.__nfLabMetrics.blockingMs),
+              jsTransferBytes: sum(js, "transferSize"),
+              jsDecodedBytes: sum(js, "decodedBodySize"),
+              cssTransferBytes: sum(css, "transferSize"),
+              localTransferBytes: nav.transferSize + sum(local, "transferSize"),
+              localResourceCount: local.length,
+            };
+          });
+          measurements.push({ device, run, width, cpuRate, latency, download, upload, ...data });
+          console.log("PERF " + JSON.stringify(measurements.at(-1)));
+        } finally {
+          await ctx.close();
+        }
+      });
+    }
+  }
+  await writeFile(join(output, "performance-home.json"), JSON.stringify({ methodology: "Chromium local production build; three fresh contexts per device; external requests blocked; motion reduced; one snapshot after load + 1500ms; layout shift sum and observed blocking are diagnostic, not official CLS/TBT or field INP", measurements }, null, 2));
 } finally {
   await browser.close();
 }
