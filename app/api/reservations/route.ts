@@ -361,7 +361,7 @@ export async function POST(request: Request) {
                 .single<ReservationRow>();
         }
         let newReservation: ReservationRecord | null = insertResult.data;
-        let dbError = insertResult.error;
+        const dbError = insertResult.error;
 
         if (dbError) {
             const legacyInsert = {
