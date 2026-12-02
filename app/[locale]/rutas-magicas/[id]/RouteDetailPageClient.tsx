@@ -46,6 +46,7 @@ export default function RouteDetailPageClient({
   const tLake = useTranslations('LakeInfo');
   const tTown = useTranslations('Town');
   const locale = useLocale();
+  const hasTowns = isAtitlanPage && pueblos.length > 0;
 
   const i18nSlug = isAtitlanPage ? 'lago-atitlan' : route.slug;
   const localizedTitle = tData.has(`${i18nSlug}.title`) ? tData(`${i18nSlug}.title`) : route.title;
@@ -100,12 +101,12 @@ export default function RouteDetailPageClient({
       <div className="relative mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
-            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6 border border-purple-100 dark:border-purple-900/30 flex flex-col sm:flex-row gap-4 items-center justify-between relative overflow-hidden group">
-              <div className="absolute inset-0 bg-gradient-to-r from-purple-500/5 to-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+            <div className="relative flex flex-col items-start justify-between gap-5 overflow-hidden rounded-[24px] border border-border/80 bg-card p-5 sm:p-6 xl:flex-row xl:items-center">
+
 
               <div className="relative z-10">
                 <h3 className="text-lg font-bold text-gray-900 dark:text-white">{tRoute('readyTitle')}</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">{tRoute('readySubtitle')}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">{isAtitlanPage ? (locale === 'es' ? 'Descubre el lago, sus pueblos y sus experiencias.' : 'Discover the lake, its towns and experiences.') : tRoute('readySubtitle')}</p>
               </div>
 
               <div className="flex flex-wrap gap-3 relative z-10 w-full sm:w-auto">
@@ -124,24 +125,17 @@ export default function RouteDetailPageClient({
                     <span>{tRoute('reserveNow')}</span>
                     <ArrowRight className="w-5 h-5 transition-transform duration-300 group-hover:translate-x-0.5" />
                   </button>
-                ) : (
-                  <button
-                    onClick={() => {
-                      const section = document.getElementById('pueblos-section');
-                      if (section) {
-                        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }
-                    }}
-                    className="btn-cta shimmer group flex-1 sm:flex-none rounded-full px-8 py-3 text-sm font-semibold transition-all duration-300 hover:scale-[1.02]"
-                  >
-                    <span>{tRoute('exploreTowns')}</span>
-                    <ArrowRight className="w-5 h-5 transition-transform duration-300 group-hover:translate-x-0.5" />
-                  </button>
-                )}
+                ) : hasTowns ? (
+                  <Link href="#pueblos-section" className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full border border-[#a9eaf0] bg-[#97e5ec] px-6 text-sm font-semibold text-[#080f13] hover:bg-[#b4eef0] hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:flex-none">
+                    {tRoute('exploreTowns')}
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </Link>
+                ) : null
+                }
               </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg overflow-hidden">
+            <div className="overflow-hidden rounded-[24px] border border-border/80 bg-card">
               <div className="p-6 md:p-8">
                 <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">{tRoute('descriptionTitle')}</h2>
                 <div className="prose dark:prose-invert max-w-none">
@@ -165,7 +159,7 @@ export default function RouteDetailPageClient({
           </div>
 
           <div className="h-fit lg:sticky lg:nf-sticky-below-nav">
-            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg overflow-hidden border border-gray-100 dark:border-gray-700/50">
+            <div className="overflow-hidden rounded-[24px] border border-border/80 bg-card">
               <div className="p-6">
                 {isAtitlanPage ? (
                   <>
@@ -238,7 +232,7 @@ export default function RouteDetailPageClient({
                   </>
                 )}
 
-                <RouteActionButtons isAtitlanPage={isAtitlanPage} onBookingClick={() => setIsBookingModalOpen(true)} />
+                {isAtitlanPage ? (hasTowns && <Link href="#pueblos-section" className="mt-6 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 text-sm font-semibold text-foreground hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{tRoute('exploreTowns')}<ArrowRight aria-hidden="true" className="h-4 w-4 text-primary" /></Link>) : <RouteActionButtons isAtitlanPage={false} onBookingClick={() => setIsBookingModalOpen(true)} />}
               </div>
             </div>
 
