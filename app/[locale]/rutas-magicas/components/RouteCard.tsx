@@ -30,12 +30,12 @@ export default function RouteCard({ route, featured = false }: RouteCardProps) {
     <article data-route-card={route.slug} className={cn(
       "group relative isolate flex h-full min-w-0 flex-col overflow-hidden rounded-[24px] border bg-card text-foreground",
       featured ? "border-primary/25 shadow-[0_10px_40px_-24px_hsl(var(--primary)/0.3)]" : "border-border/80",
-      !soon && "transition-[border-color,box-shadow] duration-300 hover:border-primary/50 focus-within:border-primary/60 motion-reduce:transition-none"
+      !soon && "transition-[border-color,box-shadow] duration-300 hover:border-primary/50 hover:shadow-[0_12px_40px_-22px_hsl(var(--primary)/0.28)] focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/30 motion-reduce:transition-none"
     )}>
       <div className={cn("relative isolate overflow-hidden bg-muted", featured ? "aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(220px,21vw,300px)]" : "aspect-[4/3] lg:aspect-auto lg:h-[clamp(220px,21vw,300px)]")}>
         <Image src={route.coverImage} alt="" fill
           sizes={featured ? "(min-width: 1024px) 42vw, (min-width: 768px) 90vw, 100vw" : "(min-width: 1024px) 28vw, (min-width: 768px) 45vw, 100vw"}
-          className={cn("object-cover", !soon && "transition-transform duration-700 ease-out group-hover:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none")}
+          className={cn("object-cover", !soon && "transition-transform duration-700 ease-out group-hover:scale-[1.035] group-focus-within:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none")}
         />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/15" />
         <div className="absolute inset-x-4 top-4 flex flex-wrap items-start justify-between gap-2">
@@ -83,8 +83,8 @@ export default function RouteCard({ route, featured = false }: RouteCardProps) {
         ) : (
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
             <span className="text-xs text-muted-foreground">{vibe ? t("viewFullGuide") : <>{t("from")} <strong className="text-base font-semibold text-foreground">Q{route.price.toLocaleString(locale)}</strong></>}</span>
-            <Link href={href} aria-label={t("viewDetailsOf", { title })} className="group/link inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 text-sm font-semibold text-foreground transition-colors hover:border-primary/60 hover:bg-primary/10 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none">
-              {t("viewDestination")}<ArrowUpRight aria-hidden="true" className="h-4 w-4 text-primary transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
+            <Link href={href} aria-label={t("viewDetailsOf", { title })} className="group/link inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 text-sm font-semibold text-foreground transition-colors after:absolute after:inset-0 after:z-20 after:rounded-[24px] after:content-[''] group-hover:border-primary/60 group-hover:bg-primary/10 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none">
+              {t("viewDestination")}<ArrowUpRight aria-hidden="true" className="h-4 w-4 text-primary transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-focus-within:-translate-y-0.5 group-focus-within:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
             </Link>
           </div>
         )}
