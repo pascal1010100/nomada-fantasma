@@ -263,11 +263,14 @@ try {
           const ghost = controls.getByRole("button", { name: /Modo Fantasma|Ghost Mode/ });
           await filter.click();
           await panel.waitFor();
-          const wifi = panel.getByRole("button", { name: /^Wi-Fi/ });
+          const wifi = panel.locator("button").filter({ hasText: /wi[\s\-\u2010-\u2015]*fi/i });
+          assert.equal(await wifi.count(), 1, "Expected one Wi-Fi category; actual buttons: " + JSON.stringify(await panel.locator("button").allTextContents()));
+          assert.equal(await wifi.getAttribute("aria-pressed"), "true");
           await wifi.click();
           await p.waitForFunction(() => !new URLSearchParams(location.search).get("cats")?.split(",").includes("wifi") && new URLSearchParams(location.search).has("cats"));
           assert.equal(new URL(p.url()).searchParams.get("town"), "san-pedro");
           await waitMarkers(2);
+          assert.equal(await wifi.getAttribute("aria-pressed"), "false");
           await wifi.focus();
           await p.keyboard.press("Escape");
           await panel.waitFor({ state: "hidden" });
