@@ -17,10 +17,10 @@ export default function ShuttleCard({ shuttle, onBook }: ShuttleCardProps) {
     const locale = useLocale();
     const [imageError, setImageError] = useState(false);
     const scheduleText = shuttle.schedule.join(' ').toLowerCase();
-    const hasScale = (shuttle.description || '').toLowerCase().includes('escala') || scheduleText.includes('escala') || scheduleText.includes('cambio') || scheduleText.includes('opción') || scheduleText.includes('stopover') || scheduleText.includes('transfer');
-    const isDirect = scheduleText.includes('directo');
+    const hasScale = (shuttle.description || '').toLowerCase().includes('escala') || scheduleText.includes('escala') || scheduleText.includes('cambio') || scheduleText.includes('stopover');
+    const isDirect = /(?:^|[|\s])(?:directo|direct):/.test(scheduleText);
     const isOvernight = scheduleText.includes('pernocta') || scheduleText.includes('día siguiente') || scheduleText.includes('night') || scheduleText.includes('overnight') || scheduleText.includes('noche');
-    const isLimitedDays = scheduleText.includes('jueves') || scheduleText.includes('domingos') || scheduleText.includes('thursday') || scheduleText.includes('sunday') || scheduleText.includes('thu') || scheduleText.includes('sun');
+    const isLimitedDays = scheduleText.includes('jueves') || scheduleText.includes('domingos') || scheduleText.includes('thursday') || scheduleText.includes('sunday');
     const translateSchedule = (value: string) => {
         if (!locale.startsWith('en')) return value;
         return value

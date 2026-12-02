@@ -243,6 +243,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
         setWhatsapp('');
         setDate('');
         setTime('');
+        setPassengers(1);
         setPickup('');
         setCustomOrigin('');
         setCustomDestination('');
@@ -267,9 +268,9 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                         className="relative my-0 flex max-h-[calc(100dvh-32px)] w-full max-w-xl flex-col overflow-hidden rounded-[24px] border border-border bg-card text-foreground shadow-xl outline-none sm:max-h-[calc(100dvh-48px)] md:my-auto md:max-h-[calc(100dvh-96px)]"
                     >
                         {isSuccess ? (
-                                <div className="flex min-h-0 flex-col items-center space-y-6 overflow-y-auto p-6 text-center sm:p-8">
+                                <div role="status" className="flex min-h-0 flex-col items-center space-y-6 overflow-y-auto p-6 text-center sm:p-8">
                                 <motion.div
-                                    initial={{ scale: 0 }}
+                                    initial={reducedMotion ? false : { scale: 0 }}
                                     animate={{ scale: 1 }}
                                     transition={{ type: 'spring', damping: 12 }}
                                     className="w-24 h-24 bg-primary/20 rounded-full flex items-center justify-center"
@@ -552,8 +553,8 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
 
                                     <div className="pt-2 md:pt-6">
                                         <motion.button
-                                            whileHover={{ scale: 1.02 }}
-                                            whileTap={{ scale: 0.98 }}
+                                            whileHover={reducedMotion ? undefined : { scale: 1.02 }}
+                                            whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                                             type="submit"
                                             disabled={isSubmitting}
                                             className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border border-[#a9eaf0] bg-[#97e5ec] px-5 text-sm font-semibold text-[#080f13] hover:bg-[#b4eef0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:opacity-50"

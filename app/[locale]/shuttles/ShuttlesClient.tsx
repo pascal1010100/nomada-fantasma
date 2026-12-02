@@ -137,7 +137,7 @@ export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps)
                     </div>
                 </div>
             </section>
-            <ShuttleBookingModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} shuttle={selectedShuttle} />
+            <ShuttleBookingModal key={selectedShuttle?.id ?? 'no-route'} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} shuttle={selectedShuttle} />
         </div>
     );
 }
