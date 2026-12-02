@@ -1,17 +1,10 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Bus, Compass, Map, ArrowUpRight } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
 
-const MotionLink = motion.create(Link);
-
-export default function HomeConversionSections() {
-  const t = useTranslations("HomeConversion");
-  const locale = useLocale();
-  const reduceMotion = useReducedMotion();
+export default async function HomeConversionSections() {
+  const [t, locale] = await Promise.all([getTranslations("HomeConversion"), getLocale()]);
 
   const quickCards = [
     {
@@ -61,13 +54,9 @@ export default function HomeConversionSections() {
           const Icon = card.icon;
           const featured = card.key === "tours";
           return (
-            <MotionLink
+            <Link
               key={card.key}
               href={card.href}
-              initial={reduceMotion ? false : { y: 10 }}
-              whileInView={{ y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : index * 0.06, ease: [0.22, 1, 0.36, 1] }}
               className={`group relative isolate flex min-h-[270px] flex-col overflow-hidden rounded-[24px] border p-6 transition-colors duration-300 hover:border-primary/60 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none sm:p-8 lg:min-h-[350px] ${featured ? "md:col-span-2 lg:col-span-1 border-white/15 bg-[#091221] text-[#f0f5fa]" : "border-border/80 bg-card text-foreground"}`}
             >
               {featured ? (
@@ -76,7 +65,7 @@ export default function HomeConversionSections() {
                     src="/images/rutas/atitlan.jpg"
                     alt=""
                     fill
-                    sizes="(min-width: 1024px) 42vw, 100vw"
+                    sizes="(min-width: 1440px) 544px, (min-width: 1024px) 40vw, 100vw"
                     className="object-cover transition-transform duration-700 group-hover:scale-[1.04] group-focus-visible:scale-[1.04] motion-reduce:transform-none motion-reduce:transition-none"
                   />
                   <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(9,18,33,0.58),rgba(9,18,33,0.38)_25%,#091221_100%)]" />
@@ -127,7 +116,7 @@ export default function HomeConversionSections() {
                   <span aria-hidden="true" className="h-px w-5 origin-left bg-current transition-transform duration-300 group-hover:scale-x-150 group-focus-visible:scale-x-150 motion-reduce:transform-none motion-reduce:transition-none" />
                 </span>
               </div>
-            </MotionLink>
+            </Link>
           );
         })}
       </div>
