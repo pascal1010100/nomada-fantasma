@@ -40,7 +40,7 @@ export default function HeroSection({
       </div>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,hsl(var(--background)/0.68),transparent_68%)]" />
 
-      <div className="relative mx-auto w-full max-w-5xl px-5 pb-12 pt-10 text-center sm:px-10 sm:pb-16 sm:pt-14">
+      <div className="relative z-10 mx-auto w-full max-w-5xl px-5 pb-12 pt-10 text-center sm:px-10 sm:pb-16 sm:pt-14">
         <div className="mb-6 inline-flex items-center gap-2.5 rounded-full border border-primary/20 bg-background/70 px-4 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-foreground sm:text-xs">
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_hsl(var(--primary)/0.6)]" />
           {t("badge")}
@@ -69,7 +69,7 @@ export default function HeroSection({
           </Link>
         </motion.div>
       </div>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-20 bg-gradient-to-b from-transparent to-background" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-20 bg-gradient-to-b from-transparent to-background" />
     </section>
   );
 }
