@@ -92,6 +92,27 @@ try {
     await panel.waitFor({ state: "hidden" });
     assert(await trigger.evaluate(el => document.activeElement === el));
   });
+  for (const locale of ["es", "en"]) {
+    await check(locale + " routes search preserves URL and region", async () => {
+      const url = new URL("/" + locale + "/rutas-magicas?region=america&q=Atitlan", base);
+      const response = await page.goto(url.href, { waitUntil: "domcontentloaded" });
+      assert(response?.ok(), "Routes page failed");
+      const search = page.getByRole("searchbox");
+      await search.waitFor();
+      assert.equal(await search.inputValue(), "Atitlan");
+      await search.fill("");
+      await search.pressSequentially("nf-no-match-2026", { delay: 35 });
+      await page.waitForFunction(() => new URLSearchParams(location.search).get("q") === "nf-no-match-2026");
+      assert.equal(await search.inputValue(), "nf-no-match-2026");
+      assert.equal(new URL(page.url()).searchParams.get("region"), "america");
+      const clear = page.locator("#destinos button").filter({ hasText: /limpiar|clear/i });
+      await clear.waitFor({ state: "visible" });
+      await clear.click();
+      await page.waitForFunction(() => !new URLSearchParams(location.search).has("q"));
+      assert.equal(await search.inputValue(), "");
+      assert.equal(new URL(page.url()).searchParams.get("region"), "america");
+    });
+  }
   await context.close();
 } finally {
   await browser.close();
