@@ -20,18 +20,18 @@ export default function HeroSection({
   const reduce = useReducedMotion();
 
   return (
-    <section aria-labelledby="nf-routes-title" className="relative isolate flex min-h-[min(720px,76svh)] items-center justify-center overflow-hidden">
+    <section aria-labelledby="nf-routes-title" className="relative isolate flex min-h-[min(660px,72svh)] items-center justify-center overflow-hidden">
       {/* Full-width atmosphere instead of a boxed illustration. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_32%,hsl(var(--accent)/0.09),transparent_54%),radial-gradient(ellipse_at_10%_62%,hsl(var(--primary)/0.08),transparent_42%),radial-gradient(ellipse_at_94%_16%,hsl(var(--accent)/0.08),transparent_40%)]" />
-      <div aria-hidden="true" className="nf-grid pointer-events-none [mask-image:radial-gradient(ellipse_at_center,transparent_14%,black_65%,transparent_100%)]" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden sm:block [mask-image:linear-gradient(to_bottom,transparent,black_24%,black_72%,transparent)]">
+      <div aria-hidden="true" className="nf-grid pointer-events-none" style={{ opacity: 0.17, maskImage: "radial-gradient(ellipse 72% 60% at 50% 42%, black 8%, rgba(0,0,0,0.7) 55%, transparent 100%)" }} />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden sm:block" style={{ maskImage: "linear-gradient(to bottom, transparent, black 22%, black 62%, transparent 98%)" }}>
         <svg viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice" fill="none" className="h-full w-full text-primary">
-          <g stroke="currentColor" strokeWidth="0.75" opacity="0.27">
+          <g stroke="currentColor" strokeWidth="0.75" opacity="0.21">
             {[0,1,2,3,4,5,6,7].map(i => (
               <path key={i} d="M-145 110C20 85 94 168 67 272S-9 396 58 489 175 584 132 695 71 782 52 820" transform={`translate(${i * 27} ${i * 8})`} vectorEffect="non-scaling-stroke" />
             ))}
           </g>
-          <g stroke="hsl(var(--accent))" strokeWidth="0.75" opacity="0.24">
+          <g stroke="hsl(var(--accent))" strokeWidth="0.75" opacity="0.19">
             {[0,1,2,3,4,5,6,7].map(i => (
               <path key={i} d="M1480-70C1350 33 1362 128 1415 196S1450 332 1359 390 1223 514 1314 609 1460 728 1420 820" transform={`translate(${-i * 26} ${i * 5})`} vectorEffect="non-scaling-stroke" />
             ))}
@@ -40,7 +40,7 @@ export default function HeroSection({
       </div>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,hsl(var(--background)/0.68),transparent_68%)]" />
 
-      <div className="relative mx-auto w-full max-w-5xl px-5 pb-16 pt-12 text-center sm:px-10 sm:pb-20 sm:pt-16">
+      <div className="relative mx-auto w-full max-w-5xl px-5 pb-12 pt-10 text-center sm:px-10 sm:pb-16 sm:pt-14">
         <div className="mb-6 inline-flex items-center gap-2.5 rounded-full border border-primary/20 bg-background/70 px-4 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-foreground sm:text-xs">
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_hsl(var(--primary)/0.6)]" />
           {t("badge")}
@@ -53,11 +53,11 @@ export default function HeroSection({
           {t("description")}
         </motion.p>
 
-        <div className="mx-auto mt-8 max-w-[36rem] sm:mt-10">
+        <div className="mx-auto mt-7 max-w-[36rem] sm:mt-9">
           <SearchBar onSearch={(query) => onSearch?.(query)} value={searchQuery} placeholder={t("search")} />
         </div>
 
-        <motion.div initial={reduce ? false : { y: 8 }} animate={{ y: 0 }} transition={{ duration: reduce ? 0 : 0.55, ease }} className="mx-auto mt-3 flex max-w-xs flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
+        <motion.div initial={reduce ? false : { y: 8 }} animate={{ y: 0 }} transition={{ duration: reduce ? 0 : 0.55, ease }} className="mx-auto mt-2 flex max-w-xs flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
           <Link href="#destinos" className="group inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full border border-[#a9eaf0] bg-gradient-to-b from-[#b4eef0] to-[#86dbe5] px-6 text-sm font-semibold text-[#080f13] shadow-[0_4px_18px_-10px_#6ce0ee] transition-shadow hover:shadow-[0_8px_24px_-8px_#6ce0ee80] hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none">
             <Compass aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
             {t("btnExplore")}
@@ -69,7 +69,7 @@ export default function HeroSection({
           </Link>
         </motion.div>
       </div>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-[15%] bottom-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-20 bg-gradient-to-b from-transparent to-background" />
     </section>
   );
 }
