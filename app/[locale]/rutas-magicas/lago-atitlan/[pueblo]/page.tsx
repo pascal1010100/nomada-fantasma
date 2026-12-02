@@ -2,7 +2,7 @@ import { getToursByPuebloFromDB } from '@/app/lib/supabase/tours';
 import { getActiveGuidesByTownSlugFromDB } from '@/app/lib/supabase/guides';
 import { notFound, redirect } from 'next/navigation';
 import { getNearbyTownsFromDB, getTownBySlugFromDB } from '@/app/lib/supabase/towns';
-import { ArrowLeft, MapPin, Wifi, Star } from 'lucide-react';
+import { ArrowLeft, MapPin, Compass, Wifi } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import TownTabs from '../../components/TownTabs';
@@ -39,82 +39,36 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
   const viewModel = buildLocalizedTownPageViewModel(town, nearbyTowns, tRoutes);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 pb-20">
-      {/* Hero Section */}
-      <div className="relative h-[500px] overflow-hidden group">
-        <div className="absolute inset-0 transition-transform duration-[3000ms] ease-in-out group-hover:scale-105">
-          <Image
-            src={town.cover_image}
-            alt={viewModel.localizedTitle}
-            fill
-            className="object-cover object-center"
-            priority
-          />
-        </div>
-        {/* Elite Gradient Overlay - Exact match from Route Page */}
-        <div className="absolute inset-0 bg-gradient-to-br from-purple-900/80 via-gray-900/70 to-cyan-900/60" />
-        <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent" />
-
-        <div className="relative z-10 container mx-auto px-4 h-full flex flex-col">
-          {/* Botón de volver */}
+    <div className="min-h-screen bg-background pb-16 text-foreground">
+      <section aria-labelledby="nf-town-title" className="relative isolate flex min-h-[520px] overflow-hidden bg-[#101923] text-white sm:min-h-[600px]">
+        <Image src={town.cover_image} alt="" fill priority sizes="100vw" className="object-cover object-center" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#08131f] via-[#08131f]/25 to-[#08131f]/65" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#08131f]/70 via-transparent to-transparent" />
+        <div className="relative mx-auto flex w-full max-w-[1440px] flex-col px-5 sm:px-8 lg:px-12">
           <div className="nf-page-safe-loose">
-            <Link
-              href={`/${locale}/rutas-magicas/lago-atitlan`}
-              className="inline-flex items-center text-white/90 hover:text-white transition-colors duration-200 group/back"
-            >
-              <ArrowLeft className="w-5 h-5 mr-2 transition-transform group-hover/back:-translate-x-1" />
+            <Link href={`/${locale}/rutas-magicas/lago-atitlan`} className="group inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 bg-black/25 px-4 text-sm font-medium text-white backdrop-blur-sm hover:border-white/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+              <ArrowLeft aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
               {tTown('backToLake', { lake: viewModel.lakeTitle })}
             </Link>
           </div>
-
-          {/* Título y metadatos con gradientes */}
-          <div className="mt-auto pb-12">
-            {/* Badge */}
-            <div className="mb-4 inline-flex items-center rounded-full border border-purple-400/30 bg-purple-500/10 px-4 py-1.5 text-sm font-medium text-purple-300 backdrop-blur-sm">
-              <span className="relative flex h-2 w-2 mr-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75"></span>
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-400"></span>
-              </span>
-              <span className="tracking-wider">{tTown('badge')}</span>
+          <div className="mt-auto max-w-4xl pb-12 pt-16 sm:pb-16">
+            <div className="mb-5 inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-black/30 px-3.5 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-white sm:text-xs">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#97e5ec]" />
+              {tTown('badge')}
             </div>
-
-            <div className="flex flex-wrap items-center gap-3 mb-4">
-              <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold">
-                <span className="bg-gradient-to-r from-purple-400 via-cyan-300 to-purple-400 bg-clip-text text-transparent">
-                  {viewModel.localizedTitle}
-                </span>
-              </h1>
-            </div>
-
-            <p className="text-xl md:text-2xl text-gray-200 max-w-2xl font-light leading-relaxed drop-shadow-md mb-6">
-              {viewModel.localizedSummary}
-            </p>
-
-            {/* Quick Stats - Integrated into Hero */}
-            <div className="flex flex-wrap items-center gap-4 text-white/90">
-              <div className="flex items-center bg-black/20 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 hover:bg-black/30 transition-colors shadow-lg">
-                <MapPin className="w-4 h-4 mr-1.5 text-cyan-400" />
-                <span className="text-sm font-medium text-white">{viewModel.lakeTitle}</span>
-              </div>
-              <div className="flex items-center bg-black/20 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 hover:bg-black/30 transition-colors shadow-lg">
-                <Wifi className="w-4 h-4 mr-1.5 text-purple-400" />
-                <span className="text-sm font-medium text-white">{viewModel.localizedVibe}</span>
-              </div>
-              <div className="flex items-center bg-black/20 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 hover:bg-black/30 transition-colors shadow-lg">
-                <Star className="w-4 h-4 mr-1.5 text-yellow-400" />
-                <span className="text-sm font-medium text-white">{town.rating}/5</span>
-              </div>
-              <div className="flex items-center bg-black/20 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 hover:bg-black/30 transition-colors shadow-lg">
-                <Wifi className="w-4 h-4 mr-1.5 text-cyan-400" />
-                <span className="text-sm font-medium text-white">{'⭐'.repeat(town.wifi_rating)} WiFi</span>
-              </div>
+            <h1 id="nf-town-title" className="text-[clamp(2.5rem,7vw,6.5rem)] font-semibold leading-[1.02] tracking-[-0.055em] text-white">{viewModel.localizedTitle}</h1>
+            <p className="mt-5 max-w-2xl text-pretty text-base leading-relaxed text-white/90 sm:text-xl">{viewModel.localizedSummary}</p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-white/90">
+              <span className="inline-flex items-center gap-2"><MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-[#97e5ec]" />{viewModel.lakeTitle}</span>
+              {viewModel.localizedVibe && <span className="inline-flex items-center gap-2"><Compass aria-hidden="true" className="h-4 w-4 shrink-0 text-[#97e5ec]" />{viewModel.localizedVibe}</span>}
+              {town.wifi_rating > 0 && <span className="inline-flex items-center gap-2"><Wifi aria-hidden="true" className="h-4 w-4 shrink-0 text-[#97e5ec]" />WiFi · {town.wifi_rating}/5</span>}
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Main Content with Tabs */}
-      <div className="container mx-auto px-4 sm:px-6 py-12">
+      <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
 
         {/* Elite Action Bar */}
         <EliteActionBar title={viewModel.localizedTitle} slug={slug} />
@@ -180,8 +134,8 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
       {/* Otros pueblos cercanos */}
       {
         viewModel.nearbyTowns.length > 0 && (
-          <section className="mt-16">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">{tTown('nearbyTitle')}</h2>
+          <section className="mx-auto mt-8 max-w-[1440px] border-t border-border/70 px-4 pt-10 sm:px-6 lg:px-8">
+            <h2 className="mb-6 text-[clamp(1.8rem,3.5vw,3rem)] font-semibold tracking-[-0.045em] text-foreground">{tTown('nearbyTitle')}</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {viewModel.nearbyTowns.map((nearbyTown) => (
                 <NearbyTownCard key={nearbyTown.id} town={nearbyTown} locale={locale} />
