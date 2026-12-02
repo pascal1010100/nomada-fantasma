@@ -71,6 +71,13 @@ export default function Navbar() {
   }, [mounted]);
 
   useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1280px)");
+    const closeOnDesktop = () => { if (desktop.matches) setOpen(false); };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -120,21 +127,21 @@ export default function Navbar() {
 
       <div
         suppressHydrationWarning
-        className={`fixed left-0 right-0 top-0 z-[90] transition-all duration-300 ${scrolled || !hasHero
-          ? "bg-white/90 dark:bg-gray-900/90 backdrop-blur-lg shadow-lg border-b border-gray-200 dark:border-gray-800"
+        className={`fixed left-0 right-0 top-0 z-[90] transition-colors duration-300 motion-reduce:transition-none ${scrolled || !hasHero
+          ? "bg-background/95 backdrop-blur-md border-b border-border/70"
           : "bg-transparent border-transparent"
           }`}
       >
-        <nav aria-label="Principal" className="flex min-h-[var(--nf-navbar-height)] items-center justify-between gap-3 px-4 py-3 md:px-6">
+        <nav aria-label="Principal" className="mx-auto flex min-h-[var(--nf-navbar-height)] max-w-[1600px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
           <Link href={`/${locale}`} className="group inline-flex min-w-0 items-center gap-2">
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-border bg-card/70">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card/60">
               <Ghost className="h-4 w-4" />
             </span>
-            <span className="truncate text-sm font-semibold tracking-tight max-[380px]:max-w-[8.5rem]">{t("brandName")}</span>
+            <span className="truncate text-sm font-semibold tracking-[-0.025em] max-[380px]:max-w-[8.5rem]">{t("brandName")}</span>
           </Link>
 
-          <ul className="hidden items-center gap-2 md:flex">
-            {getLinks(t).map(({ href, label, icon: Icon }) => {
+          <ul className="hidden items-center gap-1 xl:flex">
+            {getLinks(t).map(({ href, label }) => {
               const active = isActive(href);
               const localizedHref = href === "/" ? `/${locale}` : `/${locale}${href}`;
 
@@ -143,10 +150,8 @@ export default function Navbar() {
                   <Link
                     href={localizedHref}
                     aria-current={active ? "page" : undefined}
-                    className={`pill surface-hover relative inline-flex items-center gap-2 ${active ? "neon-border bg-card/60" : ""
-                      }`}
+                    className={`relative inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors hover:bg-muted/70 hover:text-foreground motion-reduce:transition-none ${active ? "bg-muted text-foreground" : "text-muted-foreground"}` }
                   >
-                    <Icon className="h-4 w-4" />
                     <span className="text-sm">{label}</span>
                   </Link>
                 </li>
@@ -156,7 +161,7 @@ export default function Navbar() {
             <li className="pl-1"><ThemeToggle /></li>
           </ul>
 
-          <div className="flex shrink-0 items-center gap-1.5 md:hidden">
+          <div className="flex shrink-0 items-center gap-1.5 xl:hidden">
             <LanguageSwitcher />
             <ThemeToggle />
             <button
@@ -183,7 +188,7 @@ export default function Navbar() {
               animate={{ opacity: 0.5 }}
               exit={{ opacity: 0 }}
               transition={{ duration: prefersReduced ? 0 : 0.18 }}
-              className="md:hidden fixed inset-0 z-[95] bg-black/50"
+              className="xl:hidden fixed inset-0 z-[95] bg-black/50"
             />
             <motion.div
               key="drawer"
@@ -197,7 +202,7 @@ export default function Navbar() {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "tween", duration: prefersReduced ? 0 : 0.22 }}
-              className="md:hidden fixed right-0 top-0 z-[100] h-dvh w-[80vw] max-w-[420px] min-w-[280px] glass-enhanced border-l border-border shadow-2xl"
+              className="xl:hidden fixed right-0 top-0 z-[100] h-dvh w-[80vw] max-w-[420px] min-w-[280px] bg-background/95 backdrop-blur-md border-l border-border shadow-xl"
             >
               <nav className="flex h-full flex-col">
                 <div className="flex items-center justify-between p-4 border-b border-border">
@@ -210,7 +215,7 @@ export default function Navbar() {
                     <X className="h-5 w-5" />
                   </button>
                 </div>
-                <ul className="grid gap-2 p-3">
+                <ul className="grid min-h-0 gap-1 overflow-y-auto p-3">
                   {getLinks(t).map(({ href, label, icon: Icon }) => {
                     const active = isActive(href);
                     const localizedHref = href === "/" ? `/${locale}` : `/${locale}${href}`;
@@ -219,8 +224,7 @@ export default function Navbar() {
                         <Link
                           href={localizedHref}
                           onClick={() => setOpen(false)}
-                          className={`glass-enhanced flex items-center justify-between p-4 rounded-xl transition-all hover:scale-[1.02] ${active ? "border-primary/50 bg-primary/5" : "hover:border-primary/30"
-                            }`}
+                          className={`flex min-h-[48px] items-center justify-between rounded-xl border border-transparent p-4 transition-colors motion-reduce:transition-none ${active ? "border-border bg-muted" : "hover:bg-muted/60"}`}
                         >
                           <div className="flex items-center gap-3">
                             <Icon className={`h-5 w-5 ${active ? 'text-primary' : 'opacity-70'}`} />
