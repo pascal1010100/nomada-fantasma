@@ -20,13 +20,6 @@ export default function SearchBar({
 }: SearchBarProps) {
   const locale = useLocale();
   const handleClear = () => onSearch('');
-  return () => clearTimeout(timer);
-  }, [searchQuery, onSearch, delay]);
-
-  const handleClear = useCallback(() => {
-    setSearchQuery('');
-    onSearch('');
-  }, [onSearch]);
   return (
     <motion.div 
       className={`w-full max-w-2xl mx-auto ${className}`}
