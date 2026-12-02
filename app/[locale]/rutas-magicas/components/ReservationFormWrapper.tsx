@@ -8,8 +8,8 @@ function ReservationFormLoading() {
   const t = useTranslations('Reservation');
 
   return (
-    <div className="h-64 flex items-center justify-center">
-      <div className="animate-pulse">{t('loading')}</div>
+    <div role="status" className="flex min-h-64 items-center justify-center rounded-2xl border border-border/70 bg-background/40 text-sm text-muted-foreground">
+      <div className="motion-safe:animate-pulse">{t('loading')}</div>
     </div>
   );
 }
@@ -45,7 +45,6 @@ export default function ReservationFormWrapper({
   pickupTime,
   bookingOptions = [],
 }: ReservationFormWrapperProps) {
-  const t = useTranslations('Reservation');
   // Asegurarse de que availableDays y startTimes sean arrays
   const safeAvailableDays = Array.isArray(availableDays) ? availableDays : [];
   const safeStartTimes = Array.isArray(startTimes) ? startTimes : [];
@@ -55,11 +54,7 @@ export default function ReservationFormWrapper({
     : ['Todos los días'];
 
   return (
-    <div className="reservation-form-container">
-      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-        {t('wrapperTitle')}
-      </h3>
-
+    <div className="reservation-form-container min-w-0">
       <ReservationForm
         tourId={tourId}
         tourName={tourName}
