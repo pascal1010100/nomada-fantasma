@@ -1705,3 +1705,22 @@ html.dark .card-lift:hover {
     opacity: 0;
   }
 }
+
+
+/* Expedition design system v1 — opt-in tokens for premium surfaces.
+   Legacy theme remains intact until each surface is migrated and validated. */
+:root {
+  --nf-exp-ink: #080f13;
+  --nf-exp-surface: #152a30;
+  --nf-exp-text: #f0f1e9;
+  --nf-exp-accent: #a4e0d5;
+  --nf-exp-accent-strong: #75d5c7;
+  --nf-exp-accent-hover: #c4f3e9;
+  --nf-exp-copy: #e1e8e3;
+  --nf-exp-display: clamp(3rem, 8.5vw, 8rem);
+  --nf-exp-heading: clamp(2rem, 4.5vw, 4rem);
+  --nf-exp-radius: 1.5rem;
+  --nf-exp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --nf-exp-duration: 240ms;
+  --nf-exp-sonar-period: 7.2s;
+}
