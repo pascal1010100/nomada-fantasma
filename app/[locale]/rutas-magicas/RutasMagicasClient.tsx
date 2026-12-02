@@ -42,7 +42,7 @@ export default function RutasMagicasClient({ routes }: RutasMagicasClientProps) 
         <HeroSection onSearch={handleSearch} searchQuery={searchQuery} />
 
         <div className="relative z-10">
-          <div id="destinos" className="nf-scroll-mt-nav max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12 md:pt-20 md:pb-16 lg:pt-24 lg:pb-20">
+          <div id="destinos" className="nf-scroll-mt-nav max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12 md:pt-14 md:pb-16 lg:pt-16 lg:pb-20">
             <div className="mx-auto mb-10 max-w-3xl text-center md:mb-14">
               <div className="mb-4 inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.24em] text-primary">
                 {t('sectionEyebrow')}
