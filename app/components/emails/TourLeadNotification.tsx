@@ -244,7 +244,7 @@ export const TourLeadNotification = ({
                             {notes && (
                                 <Section style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #dbe7f0' }}>
                                     <Text style={{ color: '#64748b', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', margin: '0 0 8px' }}>Notas del cliente</Text>
-                                    <Text style={{ color: '#1e293b', fontSize: '14px', fontStyle: 'italic', margin: 0 }}>"{notes}"</Text>
+                                    <Text style={{ color: '#1e293b', fontSize: '14px', fontStyle: 'italic', margin: 0 }}>&quot;{notes}&quot;</Text>
                                 </Section>
                             )}
                         </Section>
