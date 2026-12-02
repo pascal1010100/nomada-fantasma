@@ -14,6 +14,12 @@ export default defineConfig([
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
+  // These existing Node CLI files use CommonJS; retain their execution format.
+  {
+    files: ["scratch/inventory-audit.js", "scripts/check-supabase.js", "scripts/migrate-san-pedro-tours.js"],
+    languageOptions: { sourceType: "commonjs" },
+    rules: { "@typescript-eslint/no-require-imports": ["error", { allowAsImport: true, allow: ["^@supabase/supabase-js$", "^dotenv$", "^path$"] }] },
+  },
   globalIgnores([
     "node_modules/**",
     ".next/**",
