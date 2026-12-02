@@ -2,29 +2,55 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
+    name: Quality checks
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 15
     steps:
-    - uses: actions/checkout@v4
-    
-    - name: Install pnpm
-      uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-    
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: '20'
-        cache: 'pnpm'
-        
-    - name: Install dependencies
-      run: pnpm install --frozen-lockfile
-      
-    - name: Build Next.js (includes Lint & Typecheck)
-      run: pnpm build
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: ESLint
+        run: pnpm lint
+        continue-on-error: false
+
+      - name: Generate Next.js route types
+        run: pnpm exec next typegen
+        if: ${{ !cancelled() }}
+
+      - name: TypeScript
+        run: pnpm typecheck
+        if: ${{ !cancelled() }}
+
+      - name: Unit tests (Vitest)
+        run: pnpm exec vitest run
+        if: ${{ !cancelled() }}
+
+      - name: Build Next.js
+        run: pnpm build
+        if: ${{ !cancelled() }}
