@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Ghost, Mail, MessageCircle, Ship } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -13,6 +13,10 @@ type ChatButtonProps = {
   label?: string;
 };
 
+const subscribeHydration = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
 export default function ChatButton({
   variant = "ghost",
   label,
@@ -20,12 +24,11 @@ export default function ChatButton({
   const t = useTranslations("Chat");
   const locale = useLocale();
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(subscribeHydration, getClientSnapshot, getServerSnapshot);
   const reduce = useReducedMotion();
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!open) return;
