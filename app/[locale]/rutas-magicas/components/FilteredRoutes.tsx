@@ -1,22 +1,10 @@
 "use client"
 
-import { motion, Variants } from "framer-motion"
 import RouteCard from "./RouteCard"
-import { Region, Route } from "../lib/types"
+import type { Region, Route } from "../lib/types"
 import { Compass, ArrowRight } from "lucide-react"
 import { useTranslations } from "next-intl"
 
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  show: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.6,
-      ease: [0.22, 1, 0.36, 1] as const,
-    },
-  },
-}
 interface FilteredRoutesProps {
   routes: Route[]
   region?: Region
@@ -48,7 +36,7 @@ export default function FilteredRoutes({ routes, region, searchQuery = "", onCle
   return (
     <div className="relative">
       {filteredRoutes.length === 0 ? (
-        <div className="text-center py-12">
+        <div className="rounded-[24px] border border-border/80 bg-card/60 px-5 py-12 text-center">
           <div className="mx-auto w-16 h-16 bg-gradient-to-br from-electricBlue/10 to-cyberPurple/10 dark:from-electricBlue/5 dark:to-cyberPurple/5 rounded-full flex items-center justify-center mb-4">
             <Compass className="w-8 h-8 text-cyberPurple" />
           </div>
@@ -61,7 +49,7 @@ export default function FilteredRoutes({ routes, region, searchQuery = "", onCle
           {searchQuery && (
             <button
               onClick={onClearSearch}
-              className="mt-4 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-cyberPurple hover:bg-cyberPurple/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyberPurple transition-colors"
+              className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-5 text-sm font-semibold text-foreground hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
             >
               {t("clearSearch")}
               <ArrowRight className="ml-2 -mr-1 h-4 w-4" />
@@ -69,24 +57,17 @@ export default function FilteredRoutes({ routes, region, searchQuery = "", onCle
           )}
         </div>
       ) : (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-        >
-          {filteredRoutes.map((route) => (
-            <motion.div key={route.id} variants={itemVariants}>
-              <RouteCard route={route} />
-            </motion.div>
-          ))}
-        </motion.div>
+        <div className={filteredRoutes.length >= 3 ? "grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4 lg:gap-6" : "grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6"}>
+          {filteredRoutes.map((route) => {
+            const featured = route.isRecommended && !route.isComingSoon && filteredRoutes.length >= 3
+            return (
+              <div key={route.id} className={featured ? "md:col-span-2" : "min-w-0"}>
+                <RouteCard route={route} featured={featured} />
+              </div>
+            )
+          })}
+        </div>
       )}
-      {/* Floating elements for visual interest */}
-      <>
-          <div className="absolute -left-20 top-1/4 w-64 h-64 bg-cyberPurple/5 rounded-full mix-blend-multiply filter blur-3xl opacity-70 dark:opacity-30 -z-10"></div>
-          <div className="absolute -right-20 bottom-1/4 w-64 h-64 bg-electricBlue/5 rounded-full mix-blend-multiply filter blur-3xl opacity-70 dark:opacity-30 -z-10"></div>
-      </>
     </div>
   )
 }
