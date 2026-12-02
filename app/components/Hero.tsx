@@ -60,7 +60,7 @@ export default function Hero() {
   };
 
   return (
-    <section ref={sectionRef} aria-labelledby="nf-home-title" className="nf-page-safe-loose mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-8">
+    <section ref={sectionRef} aria-labelledby="nf-home-title" className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
       <div className="hero-halo relative isolate flex min-h-[540px] flex-col justify-center overflow-hidden rounded-[28px] border border-border/80 bg-card/70 sm:min-h-[600px] lg:min-h-[650px]">
         <div aria-hidden="true" className="nf-grid pointer-events-none absolute inset-0 z-0 opacity-70" />
         <div aria-hidden="true" className="nf-vignette pointer-events-none absolute inset-0 z-10" />
@@ -159,16 +159,16 @@ export default function Hero() {
           <span className="absolute left-0 top-0 h-5 w-5 rounded-tl-[19px] border-l border-t border-primary/25" />
           <span className="absolute bottom-0 right-0 h-5 w-5 rounded-br-[19px] border-b border-r border-primary/25" />
         </div>
-        <div className="relative z-40 mx-auto w-full max-w-5xl px-5 py-20 text-center sm:px-10 sm:py-24">
+        <div className="relative z-40 mx-auto w-full max-w-5xl px-5 pb-24 pt-16 text-center sm:px-10 sm:pb-28 sm:pt-24">
           <div className="mx-auto max-w-4xl">
-            <div className="mb-7 inline-flex max-w-full items-center gap-2 rounded-full border border-border/80 bg-background/70 px-3.5 py-2 text-[10px] font-medium uppercase tracking-[0.16em] text-foreground sm:text-xs">
+            <div className="mb-7 inline-flex max-w-full items-center gap-2.5 rounded-full border border-primary/20 bg-background/80 px-4 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-foreground sm:mb-8 sm:text-xs">
               <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary shadow-[0_0_8px_hsl(var(--primary)/0.6)]" />
               {t("badge")}
             </div>
 
-            <h1 id="nf-home-title" className="text-[clamp(3rem,8.4vw,7.5rem)] font-semibold leading-[0.94] tracking-[-0.065em]">
+            <h1 id="nf-home-title" className="text-[clamp(2.75rem,8.4vw,7.5rem)] font-semibold leading-[0.98] tracking-[-0.06em]">
               <span className="block text-foreground">{t("title1")}</span>
-              <span className="mt-1 block bg-gradient-to-r from-[#7928a1] via-[#6946be] to-[#087c95] bg-clip-text pb-2 text-transparent dark:from-[#d6a3fa] dark:via-[#b4b3fa] dark:to-[#6ce0ee]">
+              <span className="mt-1 block bg-gradient-to-r from-[#7928a1] via-[#6946be] to-[#087c95] bg-clip-text pb-[0.09em] text-transparent dark:from-[#d6a3fa] dark:via-[#b4b3fa] dark:to-[#6ce0ee]">
                 {t("title2")}
               </span>
             </h1>
@@ -177,7 +177,7 @@ export default function Hero() {
               initial={reduce ? false : { y: 6 }}
               animate={{ y: 0 }}
               transition={{ duration: reduce ? 0 : 0.55, ease: EASE }}
-              className="mx-auto mt-5 max-w-xl text-pretty text-base font-normal leading-relaxed text-foreground/85 sm:text-lg"
+              className="mx-auto mt-5 max-w-[38rem] text-pretty text-base font-normal leading-[1.65] text-foreground/85 sm:mt-6 sm:text-lg"
             >
               {t("description")}
             </motion.p>
@@ -186,11 +186,11 @@ export default function Hero() {
               initial={reduce ? false : { y: 10 }}
               animate={{ y: 0 }}
               transition={{ duration: reduce ? 0 : 0.65, delay: reduce ? 0 : 0.08, ease: EASE }}
-              className="mx-auto mt-9 flex max-w-md flex-col items-stretch justify-center gap-3 sm:max-w-none sm:flex-row sm:items-center"
+              className="mx-auto mt-8 flex max-w-sm flex-col items-stretch justify-center gap-3 sm:mt-10 sm:max-w-none sm:flex-row sm:items-center"
             >
               <Link
                 href={`/${locale}/rutas-magicas`}
-                className="group inline-flex min-h-[52px] items-center justify-center gap-3 rounded-full bg-[#97e5ec] px-6 py-3.5 text-sm font-semibold text-[#080f13] transition-colors duration-300 hover:bg-[#c0f4f5] hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none"
+                className="group inline-flex min-h-[52px] items-center justify-center gap-3 rounded-full border border-[#a9eaf0] bg-gradient-to-b from-[#b4eef0] to-[#86dbe5] px-6 py-3.5 text-sm font-semibold text-[#080f13] shadow-[0_4px_18px_-10px_#6ce0ee] transition-[background-color,box-shadow,transform] duration-300 hover:shadow-[0_8px_24px_-8px_#6ce0ee80] hover:opacity-100 active:scale-[0.98] motion-reduce:transform-none sm:px-7 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none"
               >
                 <Compass aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
                 <span>{t("magicalRoutes")}</span>
@@ -198,7 +198,7 @@ export default function Hero() {
               </Link>
               <Link
                 href={`/${locale}/shuttles`}
-                className="group inline-flex min-h-[52px] items-center justify-center gap-3 rounded-full border border-border bg-background/75 px-6 py-3.5 text-sm font-medium text-foreground transition-colors duration-300 hover:border-primary/60 hover:bg-card hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none"
+                className="group inline-flex min-h-[52px] items-center justify-center gap-3 rounded-full border border-foreground/20 bg-background/80 px-6 py-3.5 text-sm font-medium text-foreground transition-[background-color,border-color,transform] duration-300 hover:border-primary/60 hover:bg-card hover:opacity-100 active:scale-[0.98] motion-reduce:transform-none sm:px-7 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none"
               >
                 <Bus aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
                 <span>{t("shuttles")}</span>
@@ -208,7 +208,7 @@ export default function Hero() {
         </div>
 
         <div className="absolute inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 px-5 pb-4 sm:px-8 sm:pb-5">
-          <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Atitlán · Guatemala</span>
+          <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">Atitlán · Guatemala</span>
           {!reduce && (
             <button type="button" aria-label={sonarLabel} title={sonarLabel} onClick={() => setPaused(value => !value)}
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-background/70 text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
