@@ -7,7 +7,6 @@ import Link from 'next/link';
 import Image from 'next/image';
 import TownTabs from '../../components/TownTabs';
 import NearbyTownCard from '../../components/NearbyTownCard';
-import EliteActionBar from '../../components/EliteActionBar';
 import { getTranslations } from 'next-intl/server';
 import TownExperiencesPanel from '../../components/TownExperiencesPanel';
 import TownDiscoverPanel from '../../components/TownDiscoverPanel';
@@ -70,10 +69,8 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
       {/* Main Content with Tabs */}
       <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
 
-        {/* Elite Action Bar */}
-        <EliteActionBar title={viewModel.localizedTitle} slug={slug} />
-
         <TownTabs
+          town={{ title: viewModel.localizedTitle, slug }}
           panels={{
             experiences: (
               <TownExperiencesPanel
