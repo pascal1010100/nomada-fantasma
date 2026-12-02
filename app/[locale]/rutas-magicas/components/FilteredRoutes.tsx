@@ -4,7 +4,6 @@ import { motion, Variants } from "framer-motion"
 import RouteCard from "./RouteCard"
 import { Region, Route } from "../lib/types"
 import { Compass, ArrowRight } from "lucide-react"
-import { useState, useEffect } from "react"
 import { useTranslations } from "next-intl"
 
 const itemVariants: Variants = {
@@ -26,15 +25,6 @@ interface FilteredRoutesProps {
 export default function FilteredRoutes({ routes, region, searchQuery = "" }: FilteredRoutesProps) {
   const t = useTranslations("Routes")
   const td = useTranslations('Data.routes');
-  const [isMounted, setIsMounted] = useState(false)
-
-  useEffect(() => {
-    setIsMounted(true)
-  }, [])
-
-  if (!isMounted) {
-    return null
-  }
 
   const filteredRoutes = routes.filter((route: Route) => {
     const matchesRegion = !region || route.region === region
@@ -92,12 +82,10 @@ export default function FilteredRoutes({ routes, region, searchQuery = "" }: Fil
         </motion.div>
       )}
       {/* Floating elements for visual interest */}
-      {isMounted && (
-        <>
+      <>
           <div className="absolute -left-20 top-1/4 w-64 h-64 bg-cyberPurple/5 rounded-full mix-blend-multiply filter blur-3xl opacity-70 dark:opacity-30 -z-10"></div>
           <div className="absolute -right-20 bottom-1/4 w-64 h-64 bg-electricBlue/5 rounded-full mix-blend-multiply filter blur-3xl opacity-70 dark:opacity-30 -z-10"></div>
-        </>
-      )}
+      </>
     </div>
   )
 }
