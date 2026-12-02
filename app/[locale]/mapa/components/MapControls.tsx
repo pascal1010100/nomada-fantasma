@@ -1,31 +1,30 @@
 import { Plus, Minus, Crosshair, RotateCcw, Ghost, Wifi } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { buttonClassNames } from "@/app/components/ui/Button";
+import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/app/lib/utils";
 
 interface MapControlButtonProps {
   label: string;
-  Icon: React.ComponentType<{ className?: string }>;
+  Icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   onClick: () => void;
   active?: boolean;
+  mode?: "ghost" | "nomad";
 }
 
-const MapControlButton = ({ label, Icon, onClick, active }: MapControlButtonProps) => (
+const MapControlButton = ({ label, Icon, onClick, active, mode }: MapControlButtonProps) => (
   <button
     type="button"
     aria-label={label}
+    aria-pressed={active}
     onClick={onClick}
     className={cn(
-      buttonClassNames("ghost", "sm"),
-      "h-10 w-10 rounded-full border backdrop-blur shadow-md p-0",
-      active
-        ? "bg-purple-600/90 border-purple-400 text-white shadow-purple-500/20"
-        : "border-border bg-card/90 text-foreground",
-      "hover:scale-[1.03] active:scale-95 focus-visible:ring-cyan-400/60"
+      "relative grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary motion-reduce:transition-none",
+      active && mode === "ghost" && "border-purple-500/40 bg-purple-500/15 text-purple-700 dark:text-purple-300",
+      active && mode === "nomad" && "border-primary/40 bg-primary/10 text-primary"
     )}
     title={label}
   >
-    <Icon className={`h-5 w-5 ${active ? "animate-pulse" : ""}`} />
+    <Icon aria-hidden={true} className="h-[18px] w-[18px]" />
+    {active && <span aria-hidden="true" className={cn("absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full", mode === "ghost" ? "bg-purple-500" : "bg-primary")} />}
   </button>
 );
 
@@ -40,6 +39,8 @@ interface MapControlsProps {
   isNomadMode: boolean;
 }
 
+const groupClass = "flex w-[54px] flex-col items-center gap-0.5 rounded-xl border border-border/80 bg-card p-1 shadow-sm";
+
 export const MapControls = ({
   onZoomIn,
   onZoomOut,
@@ -50,25 +51,23 @@ export const MapControls = ({
   onToggleNomad,
   isNomadMode,
 }: MapControlsProps) => {
-  const t = useTranslations('Map');
+  const t = useTranslations("Map");
+  const locale = useLocale();
   return (
-    <div
-      className="
-        absolute z-[30] flex flex-col gap-2
-        left-[calc(env(safe-area-inset-left)+14px)]
-        top-[calc(env(safe-area-inset-top)+14px)]
-      "
-    >
-      {[
-        { label: t('controls.zoomIn'), Icon: Plus, onClick: onZoomIn },
-        { label: t('controls.zoomOut'), Icon: Minus, onClick: onZoomOut },
-        { label: t('controls.locate'), Icon: Crosshair, onClick: onLocate },
-        { label: t('controls.recenter'), Icon: RotateCcw, onClick: onRecenter },
-        { label: t('controls.ghostMode'), Icon: Ghost, onClick: onToggleGhost, active: isGhostMode },
-        { label: t('controls.nomadMode'), Icon: Wifi, onClick: onToggleNomad, active: isNomadMode },
-      ].map((props) => (
-        <MapControlButton key={props.label} {...props} />
-      ))}
+    <div data-map-controls className="absolute left-3 top-3 z-[30] flex flex-col gap-2">
+      <div role="group" aria-label="Zoom" className={groupClass}>
+        <MapControlButton label={t("controls.zoomIn")} Icon={Plus} onClick={onZoomIn} />
+        <div aria-hidden="true" className="h-px w-6 bg-border/70" />
+        <MapControlButton label={t("controls.zoomOut")} Icon={Minus} onClick={onZoomOut} />
+      </div>
+      <div role="group" aria-label={locale === "es" ? "Ubicación y orientación" : "Location and orientation"} className={groupClass}>
+        <MapControlButton label={t("controls.locate")} Icon={Crosshair} onClick={onLocate} />
+        <MapControlButton label={t("controls.recenter")} Icon={RotateCcw} onClick={onRecenter} />
+      </div>
+      <div role="group" aria-label={locale === "es" ? "Modos de exploración" : "Exploration modes"} className={groupClass}>
+        <MapControlButton label={t("controls.ghostMode")} Icon={Ghost} onClick={onToggleGhost} active={isGhostMode} mode="ghost" />
+        <MapControlButton label={t("controls.nomadMode")} Icon={Wifi} onClick={onToggleNomad} active={isNomadMode} mode="nomad" />
+      </div>
     </div>
   );
 };
