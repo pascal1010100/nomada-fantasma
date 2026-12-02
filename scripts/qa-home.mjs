@@ -34,6 +34,7 @@ try {
         const response = await page.goto(new URL("/" + locale, base).href, { waitUntil: "domcontentloaded" });
         assert(response?.ok(), "Expected HTTP success");
         await page.locator("#nf-home-title").waitFor();
+        assert.equal(await page.locator('link[href*="unpkg.com/leaflet"], link[rel="preconnect"][href*="unpkg.com"]').count(), 0, "Home should not load remote Leaflet CSS");
         assert.equal(await page.locator("html").getAttribute("lang"), locale);
         assert.equal(await page.locator("h1").count(), 1);
         assert.equal(await page.locator("#nf-home-title").isVisible(), true);
@@ -252,6 +253,10 @@ try {
           await controls.waitFor();
           const waitMarkers = count => p.waitForFunction(n => document.querySelectorAll(".leaflet-marker-icon.nf-map-point").length === n, count, { timeout: 10000 });
           await waitMarkers(3);
+          await p.waitForFunction(() => {
+            const pane = document.querySelector(".leaflet-map-pane");
+            return pane && getComputedStyle(pane).position === "absolute";
+          }, undefined, { timeout: 10000 });
           assert.equal(await p.locator("h1").count(), 1);
           assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Map page overflows");
           for (const button of await controls.locator("button").all()) {

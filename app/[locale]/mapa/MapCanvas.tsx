@@ -3,6 +3,7 @@
 import React, { useRef } from "react";
 import { MapContainer, TileLayer, Marker, Tooltip, Popup } from "react-leaflet";
 import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import Link from "next/link";
 import { Skull, ArrowRight } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
