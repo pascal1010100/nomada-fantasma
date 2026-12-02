@@ -3,15 +3,17 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Sparkles, Compass, Info } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import EliteActionBar from './EliteActionBar';
 
 export type TownTabId = 'experiences' | 'discover' | 'info';
 
 interface TownTabsProps {
   panels: Record<TownTabId, ReactNode>;
   defaultTabId?: TownTabId;
+  town?: { title: string; slug: string };
 }
 
-export default function TownTabs({ panels, defaultTabId = 'experiences' }: TownTabsProps) {
+export default function TownTabs({ panels, defaultTabId = 'experiences', town }: TownTabsProps) {
   const t = useTranslations('TownTabs');
   const uid = useId();
   const tabs = [
@@ -36,7 +38,15 @@ export default function TownTabs({ panels, defaultTabId = 'experiences' }: TownT
   };
 
   return (
-    <div id="town-exploration" className="nf-scroll-mt-nav w-full">
+    <div className="w-full">
+      {town && <EliteActionBar title={town.title} slug={town.slug} onExperiencesClick={() => {
+        setActiveTab('experiences');
+        requestAnimationFrame(() => {
+          document.getElementById('town-exploration')?.scrollIntoView({ block: 'start' });
+          refs.current[0]?.focus({ preventScroll: true });
+        });
+      }} />}
+      <div id="town-exploration" className="nf-scroll-mt-nav" />
       <div className="sticky nf-sticky-below-nav z-40 mb-6 border-b border-border/70 bg-background/95 py-2 backdrop-blur-md sm:mb-8">
         <div role="tablist" aria-label={t('discover')} className="grid grid-cols-3 gap-1 rounded-2xl border border-border/80 bg-card/80 p-1 sm:flex sm:w-fit">
           {tabs.map(({ id, label, Icon }, index) => (
