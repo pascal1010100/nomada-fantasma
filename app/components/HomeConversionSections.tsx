@@ -4,10 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Bus, Compass, Map, ArrowUpRight } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+
+const MotionLink = motion.create(Link);
 
 export default function HomeConversionSections() {
   const t = useTranslations("HomeConversion");
   const locale = useLocale();
+  const reduceMotion = useReducedMotion();
 
   const quickCards = [
     {
@@ -52,9 +56,13 @@ export default function HomeConversionSections() {
           const Icon = card.icon;
           const featured = card.key === "tours";
           return (
-            <Link
+            <MotionLink
               key={card.key}
               href={card.href}
+              initial={reduceMotion ? false : { y: 10 }}
+              whileInView={{ y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : index * 0.06, ease: [0.22, 1, 0.36, 1] }}
               className={`group relative isolate flex min-h-[260px] flex-col overflow-hidden rounded-[var(--nf-exp-radius)] border border-white/15 bg-[var(--nf-exp-surface)] p-6 text-[var(--nf-exp-text)] transition-colors duration-[var(--nf-exp-duration)] hover:border-[#a4e0d5]/70 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--nf-exp-accent-strong)] motion-reduce:transition-none sm:p-8 lg:min-h-[360px] ${featured ? "md:col-span-2 lg:col-span-1" : ""}`}
             >
               {featured ? (
@@ -64,7 +72,7 @@ export default function HomeConversionSections() {
                     alt=""
                     fill
                     sizes="(min-width: 1024px) 42vw, 100vw"
-                    className="object-cover transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transform-none motion-reduce:transition-none"
+                    className="object-cover transition-transform duration-700 group-hover:scale-[1.04] group-focus-visible:scale-[1.04] motion-reduce:transform-none motion-reduce:transition-none"
                   />
                   <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,15,19,0.55),rgba(8,15,19,0.4)_25%,#080f13_100%)]" />
                 </>
@@ -94,7 +102,7 @@ export default function HomeConversionSections() {
                   <Icon aria-hidden="true" className="h-4 w-4" />
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                <ArrowUpRight aria-hidden="true" className="h-5 w-5 text-[var(--nf-exp-accent)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
+                <ArrowUpRight aria-hidden="true" className="h-5 w-5 text-[var(--nf-exp-accent)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-focus-visible:-translate-y-0.5 group-focus-visible:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
               </div>
 
               <div className="relative mt-auto">
@@ -106,10 +114,10 @@ export default function HomeConversionSections() {
                 </p>
                 <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[var(--nf-exp-accent)]">
                   {card.cta}
-                  <span aria-hidden="true" className="h-px w-5 bg-current transition-all group-hover:w-8 motion-reduce:transition-none" />
+                  <span aria-hidden="true" className="h-px w-5 origin-left bg-current transition-transform duration-300 group-hover:scale-x-150 group-focus-visible:scale-x-150 motion-reduce:transform-none motion-reduce:transition-none" />
                 </span>
               </div>
-            </Link>
+            </MotionLink>
           );
         })}
       </div>
