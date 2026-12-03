@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { Bus, Compass, Map, ArrowUpRight } from "lucide-react";
 
-export default async function HomeConversionSections() {
-  const [t, locale] = await Promise.all([getTranslations("HomeConversion"), getLocale()]);
+export default async function HomeConversionSections({ locale }: { locale: string }) {
+  const t = await getTranslations({ locale, namespace: "HomeConversion" });
 
   const quickCards = [
     {

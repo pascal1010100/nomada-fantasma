@@ -45,10 +45,14 @@ try {
         assert(sizes.content <= sizes.viewport + 1, "Horizontal overflow: " + JSON.stringify(sizes));
       });
       await check(label + " localized discovery links", async () => {
+        const discovery = page.locator('section[aria-labelledby="nf-discovery-title"]');
         for (const href of ["/rutas-magicas", "/shuttles", "/mapa?town=san-pedro"]) {
-          const link = page.locator('main a[href="/' + locale + href + '"]').first();
+          const link = discovery.locator('a[href="/' + locale + href + '"]');
+          assert.equal(await link.count(), 1, "Missing locale-specific discovery link " + href);
           assert(await link.isVisible(), "Missing visible link " + href);
         }
+        const opposite = locale === "es" ? "en" : "es";
+        assert.equal(await discovery.locator('a[href^="/' + opposite + '/"]').count(), 0, "Discovery links must not cross locales");
         assert.equal(await page.getByRole("button", { name: /pausar animación|pause sonar animation/i }).count(), 0);
       });
       if (width === 375 || width === 1440) {
