@@ -98,7 +98,7 @@ export default async function LocaleLayout({
               <main id="main" className="relative z-0">
                 {children}
               </main>
-              <Footer />
+              <Footer locale={locale} />
             </div>
             <ChatButton />
           </ThemeProvider>

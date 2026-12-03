@@ -1,13 +1,12 @@
-"use client";
-
 import Link from "next/link";
 import { ArrowUpRight, Ghost, Mail, MapPin } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 
-export default function Footer() {
-  const t = useTranslations("Footer");
-  const nav = useTranslations("Navigation");
-  const locale = useLocale();
+export default async function Footer({ locale }: { locale: string }) {
+  const [t, nav] = await Promise.all([
+    getTranslations({ locale, namespace: "Footer" }),
+    getTranslations({ locale, namespace: "Navigation" }),
+  ]);
   const links = [
     { href: "/rutas-magicas", label: nav("routes") },
     { href: "/shuttles", label: nav("shuttles") },

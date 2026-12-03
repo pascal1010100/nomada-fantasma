@@ -53,6 +53,11 @@ try {
         }
         const opposite = locale === "es" ? "en" : "es";
         assert.equal(await discovery.locator('a[href^="/' + opposite + '/"]').count(), 0, "Discovery links must not cross locales");
+        const footerNav = page.locator("footer nav");
+        for (const href of ["/rutas-magicas", "/shuttles", "/mapa", "/contacto"]) {
+          assert.equal(await footerNav.locator('a[href="/' + locale + href + '"]').count(), 1, "Footer missing localized link " + href);
+        }
+        assert.equal(await footerNav.locator('a[href^="/' + opposite + '/"]').count(), 0, "Footer links must not cross locales");
         assert.equal(await page.getByRole("button", { name: /pausar animación|pause sonar animation/i }).count(), 0);
       });
       if (width === 375 || width === 1440) {
@@ -445,6 +450,7 @@ try {
               observedBlockingMs: Math.round(window.__nfLabMetrics.blockingMs),
               jsTransferBytes: sum(js, "transferSize"),
               jsDecodedBytes: sum(js, "decodedBodySize"),
+              largestJsResources: js.map(e => ({ path: new URL(e.name).pathname, transferBytes: e.transferSize, decodedBytes: e.decodedBodySize, durationMs: Math.round(e.duration) })).sort((a, b) => b.decodedBytes - a.decodedBytes).slice(0, 8),
               cssTransferBytes: sum(css, "transferSize"),
               localTransferBytes: nav.transferSize + sum(local, "transferSize"),
               localResourceCount: local.length,
