@@ -155,7 +155,7 @@ try {
             assert(response?.ok(), "Routes page failed");
             const hero = p.locator('section[aria-labelledby="nf-routes-title"]');
             await hero.waitFor();
-            await p.waitForFunction(dark => document.documentElement.classList.contains("dark") === dark, theme === "dark");
+            await p.waitForFunction(dark => document.documentElement.classList.contains("dark") === dark, theme === "dark", { timeout: 10000 }).catch(error => { throw new Error("Routes theme did not initialize: " + theme, { cause: error }); });
             await p.evaluate(() => document.fonts.ready);
             assert.equal(await p.locator("h1").count(), 1);
             const layout = await hero.evaluate(el => {
@@ -183,10 +183,27 @@ try {
               assert.equal(await atitlan.count(), 1);
               assert.equal(await cards.locator("a").count(), 1, "Coming-soon destinations must not navigate");
               for (const card of await cards.all()) {
-                await card.scrollIntoViewIfNeeded();
                 const photo = card.locator("img");
                 await photo.waitFor();
-                await p.waitForFunction(el => el.complete && el.naturalWidth > 0, await photo.elementHandle());
+                // A tall mobile card can be visible while its lazy image is outside the viewport.
+                await photo.evaluate(img => img.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+                try {
+                  await p.waitForFunction(el => el.complete && el.naturalWidth > 0, await photo.elementHandle(), { timeout: 15000 });
+                } catch (error) {
+                  const diagnostic = await photo.evaluate(img => ({
+                    slug: img.closest("[data-route-card]")?.getAttribute("data-route-card"),
+                    src: img.currentSrc || img.src,
+                    complete: img.complete,
+                    naturalWidth: img.naturalWidth,
+                    loading: img.loading,
+                    top: Math.round(img.getBoundingClientRect().top),
+                    bottom: Math.round(img.getBoundingClientRect().bottom),
+                    viewportHeight: innerHeight,
+                  }));
+                  console.error("ROUTE_IMAGE_FAILURE " + JSON.stringify(diagnostic));
+                  await p.screenshot({ path: join(output, `routes-image-failure-${locale}-${width}-${theme}.png`), animations: "disabled" });
+                  throw error;
+                }
                 assert(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "Card overflow");
               }
               await p.locator("#destinos").screenshot({ path: join(output, `destinations-${locale}-${width}-${theme}.png`), animations: "disabled" });
