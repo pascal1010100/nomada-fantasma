@@ -1,49 +1,33 @@
 'use client';
 
 import Link from 'next/link';
-import { Map, Sparkles } from 'lucide-react';
+import { Map, ArrowDown } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 
 interface EliteActionBarProps {
-    title: string;
-    slug: string;
+  title: string;
+  slug: string;
+  onExperiencesClick?: () => void;
 }
 
-export default function EliteActionBar({ title, slug }: EliteActionBarProps) {
-    const t = useTranslations('Town');
-    const locale = useLocale();
-    const scrollToExperiences = () => {
-        const section = document.getElementById('experiencias-section');
-        if (section) {
-            section.scrollIntoView({ behavior: 'smooth' });
-        }
-    };
+export default function EliteActionBar({ title, slug, onExperiencesClick }: EliteActionBarProps) {
+  const t = useTranslations('Town');
+  const locale = useLocale();
 
-    return (
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6 border border-purple-100 dark:border-purple-900/30 flex flex-col sm:flex-row gap-4 items-center justify-between relative overflow-hidden group mb-12">
-            <div className="absolute inset-0 bg-gradient-to-r from-purple-500/5 to-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-
-            <div className="relative z-10">
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white">{t('actionTitle', { name: title })}</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">{t('actionSubtitle')}</p>
-            </div>
-
-            <div className="flex flex-wrap gap-3 relative z-10 w-full sm:w-auto">
-                <Link
-                    href={`/${locale}/mapa?town=${slug}`}
-                    className="btn-ghost btn-ghost-map group flex-1 sm:flex-none justify-center rounded-full px-6 py-3 text-sm font-semibold"
-                >
-                    <Map className="w-5 h-5 text-cyan-400 transition-transform duration-300 group-hover:scale-110" />
-                    <span>{t('actionMap')}</span>
-                </Link>
-                <button
-                    onClick={scrollToExperiences}
-                    className="btn-cta shimmer group flex-1 sm:flex-none rounded-full px-8 py-3 text-sm font-semibold transition-all duration-300 hover:scale-[1.02]"
-                >
-                    <span>{t('actionExperiences')}</span>
-                    <Sparkles className="w-5 h-5 transition-transform duration-300 group-hover:rotate-12" />
-                </button>
-            </div>
-        </div>
-    );
+  return (
+    <div className="mb-8 flex flex-col items-start justify-between gap-5 rounded-[24px] border border-border/80 bg-card p-5 sm:mb-10 sm:p-6 lg:flex-row lg:items-center">
+      <div>
+        <h2 className="text-xl font-semibold tracking-tight text-foreground">{t('actionTitle', { name: title })}</h2>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t('actionSubtitle')}</p>
+      </div>
+      <div className="flex w-full flex-wrap gap-3 lg:w-auto">
+        <Link href={`/${locale}/mapa?town=${slug}`} className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full border border-border bg-background/70 px-5 text-sm font-semibold text-foreground hover:border-primary/50 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:flex-none">
+          <Map aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />{t('actionMap')}
+        </Link>
+        <button type="button" onClick={onExperiencesClick} className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full border border-[#a9eaf0] bg-[#97e5ec] px-5 text-sm font-semibold text-[#080f13] hover:bg-[#b4eef0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:flex-none">
+          {t('actionExperiences')}<ArrowDown aria-hidden="true" className="h-4 w-4 shrink-0" />
+        </button>
+      </div>
+    </div>
+  );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Ghost, Mail, MessageCircle, Ship } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -13,6 +13,10 @@ type ChatButtonProps = {
   label?: string;
 };
 
+const subscribeHydration = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
 export default function ChatButton({
   variant = "ghost",
   label,
@@ -20,12 +24,11 @@ export default function ChatButton({
   const t = useTranslations("Chat");
   const locale = useLocale();
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(subscribeHydration, getClientSnapshot, getServerSnapshot);
   const reduce = useReducedMotion();
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!open) return;
@@ -43,9 +46,11 @@ export default function ChatButton({
       btnRef.current?.focus();
     };
 
+    const frame = requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>("a[href]")?.focus());
     document.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
     return () => {
+      cancelAnimationFrame(frame);
       document.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown);
     };
@@ -86,16 +91,16 @@ export default function ChatButton({
           <motion.div
             ref={panelRef}
             id="quick-contact-panel"
-            role="menu"
+            role="region"
             aria-label={t("quickMenuLabel")}
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.96 }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: reduce ? 0 : 0.16 }}
             className="
-              fixed right-4 bottom-[5.25rem] z-40 w-[min(92vw,22rem)]
-              rounded-2xl border border-border bg-card/95 p-2 shadow-2xl backdrop-blur-xl
-              md:right-6 md:bottom-[6rem]
+              fixed z-40 w-[min(calc(100vw-2rem),22rem)]
+              rounded-2xl border border-border bg-card/95 p-2 shadow-xl backdrop-blur-md
+              right-[max(16px,env(safe-area-inset-right))] bottom-[calc(max(16px,env(safe-area-inset-bottom))+64px)]
             "
           >
             <div className="px-3 pb-2 pt-2">
@@ -104,7 +109,6 @@ export default function ChatButton({
             </div>
 
             <a
-              role="menuitem"
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
@@ -121,7 +125,6 @@ export default function ChatButton({
             </a>
 
             <a
-              role="menuitem"
               href={emailHref}
               onClick={closeAfterAction}
               className="flex items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35"
@@ -143,18 +146,16 @@ export default function ChatButton({
           ref={btnRef}
           type="button"
           aria-label={buttonLabel}
-          aria-controls="quick-contact-panel"
+          aria-controls={open ? "quick-contact-panel" : undefined}
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
           className="
-            fixed z-30 h-14 w-14 md:h-16 md:w-16
-            rounded-full shadow-xl border-0 relative
+            fixed z-30 h-14 w-14
+            rounded-full border border-primary/30 shadow-[0_8px_24px_-12px_hsl(var(--primary)/0.45)]
             flex items-center justify-center
-            text-white
-            bg-[linear-gradient(180deg,hsl(var(--chat-btn-top)),hsl(var(--chat-btn-bot)))]
-            outline-none transition-transform hover:scale-[1.03] active:scale-[0.98]
-            focus-visible:ring-4 focus-visible:ring-[hsl(var(--primary)/0.35)]
-            glow-aqua
+            text-primary bg-card
+            outline-none transition-colors hover:border-primary/60 hover:bg-muted
+            focus-visible:ring-4 focus-visible:ring-[hsl(var(--primary)/0.35)] motion-reduce:transition-none
           "
           style={{
             position: "fixed",
@@ -162,32 +163,8 @@ export default function ChatButton({
           }}
           whileTap={reduce ? {} : { scale: 0.98 }}
         >
-          {/* Pulse effect ring */}
-          <motion.div
-            className="absolute inset-0 rounded-full bg-primary/30"
-            animate={reduce ? {} : {
-              scale: [1, 1.3, 1],
-              opacity: [0.5, 0, 0.5]
-            }}
-            transition={{
-              duration: 2,
-              repeat: Infinity,
-              ease: "easeInOut"
-            }}
-          />
-
-          {/* Icono con animación de rotación suave */}
-          <motion.div
-            className="relative z-10"
-            animate={reduce ? {} : { rotate: [0, 5, -5, 0] }}
-            transition={{
-              duration: 3,
-              repeat: Infinity,
-              ease: "easeInOut"
-            }}
-          >
-            <Icon className="h-6 w-6 md:h-7 md:w-7" strokeWidth={2.2} />
-          </motion.div>
+          <span aria-hidden="true" className="pointer-events-none absolute inset-1 rounded-full border border-primary/15" />
+          <Icon aria-hidden="true" className="relative h-6 w-6" strokeWidth={1.8} />
         </motion.button>
       </Tooltip>
 

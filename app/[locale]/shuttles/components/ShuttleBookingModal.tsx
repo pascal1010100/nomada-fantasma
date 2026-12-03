@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useEffect, useRef, useId, FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { ShuttleRoute } from '@/types/shuttle';
 import { X, CheckCircle2, Loader2, ArrowRight } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useLocale, useTranslations } from 'next-intl';
 import { trackEvent } from '../../../lib/analytics';
 
@@ -16,6 +17,11 @@ interface ShuttleBookingModalProps {
 export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: ShuttleBookingModalProps) {
     const t = useTranslations('Shuttles.modal');
     const locale = useLocale();
+    const fieldId = useId();
+    const dialogRef = useRef<HTMLDivElement>(null);
+    const closeRef = useRef(onClose);
+    const submittingRef = useRef(false);
+    const reducedMotion = useReducedMotion();
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [whatsapp, setWhatsapp] = useState('');
@@ -33,22 +39,49 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
     tomorrow.setDate(tomorrow.getDate() + 1);
     const minDate = tomorrow.toISOString().split('T')[0];
 
+    useEffect(() => { closeRef.current = onClose; }, [onClose]);
+    useEffect(() => { submittingRef.current = isSubmitting; }, [isSubmitting]);
+
     useEffect(() => {
-        if (isOpen) {
-            document.body.style.overflow = 'hidden';
-            if (shuttle) {
-                trackEvent('view_general_booking_form', {
-                    route: `${shuttle.origin} -> ${shuttle.destination}`,
-                    type: shuttle.type
-                });
+        if (!isOpen) return;
+        const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        const frame = requestAnimationFrame(() => dialogRef.current?.focus());
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && !submittingRef.current) {
+                event.preventDefault();
+                closeRef.current();
             }
-        } else {
-            document.body.style.overflow = '';
-        }
+            if (event.key !== 'Tab') return;
+            const dialog = dialogRef.current;
+            const items = Array.from(dialog?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]') ?? []).filter(el => el.getClientRects().length > 0);
+            const first = items[0];
+            const last = items[items.length - 1];
+            if (!first || !last) { event.preventDefault(); return; }
+            if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog || !dialog?.contains(document.activeElement))) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && (document.activeElement === last || !dialog?.contains(document.activeElement))) {
+                event.preventDefault();
+                first.focus();
+            }
+        };
+        document.addEventListener('keydown', onKeyDown);
         return () => {
-            document.body.style.overflow = '';
+            cancelAnimationFrame(frame);
+            document.removeEventListener('keydown', onKeyDown);
+            document.body.style.overflow = previousOverflow;
+            previousFocus?.focus();
         };
     }, [isOpen]);
+
+    useEffect(() => {
+        if (isOpen && shuttle) trackEvent('view_general_booking_form', {
+            route: `${shuttle.origin} -> ${shuttle.destination}`,
+            type: shuttle.type
+        });
+    }, [isOpen, shuttle]);
 
     useEffect(() => {
             if (shuttle && (name || email || whatsapp || date || time || pickup)) {
@@ -78,9 +111,6 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
         const label = parts[0] || value;
         const compact = label.length > 64 ? `${label.slice(0, 61).trim()}…` : label;
         return translateSchedule(compact);
-    };
-    const emphasizeTimes = (value: string) => {
-        return translateSchedule(value).replace(/(\d{1,2}:\d{2}\s?(?:AM|PM)?)/gi, '<strong>$1</strong>');
     };
     const translateDuration = (value: string) => {
         if (!locale.startsWith('en')) return value;
@@ -214,6 +244,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
         setWhatsapp('');
         setDate('');
         setTime('');
+        setPassengers(1);
         setPickup('');
         setCustomOrigin('');
         setCustomDestination('');
@@ -222,20 +253,25 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
         onClose();
     };
 
-    return (
+    return createPortal(
         <AnimatePresence>
-            <div className="fixed inset-0 z-[9999] overflow-y-auto bg-black/80 backdrop-blur-md">
+            <div className="fixed inset-0 z-[2147483000] overflow-y-auto bg-black/80 backdrop-blur-md">
                 <div className="flex min-h-full items-start justify-center px-3 py-4 sm:p-6 md:p-12">
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                        className="relative my-0 w-full max-w-lg overflow-hidden rounded-[1.5rem] border border-border bg-card shadow-2xl sm:rounded-[2rem] md:my-auto md:rounded-[2.5rem] dark:border-white/10"
+                        ref={dialogRef}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby={fieldId + '-title'}
+                        tabIndex={-1}
+                        initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reducedMotion ? undefined : { opacity: 0, y: 8 }}
+                        className="relative my-0 flex max-h-[calc(100dvh-32px)] w-full max-w-xl flex-col overflow-hidden rounded-[24px] border border-border bg-card text-foreground shadow-xl outline-none sm:max-h-[calc(100dvh-48px)] md:my-auto md:max-h-[calc(100dvh-96px)]"
                     >
                         {isSuccess ? (
-                                <div className="flex flex-col items-center space-y-6 p-6 text-center md:space-y-8 md:p-16">
+                                <div role="status" className="flex min-h-0 flex-col items-center space-y-6 overflow-y-auto p-6 text-center sm:p-8">
                                 <motion.div
-                                    initial={{ scale: 0 }}
+                                    initial={reducedMotion ? false : { scale: 0 }}
                                     animate={{ scale: 1 }}
                                     transition={{ type: 'spring', damping: 12 }}
                                     className="w-24 h-24 bg-primary/20 rounded-full flex items-center justify-center"
@@ -243,7 +279,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                     <CheckCircle2 className="w-12 h-12 text-primary" />
                                 </motion.div>
                                 <div className="space-y-2">
-                                    <h3 className="text-3xl font-black text-foreground">{t('successTitle')}</h3>
+                                    <h3 id={fieldId + '-title'} className="text-2xl font-semibold tracking-tight text-foreground">{t('successTitle')}</h3>
                                     <p className="text-muted-foreground text-lg max-w-md">
                                         {t('successDesc')}
                                     </p>
@@ -278,7 +314,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                 {/* Header */}
                                 <div className="sticky top-0 z-20 flex items-start justify-between gap-4 border-b border-border bg-card/95 p-5 pb-4 backdrop-blur md:p-8 md:pb-4 dark:border-white/5">
                                     <div className="space-y-1">
-                                        <h3 className="text-lg font-black tracking-tighter text-foreground md:text-xl">{isCustom ? t('titlePrivate') : t('title')}</h3>
+                                        <h3 id={fieldId + '-title'} className="text-xl font-semibold tracking-tight text-foreground">{isCustom ? t('titlePrivate') : t('title')}</h3>
                                         <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-primary">
                                             {isCustom ? (
                                                 <span className="text-muted-foreground opacity-50">{t('customRoute')}</span>
@@ -292,51 +328,60 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                         </div>
                                     </div>
                                     <button
+                                        type="button"
                                         onClick={onClose}
-                                        className="rounded-full p-2.5 text-muted-foreground transition-all hover:bg-muted hover:text-foreground"
+                                        disabled={isSubmitting}
+                                        aria-label={locale.startsWith('en') ? 'Close' : 'Cerrar'}
+                                        className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"
                                     >
                                         <X className="w-5 h-5" />
                                     </button>
                                 </div>
 
                                 {/* Form */}
-                                <form onSubmit={handleSubmit} className="max-h-[calc(100dvh-96px)] space-y-6 overflow-y-auto p-5 pt-5 md:max-h-[calc(100dvh-120px)] md:space-y-8 md:p-12 md:pt-8">
-                                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
+                                <form onSubmit={handleSubmit} aria-busy={isSubmitting} className="min-h-0 space-y-6 overflow-y-auto overscroll-contain p-5 sm:p-7">
+                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         <div className="space-y-2">
-                                            <label className="pl-1 text-[10px] font-black uppercase tracking-[0.22em] text-muted-foreground">
+                                            <label htmlFor={fieldId + '-name'} className="block text-sm font-medium text-foreground/90">
                                                 {t('nameLabel')}
                                             </label>
                                             <input
                                                 required
                                                 type="text"
                                                 placeholder="John Doe"
-                                                className="w-full rounded-2xl border border-border bg-background p-4 text-sm font-bold text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-primary/40"
+                                                className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors placeholder:text-muted-foreground focus:border-primary/40"
+                                                id={fieldId + '-name'}
+                                                autoComplete="name"
                                                 value={name}
                                                 onChange={(e) => setName(e.target.value)}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="pl-1 text-[10px] font-black uppercase tracking-[0.22em] text-muted-foreground">
+                                            <label htmlFor={fieldId + '-email'} className="block text-sm font-medium text-foreground/90">
                                                 {t('emailLabel')}
                                             </label>
                                             <input
                                                 required
                                                 type="email"
                                                 placeholder="john@example.com"
-                                                className="w-full rounded-2xl border border-border bg-background p-4 text-sm font-bold text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-primary/40"
+                                                className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors placeholder:text-muted-foreground focus:border-primary/40"
+                                                id={fieldId + '-email'}
+                                                autoComplete="email"
                                                 value={email}
                                                 onChange={(e) => setEmail(e.target.value)}
                                             />
                                         </div>
-                                        <div className="space-y-2 md:col-span-2">
-                                            <label className="pl-1 text-[10px] font-black uppercase tracking-[0.22em] text-muted-foreground">
+                                        <div className="space-y-2 sm:col-span-2">
+                                            <label htmlFor={fieldId + '-whatsapp'} className="block text-sm font-medium text-foreground/90">
                                                 {t('whatsappLabel')}
                                             </label>
                                             <input
                                                 required
                                                 type="tel"
                                                 placeholder={t('whatsappPlaceholder')}
-                                                className="w-full rounded-2xl border border-border bg-background p-4 text-sm font-bold text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-primary/40"
+                                                className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors placeholder:text-muted-foreground focus:border-primary/40"
+                                                id={fieldId + '-whatsapp'}
+                                                autoComplete="tel"
                                                 value={whatsapp}
                                                 onChange={(e) => setWhatsapp(e.target.value)}
                                             />
@@ -346,66 +391,71 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                     {isCustom && (
                                         <div className="grid grid-cols-1 gap-5 border-t border-border pt-6 md:grid-cols-2 md:gap-6">
                                             <div className="space-y-2">
-                                                <label className="pl-1 text-[10px] font-black uppercase tracking-[0.22em] text-muted-foreground">
+                                                <label htmlFor={fieldId + '-customOrigin'} className="block text-sm font-medium text-foreground/90">
                                                     {t('originLabel')}
                                                 </label>
                                                 <input
                                                     required
                                                     type="text"
                                                     placeholder="Ej: Panajachel"
-                                                    className="w-full rounded-2xl border border-border bg-background p-4 text-sm font-bold text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-primary/40"
-                                                    value={customOrigin}
+                                                    className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors placeholder:text-muted-foreground focus:border-primary/40"
+                                                    id={fieldId + '-customOrigin'}
+                                                value={customOrigin}
                                                     onChange={(e) => setCustomOrigin(e.target.value)}
                                                 />
                                             </div>
                                             <div className="space-y-2">
-                                                <label className="pl-1 text-[10px] font-black uppercase tracking-[0.22em] text-muted-foreground">
+                                                <label htmlFor={fieldId + '-customDestination'} className="block text-sm font-medium text-foreground/90">
                                                     {t('destinationLabel')}
                                                 </label>
                                                 <input
                                                     required
                                                     type="text"
                                                     placeholder="Ej: El Paredón"
-                                                    className="w-full rounded-2xl border border-border bg-background p-4 text-sm font-bold text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-primary/40"
-                                                    value={customDestination}
+                                                    className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors placeholder:text-muted-foreground focus:border-primary/40"
+                                                    id={fieldId + '-customDestination'}
+                                                value={customDestination}
                                                     onChange={(e) => setCustomDestination(e.target.value)}
                                                 />
                                             </div>
                                         </div>
                                     )}
 
-                                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
+                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         <div className="space-y-2">
-                                            <label className="pl-1 text-[10px] font-black uppercase tracking-[0.22em] text-muted-foreground">
+                                            <label htmlFor={fieldId + '-date'} className="block text-sm font-medium text-foreground/90">
                                                 {t('dateLabel')}
                                             </label>
                                             <input
                                                 required
                                                 type="date"
-                                                className="w-full rounded-2xl border border-border bg-background p-4 text-sm font-bold text-foreground outline-none transition-all focus:border-primary/40"
+                                                className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors focus:border-primary/40"
+                                                id={fieldId + '-date'}
                                                 value={date}
                                                 min={minDate}
                                                 onChange={(e) => setDate(e.target.value)}
                                             />
                                         </div>
-                                        <div className="grid grid-cols-2 gap-3">
+                                        <div className="grid grid-cols-1 gap-4">
                                             <div className="space-y-2">
-                                                <label className="pl-1 text-[10px] font-black uppercase tracking-[0.22em] text-muted-foreground">
+                                                <label htmlFor={fieldId + '-time'} className="block text-sm font-medium text-foreground/90">
                                                     {t('timeLabel')}
                                                 </label>
                                                 {isCustom ? (
                                                     <input
                                                         required
                                                         type="time"
-                                                        className="w-full rounded-2xl border border-border bg-background p-4 text-sm font-bold text-foreground outline-none transition-all focus:border-primary/40"
-                                                        value={time}
+                                                        className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors focus:border-primary/40"
+                                                        id={fieldId + '-time'}
+                                                value={time}
                                                         onChange={(e) => setTime(e.target.value)}
                                                     />
                                                 ) : (
                                                     <select
                                                         required
-                                                        className="w-full cursor-pointer appearance-none rounded-2xl border border-border bg-background p-4 text-sm font-bold text-foreground outline-none transition-all focus:border-primary/40"
-                                                        value={time}
+                                                        className="min-h-[48px] min-w-0 w-full cursor-pointer rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors focus:border-primary/40"
+                                                        id={fieldId + '-time'}
+                                                value={time}
                                                         onChange={(e) => setTime(e.target.value)}
                                                     >
                                                         <option value="" className="bg-background text-foreground">{t('timePlaceholder')}</option>
@@ -416,12 +466,13 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                                 )}
                                             </div>
                                             <div className="space-y-2">
-                                                <label className="pl-1 text-[10px] font-black uppercase tracking-[0.22em] text-muted-foreground">
+                                                <label htmlFor={fieldId + '-passengers'} className="block text-sm font-medium text-foreground/90">
                                                     {t('passengersLabel')}
                                                 </label>
                                                 <select
-                                                    className="w-full cursor-pointer appearance-none rounded-2xl border border-border bg-background p-4 text-sm font-bold text-foreground outline-none transition-all focus:border-primary/40"
-                                                    value={passengers}
+                                                    className="min-h-[48px] min-w-0 w-full cursor-pointer rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors focus:border-primary/40"
+                                                    id={fieldId + '-passengers'}
+                                                value={passengers}
                                                     onChange={(e) => setPassengers(Number(e.target.value))}
                                                 >
                                                     {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
@@ -438,9 +489,9 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                             <span className="text-primary">{shuttle.type === 'shared' ? 'Shared' : 'Private'}</span>
                                         </div>
                                         <div className="mt-4 flex items-center gap-3 text-sm font-semibold text-foreground">
-                                            <span className="truncate">{shuttle.origin}</span>
+                                            <span className="min-w-0 break-words">{isCustom ? customOrigin || t('originLabel') : shuttle.origin}</span>
                                             <span className="text-primary">→</span>
-                                            <span className="truncate">{shuttle.destination}</span>
+                                            <span className="min-w-0 break-words">{isCustom ? customDestination || t('destinationLabel') : shuttle.destination}</span>
                                         </div>
                                         <div className="mt-4 grid grid-cols-1 gap-4 text-sm text-muted-foreground md:grid-cols-2">
                                             <div>
@@ -459,7 +510,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                                     {shuttle.schedule.map((item) => (
                                                         <li key={item} className="font-semibold leading-snug text-foreground">
                                                             <span className="mr-2 text-primary">•</span>
-                                                            <span dangerouslySetInnerHTML={{ __html: emphasizeTimes(item) }} />
+                                                            <span>{translateSchedule(item)}</span>
                                                         </li>
                                                     ))}
                                                 </ul>
@@ -475,41 +526,42 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                     {hasScale && (
                                         <div className="mt-6 rounded-2xl border border-yellow-500/20 bg-yellow-500/10 p-4 text-[11px] font-bold text-yellow-200/90">
                                             {locale.startsWith('en')
-                                                ? 'This shuttle has a stopover in Antigua (vehicle change). Please review the full schedules before booking.'
-                                                : 'Este shuttle tiene escala en Antigua (cambio de vehículo). Revisa los horarios completos antes de reservar.'}
+                                                ? 'This route includes a stopover. Please review the full schedules before booking.'
+                                                : 'Este trayecto incluye una escala. Revisa los horarios completos antes de reservar.'}
                                         </div>
                                     )}
 
                                     <div className="space-y-2">
-                                        <label className="pl-1 text-[10px] font-black uppercase tracking-[0.22em] text-muted-foreground">
+                                        <label htmlFor={fieldId + '-pickup'} className="block text-sm font-medium text-foreground/90">
                                             {t('pickupLabel')}
                                         </label>
                                         <input
                                             required
                                             type="text"
                                             placeholder={t('pickupPlaceholder')}
-                                            className="w-full rounded-2xl border border-border bg-background p-4 text-sm font-bold text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-primary/40"
-                                            value={pickup}
+                                            className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors placeholder:text-muted-foreground focus:border-primary/40"
+                                            id={fieldId + '-pickup'}
+                                                value={pickup}
                                             onChange={(e) => setPickup(e.target.value)}
                                         />
                                     </div>
 
                                     {error && (
-                                        <p className="text-red-500 text-[10px] font-black bg-red-500/5 p-6 rounded-2xl border border-red-500/10 text-center uppercase tracking-[0.3em]">
+                                        <p role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 p-4 text-sm leading-relaxed text-red-700 dark:text-red-300">
                                             {error}
                                         </p>
                                     )}
 
                                     <div className="pt-2 md:pt-6">
                                         <motion.button
-                                            whileHover={{ scale: 1.02 }}
-                                            whileTap={{ scale: 0.98 }}
+                                            whileHover={reducedMotion ? undefined : { scale: 1.02 }}
+                                            whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                                             type="submit"
                                             disabled={isSubmitting}
-                                            className="flex w-full items-center justify-center gap-3 rounded-2xl bg-foreground py-5 text-[12px] font-black uppercase tracking-[0.28em] text-background shadow-xl transition-all duration-300 hover:bg-primary hover:text-primary-foreground disabled:opacity-50"
+                                            className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border border-[#a9eaf0] bg-[#97e5ec] px-5 text-sm font-semibold text-[#080f13] hover:bg-[#b4eef0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:opacity-50"
                                         >
                                             {isSubmitting ? (
-                                                <Loader2 className="w-5 h-5 animate-spin" />
+                                                <><Loader2 className="w-5 h-5 motion-safe:animate-spin" />{t('submitting')}</>
                                             ) : (
                                                 <>
                                                     {t('submitBtn')}
@@ -518,7 +570,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                             )}
                                         </motion.button>
                                         <p className="mt-5 text-center text-[9px] font-black uppercase tracking-[0.28em] text-muted-foreground">
-                                            {t('footerInfo')}
+                                            {locale.startsWith('en') ? 'Booking subject to confirmation.' : 'Reserva sujeta a confirmación.'}
                                         </p>
                                     </div>
                                 </form>
@@ -527,6 +579,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                     </motion.div>
                 </div>
             </div>
-        </AnimatePresence>
+        </AnimatePresence>,
+        document.body
     );
 }

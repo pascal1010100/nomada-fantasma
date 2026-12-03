@@ -1,289 +1,94 @@
-'use client';
+"use client";
 
-import { useRef, type MouseEvent, type KeyboardEvent } from 'react';
-import { useRouter } from 'next/navigation';
-import { Route } from '../lib/types';
-import { motion, useInView } from 'framer-motion';
-import { Star, MapPin, Calendar, ArrowRight, Zap } from 'lucide-react';
-import { cn } from '@/app/lib/utils';
-import { useLocale } from 'next-intl';
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowUpRight, CalendarDays, Compass, MapPin, Wifi } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import type { Route } from "../lib/types";
+import { cn } from "@/app/lib/utils";
 
 interface RouteCardProps {
   route: Route;
+  featured?: boolean;
 }
 
-const getRegionFlag = (region: string) => {
-  switch (region) {
-    case 'europe':
-      return '🇪🇺';
-    case 'asia':
-      return '🌏';
-    case 'america':
-      return '🌎';
-    default:
-      return '📍';
-  }
-};
-
-import type { Variants } from 'framer-motion';
-
-const fadeIn: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.6,
-      ease: [0.16, 1, 0.3, 1] as [number, number, number, number],
-      staggerChildren: 0.1
-    }
-  }
-};
-
-import { useTranslations } from 'next-intl';
-
-export default function RouteCard({ route }: RouteCardProps) {
-  const router = useRouter();
+export default function RouteCard({ route, featured = false }: RouteCardProps) {
   const locale = useLocale();
-  const t = useTranslations('Routes');
-  // Localized data for the specific route
+  const t = useTranslations("Routes");
   const td = useTranslations(`Data.routes.${route.slug}`);
-
-  const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true, amount: 0.2 });
-
-  const title = td.has('title') ? td('title') : route.title;
-  const summary = td.has('summary') ? td('summary') : route.summary;
-  const vibe = route.vibe ? (td.has('vibe') ? td('vibe') : route.vibe) : undefined;
-
-  // We need to handle highlights carefully as it's an array
-  // next-intl supports getting arrays if configured, but let's assume we can map keys
-  const highlights = td.has('highlights')
-    ? ((() => {
-        const localizedHighlights = td.raw('highlights');
-        return Array.isArray(localizedHighlights) ? (localizedHighlights as string[]) : route.highlights;
-      })())
-    : route.highlights;
-
-  const handleClick = (e: MouseEvent) => {
-    e.preventDefault();
-    if (route.isComingSoon) return;
-    const path = route.entityType === 'town'
-      ? `/${locale}/rutas-magicas/lago-atitlan/${route.slug}`
-      : `/${locale}/rutas-magicas/${route.slug}`;
-
-    router.push(path);
-  };
-
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      if (route.isComingSoon) return;
-      const path = route.entityType === 'town'
-        ? `/${locale}/rutas-magicas/lago-atitlan/${route.slug}`
-        : `/${locale}/rutas-magicas/${route.slug}`;
-
-      router.push(path);
-    }
-  };
+  const title = td.has("title") ? td("title") : route.title;
+  const summary = td.has("summary") ? td("summary") : route.summary;
+  const vibe = route.vibe ? (td.has("vibe") ? td("vibe") : route.vibe) : undefined;
+  const localizedHighlights = td.has("highlights") ? td.raw("highlights") : route.highlights;
+  const highlights: string[] = Array.isArray(localizedHighlights) ? localizedHighlights : route.highlights;
+  const href = route.entityType === "town"
+    ? `/${locale}/rutas-magicas/lago-atitlan/${route.slug}`
+    : `/${locale}/rutas-magicas/${route.slug}`;
+  const soon = Boolean(route.isComingSoon);
 
   return (
-    <motion.div
-      ref={ref}
-      className={cn(
-        "group relative overflow-hidden rounded-2xl glass-enhanced h-full flex flex-col",
-        !route.isComingSoon && "cursor-pointer hover-lift border border-white/10 dark:border-white/5",
-        route.isComingSoon && "border border-dashed border-border/80 dark:border-white/20",
-        route.isRecommended && "ring-2 ring-primary/50 shadow-lg shadow-primary/10",
-      )}
-      initial="hidden"
-      animate={isInView ? "visible" : "hidden"}
-      variants={fadeIn}
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
-      role="button"
-      tabIndex={0}
-      aria-label={t('viewDetailsOf', { title })}
-      whileHover={{ scale: 1.02 }}
-      transition={{ type: "spring", stiffness: 400, damping: 30 }}
-    >
-      {/* Image with overlay */}
-      <div className="relative h-52 overflow-hidden group">
-        <motion.div
-          className={cn(
-            "absolute inset-0 bg-cover bg-center transition-transform duration-[1.5s] ease-out",
-            !route.isComingSoon && "group-hover:scale-110"
-          )}
-          style={{
-            backgroundImage: `url(${route.coverImage})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center'
-          }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-        </motion.div>
-
-        {/* Top badges */}
-        {route.slug === 'lago-atitlan' && (
-          <motion.div
-            className="absolute top-1 left-1/2 -translate-x-1/2 z-20"
-            initial={{ y: -10, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.3 }}
-          >
-            <span className="px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white text-xs font-bold shadow-lg shadow-amber-500/30 animate-pulse-glow">
-              🌟 {t('recommended')}
+    <article data-route-card={route.slug} className={cn(
+      "group relative isolate flex h-full min-w-0 flex-col overflow-hidden rounded-[24px] border bg-card text-foreground",
+      featured ? "border-primary/25 shadow-[0_10px_40px_-24px_hsl(var(--primary)/0.3)]" : "border-border/80",
+      !soon && "transition-[border-color,box-shadow] duration-300 hover:border-primary/50 hover:shadow-[0_12px_40px_-22px_hsl(var(--primary)/0.28)] focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/30 motion-reduce:transition-none"
+    )}>
+      <div className={cn("relative isolate overflow-hidden bg-muted", featured ? "aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(220px,21vw,300px)]" : "aspect-[4/3] lg:aspect-auto lg:h-[clamp(220px,21vw,300px)]")}>
+        <Image src={route.coverImage} alt="" fill
+          sizes={featured ? "(min-width: 1024px) 42vw, (min-width: 768px) 90vw, 100vw" : "(min-width: 1024px) 28vw, (min-width: 768px) 45vw, 100vw"}
+          className={cn("object-cover", !soon && "transition-transform duration-700 ease-out group-hover:scale-[1.035] group-focus-within:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none")}
+        />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/15" />
+        <div className="absolute inset-x-4 top-4 flex flex-wrap items-start justify-between gap-2">
+          {route.entityType === "town" && <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-[11px] font-medium text-white">
+            <MapPin aria-hidden="true" className="h-3.5 w-3.5" />{t(`regions.${route.region}`)}
+          </span>}
+          {!soon && route.isRecommended && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-[11px] font-medium text-white">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#97e5ec]" />
+              {t("recommended")}
             </span>
-          </motion.div>
+          )}
+        </div>
+        {vibe && <span className="absolute inset-x-5 bottom-4 text-xs font-medium tracking-wide text-white/95">{vibe}</span>}
+      </div>
+
+      <div className={cn("flex flex-1 flex-col gap-4 p-5 sm:p-6", featured && "lg:p-7")}>
+        <div>
+          <h3 className={cn("font-semibold leading-tight tracking-[-0.04em]", featured ? "text-3xl sm:text-4xl" : "text-2xl")}>{title}</h3>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">{summary}</p>
+        </div>
+        {highlights.length > 0 && (
+          <ul className="space-y-2 text-sm leading-relaxed text-muted-foreground">
+            {highlights.slice(0, 2).map((highlight, i) => (
+              <li key={i} className="flex items-start gap-2.5">
+                <span aria-hidden="true" className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary/70" />
+                <span>{highlight}</span>
+              </li>
+            ))}
+          </ul>
         )}
-
-        <motion.div
-          className="absolute top-4 left-4 z-10 flex max-w-[calc(100%-5.5rem)] flex-col items-start gap-2"
-          initial={{ y: -20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.2, duration: 0.4 }}
-        >
-          <motion.div
-            className="px-3 py-1 rounded-full bg-black/40 backdrop-blur-md text-white text-xs font-medium border border-white/10"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            {getRegionFlag(route.region)} {t(`regions.${route.region}`)}
-          </motion.div>
-        </motion.div>
-
-        {/* Rating */}
-        <div className="absolute top-4 right-4 z-10">
-          <motion.div
-            className="flex items-center bg-black/40 backdrop-blur-md px-2 py-1 rounded-full border border-white/10"
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-          >
-            <Star className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400 mr-1" />
-            <span className="text-xs font-medium text-white">
-              {route.rating.toFixed(1)}
-            </span>
-          </motion.div>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 p-5 flex flex-col">
-        <div className="flex-1">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xl font-bold text-foreground group-hover:text-primary transition-colors duration-300">
-              {title}
-            </h3>
-          </div>
-          <p className="text-sm text-muted-foreground mb-4 leading-relaxed line-clamp-2">
-            {summary}
-          </p>
-
-          {/* Highlights */}
-          {highlights && highlights.length > 0 && (
-            <div className="mt-3 space-y-1">
-              {highlights.slice(0, 2).map((highlight, i) => (
-                <div key={i} className="flex items-start">
-                  <Zap className="h-3.5 w-3.5 text-primary mt-0.5 mr-2 flex-shrink-0" />
-                  <span className="text-xs text-muted-foreground">{highlight}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Meta info */}
-        <motion.div
-          className="flex items-center text-xs text-muted-foreground space-x-4 mb-4 pt-4 border-t border-border/50"
-          variants={{
-            hidden: { opacity: 0, y: 10 },
-            visible: {
-              opacity: 1,
-              y: 0,
-              transition: { delay: 0.2 }
-            }
-          }}
-        >
-          {vibe ? (
-            // Town Mode Meta
-            <>
-              <div className="flex items-center">
-                <Zap className="w-3.5 h-3.5 mr-1.5 text-accent" />
-                <span>{vibe}</span>
-              </div>
-              <div className="flex items-center">
-                <div className="flex mr-1.5">
-                  {'⭐'.repeat(route.wifiRating || 3).split('').map((_, i) => (
-                    <span key={i} className="text-[10px]">⚡</span>
-                  ))}
-                </div>
-                <span>WiFi</span>
-              </div>
-            </>
+        {(route.entityType === "town" || !vibe) && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          {route.entityType === "town" ? (
+            <span className="inline-flex items-center gap-1.5"><Wifi aria-hidden="true" className="h-4 w-4 text-primary" />WiFi · {route.wifiRating}/5</span>
           ) : (
-            // Route Mode Meta
-            <>
-              <div className="flex items-center">
-                <MapPin className="w-3.5 h-3.5 mr-1.5 text-primary" />
-                <span>{t(`regions.${route.region}`)}</span>
-              </div>
-              <div className="flex items-center">
-                <Calendar className="w-3.5 h-3.5 mr-1.5 text-primary" />
-                <span>{route.durationDays} {route.durationDays === 1 ? t('day') : t('days')}</span>
-              </div>
-            </>
+            <span className="inline-flex items-center gap-1.5"><Compass aria-hidden="true" className="h-4 w-4 text-primary" />{t(`regions.${route.region}`)}</span>
           )}
-        </motion.div>
-
-        {/* Action button */}
-        <motion.div
-          className="relative mt-auto"
-          variants={{
-            hidden: { opacity: 0, y: 10 },
-            visible: {
-              opacity: 1,
-              y: 0,
-              transition: { delay: 0.3 }
-            }
-          }}
-        >
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex flex-col">
-              {route.isComingSoon ? (
-                <span className="text-sm font-bold uppercase tracking-widest text-foreground/70 dark:text-slate-200/80">{t('comingSoon')}</span>
-              ) : vibe ? (
-                <span className="text-xs text-muted-foreground">{t('viewFullGuide')}</span>
-              ) : (
-                <>
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{t('from')}</span>
-                  <span className="text-lg font-bold text-primary">
-                    Q{route.price.toLocaleString()}
-                  </span>
-                </>
-              )}
-            </div>
-
-            <div onClick={(e) => {
-              e.stopPropagation();
-              handleClick(e);
-            }}>
-              <button
-                type="button"
-                className={cn(
-                  "group whitespace-nowrap rounded-2xl px-4 py-2 text-xs font-semibold tracking-[0.01em] transition-all duration-300",
-                  route.isComingSoon
-                    ? "cursor-not-allowed border border-border bg-muted text-foreground/75 shadow-none dark:border-white/15 dark:bg-slate-800/80 dark:text-slate-100"
-                    : "btn-cta shadow-lg shadow-primary/20 hover:scale-[1.02]"
-                )}
-                disabled={route.isComingSoon}
-              >
-                {route.isComingSoon ? t('comingSoon') : t('viewDestination')}
-                {!route.isComingSoon && <ArrowRight className="w-4 h-4 ml-1 transition-transform duration-300 group-hover:translate-x-0.5" />}
-              </button>
-            </div>
+          {!vibe && <span className="inline-flex items-center gap-1.5"><CalendarDays aria-hidden="true" className="h-4 w-4 text-primary" />{route.durationDays} {route.durationDays === 1 ? t("day") : t("days")}</span>}
+        </div>}
+        {soon ? (
+          <div className="mt-auto flex min-h-[44px] items-center gap-2 border-t border-border/70 pt-3 text-sm font-medium text-muted-foreground">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-muted-foreground/50" />
+            {t("comingSoon")}
           </div>
-        </motion.div>
+        ) : (
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
+            <span className="text-xs text-muted-foreground">{vibe ? t("viewFullGuide") : <>{t("from")} <strong className="text-base font-semibold text-foreground">Q{route.price.toLocaleString(locale)}</strong></>}</span>
+            <Link href={href} aria-label={t("viewDetailsOf", { title })} className="group/link inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 text-sm font-semibold text-foreground transition-colors after:absolute after:inset-0 after:z-20 after:rounded-[24px] after:content-[''] group-hover:border-primary/60 group-hover:bg-primary/10 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none">
+              {t("viewDestination")}<ArrowUpRight aria-hidden="true" className="h-4 w-4 text-primary transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-focus-within:-translate-y-0.5 group-focus-within:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
+            </Link>
+          </div>
+        )}
       </div>
-    </motion.div>
+    </article>
   );
 }

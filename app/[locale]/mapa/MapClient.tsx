@@ -18,7 +18,7 @@ import { useTranslations } from 'next-intl';
 
 const LeafletMap = dynamic(() => import("./MapCanvas"), {
   ssr: false,
-  loading: () => {
+  loading: function LoadingPlaceholder() {
     const t = useTranslations('Map');
     return (
       <div className="relative rounded-3xl overflow-hidden h-[62vh] min-h-[420px] grid place-items-center border border-border/60 bg-card/30">

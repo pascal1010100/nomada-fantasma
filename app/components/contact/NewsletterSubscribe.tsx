@@ -20,21 +20,8 @@ export default function NewsletterSubscribe({ variant = "compact" }: Props) {
     e.currentTarget.reset();
   }
 
-  const Wrapper: React.FC<{ children: React.ReactNode }> =
-    variant === "full"
-      ? ({ children }) => (
-          <div className="rounded-3xl overflow-hidden fade-border bg-background/60 p-6 md:p-8">
-            {children}
-          </div>
-        )
-      : ({ children }) => (
-          <div className="rounded-2xl border border-border bg-card/55 p-3 sm:p-4">
-            {children}
-          </div>
-        );
-
   return (
-    <Wrapper>
+    <div className={variant === "full" ? "rounded-3xl overflow-hidden fade-border bg-background/60 p-6 md:p-8" : "rounded-2xl border border-border bg-card/55 p-3 sm:p-4"}>
       <form onSubmit={onSubmit}>
         {variant === "full" ? (
           <>
@@ -86,6 +73,6 @@ export default function NewsletterSubscribe({ variant = "compact" }: Props) {
             : "•"}
         </p>
       </form>
-    </Wrapper>
+    </div>
   );
 }

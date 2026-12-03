@@ -3,6 +3,7 @@
 import React, { useRef } from "react";
 import { MapContainer, TileLayer, Marker, Tooltip, Popup } from "react-leaflet";
 import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import Link from "next/link";
 import { Skull, ArrowRight } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
@@ -17,7 +18,6 @@ import {
   HOME_ZOOM,
   TILE_URLS,
   TILE_ATTRIBUTION,
-  PIN_STYLES,
   WORLD_BOUNDS,
   type CategoryKey
 } from "./constants";
@@ -64,28 +64,24 @@ const categoryColor = (cat?: string) => {
 const isCategoryKey = (value: Point["category"]): value is CategoryKey =>
   CATEGORIES.some((c) => c.key === value);
 
-const PinNeonIcon = ({ color = "#38BDF8" }: { color?: string }) => {
-  return L.divIcon({
-    className: "",
-    html: `
-      <div style="${PIN_STYLES.container}">
-        <style>${PIN_STYLES.pulseAnimation}</style>
-        <div style="
-          position:absolute;inset:0;border-radius:9999px;
-          background: radial-gradient(40% 40% at 50% 50%, ${color}, ${color}36 60%, ${color}00 70%);
-          box-shadow: 0 0 0 1px ${color}6B, 0 6px 18px ${color}52;
-        "></div>
-        <div style="
-          position:absolute;inset:-6px;border-radius:9999px;filter:blur(4px);
-          background: radial-gradient(50% 50% at 50% 50%, ${color}33, ${color}24 60%, ${color}00 70%);
-          animation: nfPulse 2.4s ease-out infinite;
-        "></div>
-      </div>
-    `,
-    iconSize: [16, 16],
-    iconAnchor: [8, 8],
+// Static, centered markers: shared icons avoid per-marker animations and style tags.
+const markerIcons = new Map<string, L.DivIcon>();
+const getMarkerIcon = (color: string, dark: boolean) => {
+  const key = color + String(dark);
+  const existing = markerIcons.get(key);
+  if (existing) return existing;
+  const icon = L.divIcon({
+    className: "nf-map-point",
+    html: `<span aria-hidden="true" style="display:grid;width:30px;height:30px;place-items:center;border-radius:50%;background:transparent;"><span style="display:block;width:14px;height:14px;border-radius:50%;background:${color};border:2px solid ${dark ? '#111827' : '#ffffff'};box-shadow:0 0 0 1px ${dark ? '#ffffff55' : '#11182755'},0 2px 7px #0005;"></span></span>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+    popupAnchor: [0, -12],
   });
+  markerIcons.set(key, icon);
+  return icon;
 };
+
+const allowMapMotion = () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export default function MapCanvas({
   points = [],
@@ -99,6 +95,7 @@ export default function MapCanvas({
   const isDark = useThemeDark();
   const mapRef = useRef<L.Map | null>(null);
   const { activeCats, toggleCat } = useMapControls();
+  const [locationError, setLocationError] = React.useState<string | null>(null);
   const t = useTranslations('Map');
   const tr = useTranslations('Routes');
   const tm = useTranslations('Data.points');
@@ -129,21 +126,24 @@ export default function MapCanvas({
   const zoomOut = React.useCallback(() => mapRef.current?.zoomOut(), []);
 
   const recenter = React.useCallback(() => {
-    mapRef.current?.setView(initialCenter || HOME_CENTER, zoom || HOME_ZOOM, { animate: true });
+    mapRef.current?.setView(initialCenter || HOME_CENTER, zoom || HOME_ZOOM, { animate: allowMapMotion() });
   }, [initialCenter, zoom]);
 
   const locate = React.useCallback(() => {
-    if (!navigator.geolocation) return;
-
+    setLocationError(null);
+    if (!navigator.geolocation) {
+      setLocationError(t('locationError.notSupported'));
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const ll: L.LatLngExpression = [pos.coords.latitude, pos.coords.longitude];
-        mapRef.current?.flyTo(ll, Math.max(12, mapRef.current?.getZoom() ?? 12));
+        mapRef.current?.setView(ll, Math.max(12, mapRef.current?.getZoom() ?? 12), { animate: allowMapMotion() });
       },
-      () => recenter(),
+      () => setLocationError(t('locationError.failed')),
       { enableHighAccuracy: true, timeout: 5000 }
     );
-  }, [recenter]);
+  }, [t]);
 
   const [isGhostMode, setIsGhostMode] = React.useState(false);
   const toggleGhost = React.useCallback(() => setIsGhostMode(prev => !prev), []);
@@ -163,7 +163,7 @@ export default function MapCanvas({
 
       // Nomad logic: if mode is ON, only show wifi and cowork
       if (isNomadMode) {
-        return categoryKey === 'wifi' || categoryKey === 'cowork';
+        return Boolean(categoryKey && activeCats.has(categoryKey) && (categoryKey === 'wifi' || categoryKey === 'cowork'));
       }
 
       return categoryKey ? activeCats.has(categoryKey) : false;
@@ -172,16 +172,16 @@ export default function MapCanvas({
 
   const categoryCounts = React.useMemo(() => {
     return points.reduce<Partial<Record<CategoryKey, number>>>((acc, point) => {
-      if (isCategoryKey(point.category)) {
+      if ((!point.isGhost || isGhostMode) && isCategoryKey(point.category)) {
         const key = point.category;
         acc[key] = (acc[key] ?? 0) + 1;
       }
       return acc;
     }, {});
-  }, [points]);
+  }, [points, isGhostMode]);
 
   return (
-    <div className={`relative rounded-3xl overflow-hidden z-0 ${compact ? 'h-[300px]' : 'h-[62vh] min-h-[420px]'}`}>
+    <div className={`relative overflow-hidden z-0 ${compact ? 'h-[300px]' : 'h-[62vh] min-h-[420px]'}`}>
       {/* MAP */}
       <div className="absolute inset-0 z-0">
         <MapContainer
@@ -197,7 +197,7 @@ export default function MapCanvas({
           maxBoundsViscosity={0.9}
           worldCopyJump={false}
           zoomControl={false}
-          scrollWheelZoom
+          scrollWheelZoom={false}
           attributionControl
           className="h-full w-full"
         >
@@ -217,29 +217,24 @@ export default function MapCanvas({
               <Marker
                 key={p.id ?? `${p.lat}-${p.lng}-${i}`}
                 position={[p.lat, p.lng]}
-                icon={PinNeonIcon({ color })}
-                eventHandlers={{
-                  click: () => {
-                    mapRef.current?.flyTo([p.lat, p.lng], 16, {
-                      animate: true,
-                      duration: 1.5
-                    });
-                  },
-                }}
+                icon={getMarkerIcon(color, isDark)}
+                title={getPointName(p)}
+                alt={getPointName(p)}
+                keyboard
               >
                 <Tooltip direction="top" offset={[0, -6]} opacity={0.95}>
                   {getPointName(p)}
                 </Tooltip>
                 <Popup>
-                  <div className="space-y-1">
-                    <div className="text-sm font-medium">{getPointName(p)}</div>
+                  <div className="min-w-[140px] space-y-2 py-1">
+                    <div className="text-base font-semibold leading-tight">{getPointName(p)}</div>
                     <div className="text-xs opacity-80">
                       {t('legend.category')}: <span className="font-medium">{categoryLabel}</span>
                     </div>
                     {p.townSlug && (
                       <Link
                         href={`/${locale}/rutas-magicas/lago-atitlan/${p.townSlug}`}
-                        className="text-xs text-cyan-400 hover:text-cyan-300 hover:underline flex items-center gap-1 mt-2"
+                        className="mt-2 inline-flex min-h-[44px] items-center gap-1 font-semibold text-[#087c95] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                       >
                         {tr('viewFullGuide')} <ArrowRight className="w-3 h-3" />
                       </Link>
@@ -255,30 +250,19 @@ export default function MapCanvas({
       {/* Atmosphere Effects */}
       {!hideAtmosphere && <Atmosphere active={isGhostMode} />}
 
-      {/* Overlay HUD (non-interactive) */}
-      <div aria-hidden className={`pointer-events-none absolute inset-0 z-10 transition-opacity duration-700 ${isGhostMode ? 'opacity-40 bg-purple-900/20 mix-blend-overlay' : 'opacity-0'}`} />
-      <div aria-hidden className="pointer-events-none absolute inset-0 z-10 nf-map-overlay" />
-      <div aria-hidden className="pointer-events-none absolute inset-0 z-10 nf-map-vignette" />
-
-      {/* Compass rose and ghost mark */}
-      <div aria-hidden className="compass-rose rose-tr absolute z-20" />
-      <div
-        aria-hidden
-        className={`pointer-events-none absolute right-3 bottom-3 z-[40] transition-opacity duration-500 ${isGhostMode ? 'opacity-100 animate-pulse text-purple-500' : 'opacity-15'}`}
-      >
-        <Skull className="h-8 w-8" />
-      </div>
-
-      {/* North indicator */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute bottom-4 left-4 z-[40] opacity-60"
-        title={t('north')}
-      >
-        <div className="rounded-full bg-[color:var(--card,rgba(17,24,39,0.7))] border border-[color:var(--border,#334155)] px-2 py-1 text-xs backdrop-blur">
-          N
+      {!hideAtmosphere && (
+        <>
+          <div aria-hidden className="pointer-events-none absolute inset-0 z-10 nf-map-vignette" />
+          {isGhostMode && <div aria-hidden className="pointer-events-none absolute bottom-10 right-4 z-20 text-purple-500"><Skull className="h-6 w-6" /></div>}
+        </>
+      )}
+      {locationError && (
+        <div role="alert" className="absolute inset-x-3 bottom-10 z-[60] mx-auto flex w-fit max-w-[90%] items-center gap-3 rounded-xl border border-border bg-card p-3 text-sm text-foreground shadow-sm">
+          <span>{locationError}</span>
+          <button type="button" onClick={() => setLocationError(null)} className="min-h-[44px] shrink-0 rounded-lg px-2 font-medium text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{t('close')}</button>
         </div>
-      </div>
+      )}
+      {!compact && !hideFilters && <div role="status" className="pointer-events-none absolute bottom-8 left-3 z-20 rounded-full border border-border/70 bg-card/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-sm">{filteredPoints.length} / {points.length} {t('stats.places')}</div>}
 
       {/* Map Controls */}
       {!hideControls && (

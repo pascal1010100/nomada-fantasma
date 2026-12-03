@@ -1,4 +1,7 @@
-import { Compass, Users } from 'lucide-react';
+'use client';
+
+import { Compass } from 'lucide-react';
+import { useLocale } from 'next-intl';
 import GuideCard from './GuideCard';
 
 type GuideEntry = {
@@ -31,28 +34,25 @@ export default function IndependentGuidesSection({
   subtitle,
   guides,
 }: IndependentGuidesSectionProps) {
+  const locale = useLocale();
   if (guides.length === 0) return null;
 
   return (
-    <section className="rounded-3xl border border-purple-200/60 bg-white/95 p-6 shadow-xl shadow-slate-950/5 dark:border-purple-900/30 dark:bg-gray-800/95 md:p-8">
+    <section className="border-t border-border/70 pt-8 sm:pt-10">
       <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-cyan-700 dark:text-cyan-300">
-            <Compass className="h-3.5 w-3.5" />
-            Conexion local
+          <div className="mb-3 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-primary">
+            <Compass aria-hidden="true" className="h-3.5 w-3.5" />
+            {locale === "es" ? "Conexión local" : "Local connection"}
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white md:text-3xl">
+          <h2 className="text-[clamp(1.8rem,3.5vw,3rem)] font-semibold tracking-[-0.045em] text-foreground">
             {title}
           </h2>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-gray-600 dark:text-gray-400 md:text-base">
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
             {subtitle}
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-2 self-start rounded-full border border-purple-200 bg-purple-500/10 px-3 py-1.5 text-xs font-medium text-purple-700 dark:border-purple-900/40 dark:bg-purple-500/10 dark:text-purple-300">
-          <Users className="h-3.5 w-3.5" />
-          {guides.length} guias disponibles
-        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6">

@@ -151,7 +151,7 @@ export default function TourProviderConfirmationEmail({
                                     Notas del cliente
                                 </Heading>
                                 <Text style={{ color: '#7c2d12', fontSize: '14px', lineHeight: '1.75', margin: 0 }}>
-                                    "{customerNotes}"
+                                    &quot;{customerNotes}&quot;
                                 </Text>
                             </Section>
                         ) : null}

@@ -1,0 +1,493 @@
+// Read-only browser smoke tests. Run against a locally built Next.js server.
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.NF_PLAYWRIGHT_MODULE || "playwright");
+const base = new URL(process.env.NF_QA_BASE_URL || "http://127.0.0.1:3100");
+assert(["127.0.0.1", "localhost"].includes(base.hostname), "QA is local-only");
+const output = process.env.NF_QA_OUTPUT || "test-results/home";
+await mkdir(output, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const failures = [];
+const check = async (name, fn) => {
+  try { await fn(); console.log("PASS " + name); }
+  catch (error) { failures.push(name + ": " + error.message); console.error("FAIL " + name + ": " + error.message); }
+};
+
+try {
+  for (const width of [320, 375, 768, 1024, 1440, 1920]) {
+    for (const locale of ["es", "en"]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: "dark", reducedMotion: "reduce" });
+      // Never call external services, submit bookings, or send messages.
+      await context.route("**/*", route => {
+        const request = route.request();
+        const url = new URL(request.url());
+        return url.origin === base.origin && ["GET", "HEAD"].includes(request.method())
+          ? route.continue() : route.abort();
+      });
+      const page = await context.newPage();
+      const label = locale + " " + width;
+      await check(label + " loads without horizontal overflow", async () => {
+        const response = await page.goto(new URL("/" + locale, base).href, { waitUntil: "domcontentloaded" });
+        assert(response?.ok(), "Expected HTTP success");
+        const html = await response.text();
+        for (const namespace of ["ShuttleEmail", "GuideEmail", "ReservationEmail", "ReservationApi"]) {
+          assert(!html.includes(namespace), "Server-only namespace serialized to home: " + namespace);
+        }
+        await page.locator("#nf-home-title").waitFor();
+        assert.equal(await page.locator('link[href*="unpkg.com/leaflet"], link[rel="preconnect"][href*="unpkg.com"]').count(), 0, "Home should not load remote Leaflet CSS");
+        assert.equal(await page.locator("html").getAttribute("lang"), locale);
+        assert.equal(await page.locator("h1").count(), 1);
+        assert.equal(await page.locator("#nf-home-title").isVisible(), true);
+        const sizes = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth }));
+        const brand = page.locator("header nav > a").first();
+        assert(await brand.isVisible());
+        assert(await brand.evaluate(el => { const text = el.lastElementChild; return !!text && text.scrollWidth <= text.clientWidth + 1 && el.getBoundingClientRect().right <= document.documentElement.clientWidth; }), "Brand text is clipped");
+        assert(sizes.content <= sizes.viewport + 1, "Horizontal overflow: " + JSON.stringify(sizes));
+      });
+      await check(label + " localized discovery links", async () => {
+        const discovery = page.locator('section[aria-labelledby="nf-discovery-title"]');
+        for (const href of ["/rutas-magicas", "/shuttles", "/mapa?town=san-pedro"]) {
+          const link = discovery.locator('a[href="/' + locale + href + '"]');
+          assert.equal(await link.count(), 1, "Missing locale-specific discovery link " + href);
+          assert(await link.isVisible(), "Missing visible link " + href);
+        }
+        const opposite = locale === "es" ? "en" : "es";
+        assert.equal(await discovery.locator('a[href^="/' + opposite + '/"]').count(), 0, "Discovery links must not cross locales");
+        const footerNav = page.locator("footer nav");
+        for (const href of ["/rutas-magicas", "/shuttles", "/mapa", "/contacto"]) {
+          assert.equal(await footerNav.locator('a[href="/' + locale + href + '"]').count(), 1, "Footer missing localized link " + href);
+        }
+        assert.equal(await footerNav.locator('a[href^="/' + opposite + '/"]').count(), 0, "Footer links must not cross locales");
+        assert.equal(await page.getByRole("button", { name: /pausar animación|pause sonar animation/i }).count(), 0);
+      });
+      if (width === 375 || width === 1440) {
+        await check(label + " dark and light screenshots", async () => {
+          const chooseTheme = async (name) => {
+            if (width < 480) await page.getByRole("button", { name: locale === "es" ? "Abrir menú" : "Open menu" }).click();
+            await page.getByRole("button", { name, exact: true }).filter({ visible: true }).click();
+            if (width < 480) {
+              await page.keyboard.press("Escape");
+              await page.getByRole("dialog").waitFor({ state: "hidden" });
+            }
+          };
+          await chooseTheme("Tema oscuro");
+          await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
+          await page.screenshot({ path: join(output, locale + "-" + width + "-dark.png"), fullPage: true, animations: "disabled" });
+          await chooseTheme("Tema claro");
+          await page.waitForFunction(() => !document.documentElement.classList.contains("dark"));
+          await page.screenshot({ path: join(output, locale + "-" + width + "-light.png"), fullPage: true, animations: "disabled" });
+        });
+      }
+      if (width === 375) {
+        await check(label + " mobile menu and focus restoration", async () => {
+          const trigger = page.getByRole("button", { name: locale === "es" ? "Abrir menú" : "Open menu" });
+          await trigger.click();
+          const drawer = page.getByRole("dialog");
+          await drawer.waitFor({ state: "visible" });
+          await page.waitForFunction(() => document.querySelector("#mobile-drawer")?.contains(document.activeElement));
+          await page.keyboard.press("Escape");
+          await drawer.waitFor({ state: "hidden" });
+          assert(await trigger.evaluate(el => document.activeElement === el));
+        });
+      }
+      await context.close();
+    }
+  }
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
+  await context.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
+  const page = await context.newPage();
+  await check("sonar pause and resume", async () => {
+    await page.goto(new URL("/es", base).href);
+    await page.getByRole("button", { name: "Pausar animación del sonar" }).click();
+    await page.getByRole("button", { name: "Reanudar animación del sonar" }).click();
+    assert(await page.getByRole("button", { name: "Pausar animación del sonar" }).isVisible());
+  });
+  await check("concierge opens and closes without sending messages", async () => {
+    const trigger = page.getByRole("button", { name: "Abrir opciones de ayuda" });
+    await trigger.click();
+    const panel = page.locator("#quick-contact-panel");
+    await panel.waitFor({ state: "visible" });
+    assert.equal(await panel.locator('a[href^="mailto:"]').count(), 1);
+    assert.equal(await panel.locator("a").count(), 2);
+    await page.keyboard.press("Escape");
+    await panel.waitFor({ state: "hidden" });
+    assert(await trigger.evaluate(el => document.activeElement === el));
+  });
+  for (const locale of ["es", "en"]) {
+    await check(locale + " routes search preserves URL and region", async () => {
+      const url = new URL("/" + locale + "/rutas-magicas?region=america&q=Atitlan", base);
+      const response = await page.goto(url.href, { waitUntil: "domcontentloaded" });
+      assert(response?.ok(), "Routes page failed");
+      const search = page.getByRole("searchbox");
+      await search.waitFor();
+      assert.equal(await search.inputValue(), "Atitlan");
+      await search.fill("");
+      await search.pressSequentially("nf-no-match-2026", { delay: 35 });
+      await page.waitForFunction(() => new URLSearchParams(location.search).get("q") === "nf-no-match-2026");
+      assert.equal(await search.inputValue(), "nf-no-match-2026");
+      assert.equal(new URL(page.url()).searchParams.get("region"), "america");
+      const clear = page.locator("#destinos button").filter({ hasText: /limpiar|clear/i });
+      await clear.waitFor({ state: "visible" });
+      await clear.click();
+      await page.waitForFunction(() => !new URLSearchParams(location.search).has("q"));
+      assert.equal(await search.inputValue(), "");
+      assert.equal(new URL(page.url()).searchParams.get("region"), "america");
+    });
+  }
+  await context.close();
+
+  // Capture the real Routes hero in both themes and languages.
+  // Use separate contexts to avoid stored theme state crossing configurations.
+  for (const width of [320, 375, 768, 1440]) {
+    for (const locale of ["es", "en"]) {
+      for (const theme of ["dark", "light"]) {
+        await check(`routes ${locale} ${width} ${theme} layout`, async () => {
+          const ctx = await browser.newContext({ viewport: { width, height: width <= 375 ? 812 : 900 }, colorScheme: theme, reducedMotion: "reduce" });
+          try {
+            await ctx.addInitScript(value => localStorage.setItem("nf-theme", value), theme);
+            await ctx.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
+            const p = await ctx.newPage();
+            const response = await p.goto(new URL("/" + locale + "/rutas-magicas", base).href, { waitUntil: "domcontentloaded" });
+            assert(response?.ok(), "Routes page failed");
+            const hero = p.locator('section[aria-labelledby="nf-routes-title"]');
+            await hero.waitFor();
+            await p.waitForFunction(dark => document.documentElement.classList.contains("dark") === dark, theme === "dark", { timeout: 10000 }).catch(error => { throw new Error("Routes theme did not initialize: " + theme, { cause: error }); });
+            await p.evaluate(() => document.fonts.ready);
+            assert.equal(await p.locator("h1").count(), 1);
+            const layout = await hero.evaluate(el => {
+              const title = el.querySelector("h1");
+              const search = el.querySelector('input[type="search"]');
+              const rect = element => {
+                const r = element.getBoundingClientRect();
+                return { left: r.left, right: r.right, width: r.width };
+              };
+              return { viewport: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth, title: rect(title), search: rect(search) };
+            });
+            assert(layout.scrollWidth <= layout.viewport + 1, "Page overflow");
+            for (const item of [layout.title, layout.search]) {
+              assert(item.left >= -1 && item.right <= layout.viewport + 1, "Hero content clipped");
+              assert(Math.abs((item.left + item.right) / 2 - layout.viewport / 2) < 3, "Hero is not centered");
+            }
+            assert(await hero.locator('a[href="#destinos"]').isVisible());
+            assert(await hero.locator('a[href="/' + locale + '/shuttles"]').isVisible());
+            if (width === 375 || width === 1440) {
+              await p.screenshot({ path: join(output, `routes-${locale}-${width}-${theme}.png`), animations: "disabled" });
+              const cards = p.locator("#destinos [data-route-card]");
+              await cards.first().waitFor();
+              assert.equal(await cards.count(), 3);
+              const atitlan = cards.filter({ has: p.locator('a[href="/' + locale + '/rutas-magicas/lago-atitlan"]') });
+              assert.equal(await atitlan.count(), 1);
+              assert.equal(await cards.locator("a").count(), 1, "Coming-soon destinations must not navigate");
+              for (const card of await cards.all()) {
+                const photo = card.locator("img");
+                await photo.waitFor();
+                // A tall mobile card can be visible while its lazy image is outside the viewport.
+                await photo.evaluate(img => img.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+                try {
+                  await p.waitForFunction(el => el.complete && el.naturalWidth > 0, await photo.elementHandle(), { timeout: 15000 });
+                } catch (error) {
+                  const diagnostic = await photo.evaluate(img => ({
+                    slug: img.closest("[data-route-card]")?.getAttribute("data-route-card"),
+                    src: img.currentSrc || img.src,
+                    complete: img.complete,
+                    naturalWidth: img.naturalWidth,
+                    loading: img.loading,
+                    top: Math.round(img.getBoundingClientRect().top),
+                    bottom: Math.round(img.getBoundingClientRect().bottom),
+                    viewportHeight: innerHeight,
+                  }));
+                  console.error("ROUTE_IMAGE_FAILURE " + JSON.stringify(diagnostic));
+                  await p.screenshot({ path: join(output, `routes-image-failure-${locale}-${width}-${theme}.png`), animations: "disabled" });
+                  throw error;
+                }
+                assert(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "Card overflow");
+              }
+              await p.locator("#destinos").screenshot({ path: join(output, `destinations-${locale}-${width}-${theme}.png`), animations: "disabled" });
+              const activeLink = atitlan.locator("a");
+              const activePhoto = atitlan.locator("img");
+              await activePhoto.scrollIntoViewIfNeeded();
+              assert(await activePhoto.evaluate(img => {
+                const r = img.getBoundingClientRect();
+                const target = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                return target?.closest("a")?.getAttribute("href") === img.closest("article")?.querySelector("a")?.getAttribute("href");
+              }), "Photo should activate the native destination link");
+              await activeLink.focus();
+              assert(await activeLink.evaluate(el => document.activeElement === el), "Destination link should receive keyboard focus");
+              assert(await activeLink.evaluate(el => el.getBoundingClientRect().height >= 44), "Destination link must be a 44px touch target");
+              if (width === 1440 && theme === "dark") {
+                await activeLink.press("Enter");
+                await p.waitForURL(url => url.pathname === "/" + locale + "/rutas-magicas/lago-atitlan");
+                const detail = p.locator('section[aria-labelledby="nf-route-detail-title"]');
+                await detail.waitFor();
+                assert.equal(await p.locator("h1").count(), 1);
+                assert(await detail.locator('a[href="/' + locale + '/rutas-magicas"]').isVisible(), "Return link missing");
+                const cover = detail.locator("img");
+                await p.waitForFunction(img => img.complete && img.naturalWidth > 0, await cover.elementHandle());
+                assert(await p.locator('main a[href="/' + locale + '/mapa"]').first().isVisible(), "Map link missing");
+                assert(await p.locator('main a[href="/' + locale + '/contacto"]').first().isVisible(), "Support link missing");
+                const townAnchors = p.locator('main a[href="#pueblos-section"]');
+                if (await townAnchors.count()) assert.equal(await p.locator("#pueblos-section").count(), 1);
+                await p.screenshot({ path: join(output, `atitlan-${locale}-1440-dark.png`), animations: "disabled" });
+                await p.setViewportSize({ width: 375, height: 812 });
+                assert(await detail.evaluate(el => {
+                  const title = el.querySelector("h1");
+                  const r = title.getBoundingClientRect();
+                  return r.left >= 0 && r.right <= document.documentElement.clientWidth + 1 && document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1;
+                }), "Detail hero overflows mobile");
+                await p.screenshot({ path: join(output, `atitlan-${locale}-375-dark.png`), animations: "disabled" });
+              }
+
+            }
+          } finally {
+            await ctx.close();
+          }
+        });
+      }
+    }
+  }
+
+  // Map interaction checks with deterministic mock places, never live API requests.
+  const mapPlaces = [
+    { id: "qa-wifi", name: "QA Cafe", category: "wifi", lat: 14.6907, lng: -91.2025, town_slug: "san-pedro", is_active: true },
+    { id: "qa-cowork", name: "QA Cowork", category: "cowork", lat: 14.695, lng: -91.210, town_slug: "san-pedro", is_active: true },
+    { id: "qa-dock", name: "QA Dock", category: "puerto", lat: 14.685, lng: -91.195, town_slug: "san-pedro", is_active: true },
+  ];
+  for (const width of [375, 1440]) {
+    for (const locale of ["es", "en"]) {
+      await check(`map ${locale} ${width} controls, search, filters and themes`, async () => {
+        const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: "dark", reducedMotion: "reduce" });
+        try {
+          await ctx.addInitScript(() => localStorage.setItem("nf-theme", "dark"));
+          await ctx.route("**/*", async route => {
+            const request = route.request();
+            const url = new URL(request.url());
+            if (url.origin === base.origin && ["GET", "HEAD"].includes(request.method())) return route.continue();
+            if (url.hostname.endsWith(".supabase.co") && url.pathname === "/rest/v1/places" && ["GET", "OPTIONS"].includes(request.method())) {
+              return route.fulfill({ status: 200, contentType: "application/json", headers: {
+                "access-control-allow-origin": base.origin,
+                "access-control-allow-headers": "*",
+                "access-control-allow-methods": "GET, OPTIONS"
+              }, body: JSON.stringify(mapPlaces) });
+            }
+            // Map tiles and all remaining external requests deliberately blocked.
+            return route.abort();
+          });
+          const p = await ctx.newPage();
+          const response = await p.goto(new URL("/" + locale + "/mapa?town=san-pedro", base).href, { waitUntil: "domcontentloaded" });
+          assert(response?.ok(), "Map page failed");
+          const controls = p.locator("[data-map-controls]");
+          await controls.waitFor();
+          const waitMarkers = count => p.waitForFunction(n => document.querySelectorAll(".leaflet-marker-icon.nf-map-point").length === n, count, { timeout: 10000 });
+          await waitMarkers(3);
+          await p.waitForFunction(() => {
+            const pane = document.querySelector(".leaflet-map-pane");
+            return pane && getComputedStyle(pane).position === "absolute";
+          }, undefined, { timeout: 10000 });
+          assert.equal(await p.locator("h1").count(), 1);
+          assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Map page overflows");
+          for (const button of await controls.locator("button").all()) {
+            assert(await button.evaluate(el => { const r = el.getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }), "Control below 44px");
+          }
+          const filter = p.getByRole("button", { name: locale === "es" ? /^Filtros/ : /^Filters/ });
+          const panel = p.getByRole("group", { name: locale === "es" ? "Leyenda del Mapa" : "Map Legend" });
+          const nomad = controls.getByRole("button", { name: /Modo Nómada|Nomad Mode/ });
+          const ghost = controls.getByRole("button", { name: /Modo Fantasma|Ghost Mode/ });
+          await filter.click();
+          await panel.waitFor();
+          const wifi = panel.locator("button").filter({ hasText: /wi[\s\-\u2010-\u2015]*fi/i });
+          assert.equal(await wifi.count(), 1, "Expected one Wi-Fi category; actual buttons: " + JSON.stringify(await panel.locator("button").allTextContents()));
+          assert.equal(await wifi.getAttribute("aria-pressed"), "true");
+          await wifi.click();
+          await p.waitForFunction(() => !new URLSearchParams(location.search).get("cats")?.split(",").includes("wifi") && new URLSearchParams(location.search).has("cats"));
+          assert.equal(new URL(p.url()).searchParams.get("town"), "san-pedro");
+          await waitMarkers(2);
+          assert.equal(await wifi.getAttribute("aria-pressed"), "false");
+          await wifi.focus();
+          await p.keyboard.press("Escape");
+          await panel.waitFor({ state: "hidden" });
+          assert(await filter.evaluate(el => document.activeElement === el), "Filter focus not restored");
+          await nomad.click();
+          assert.equal(await nomad.getAttribute("aria-pressed"), "true");
+          await waitMarkers(1);
+          await nomad.click();
+          await waitMarkers(2);
+          await ghost.click();
+          assert.equal(await ghost.getAttribute("aria-pressed"), "true");
+          await ghost.click();
+          const search = p.getByRole("searchbox");
+          await search.fill("QA Dock");
+          await waitMarkers(1);
+          const clear = p.getByRole("button", { name: locale === "es" ? "Limpiar búsqueda" : "Clear search", exact: true });
+          await clear.click();
+          assert.equal(await search.inputValue(), "");
+          await waitMarkers(2);
+          assert(await search.evaluate(el => document.activeElement === el), "Search focus not restored");
+          await p.getByRole("button", { name: locale === "es" ? "Acercar" : "Zoom in", exact: true }).click();
+          await p.getByRole("button", { name: locale === "es" ? "Volver al inicio" : "Back to start", exact: true }).click();
+          const map = p.locator(".leaflet-container").first();
+          await map.scrollIntoViewIfNeeded();
+          await p.screenshot({ path: join(output, `map-fixture-${locale}-${width}-dark.png`), animations: "disabled" });
+          const tile = p.locator(".leaflet-tile").first();
+          await tile.waitFor({ state: "attached" });
+          assert((await tile.getAttribute("src"))?.includes("dark_all"), "Expected dark tiles");
+          await p.evaluate(() => {
+            localStorage.setItem("nf-theme", "light");
+            document.documentElement.classList.remove("dark");
+          });
+          await p.waitForFunction(() => Array.from(document.querySelectorAll(".leaflet-tile")).some(el => el.src.includes("light_all")));
+          await p.screenshot({ path: join(output, `map-fixture-${locale}-${width}-light.png`), animations: "disabled" });
+        } finally {
+          await ctx.close();
+        }
+      });
+    }
+  }
+
+  // Shuttles shell and private inquiry: no production inventory or writes.
+  for (const width of [375, 1440]) {
+    for (const locale of ["es", "en"]) {
+      for (const theme of ["dark", "light"]) {
+        await check(`shuttles ${locale} ${width} ${theme} private inquiry`, async () => {
+          const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: "reduce" });
+          let writeAttempts = 0;
+          try {
+            await ctx.addInitScript(value => localStorage.setItem("nf-theme", value), theme);
+            await ctx.route("**/*", route => {
+              const request = route.request();
+              const url = new URL(request.url());
+              if (url.pathname === "/api/shuttles/reserve") { writeAttempts++; return route.abort(); }
+              return url.origin === base.origin && ["GET", "HEAD"].includes(request.method()) ? route.continue() : route.abort();
+            });
+            const p = await ctx.newPage();
+            const response = await p.goto(new URL("/" + locale + "/shuttles", base).href, { waitUntil: "domcontentloaded" });
+            assert(response?.ok(), "Shuttles page failed");
+            await p.locator("#nf-shuttles-title").waitFor();
+            assert.equal(await p.locator("h1").count(), 1);
+            await p.waitForFunction(dark => document.documentElement.classList.contains("dark") === dark, theme === "dark");
+            assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Shuttles page overflows");
+            for (const id of ["nf-shuttle-origin", "nf-shuttle-destination", "nf-shuttle-search"]) {
+              const field = p.locator("#" + id);
+              assert(await field.evaluate(el => el.labels?.length === 1 && el.getBoundingClientRect().height >= 44), "Unlabeled or undersized filter");
+            }
+            const search = p.getByRole("searchbox");
+            await search.fill("nf-unmatched-route");
+            await p.getByRole("button", { name: locale === "es" ? "Limpiar búsqueda" : "Clear search", exact: true }).click();
+            assert.equal(await search.inputValue(), "");
+            assert(await search.evaluate(el => document.activeElement === el), "Search focus not restored");
+            const trigger = p.getByRole("button", { name: locale === "es" ? "Solicitar Cotización Privada" : "Request Private Quote", exact: true });
+            await p.screenshot({ path: join(output, `shuttles-${locale}-${width}-${theme}.png`), fullPage: true, animations: "disabled" });
+            await trigger.click();
+            const dialog = p.getByRole("dialog", { name: locale === "es" ? "Consulta Traslado Privado" : "Private Transfer Inquiry" });
+            await dialog.waitFor();
+            await p.waitForFunction(() => document.querySelector('[aria-modal="true"]')?.contains(document.activeElement));
+            assert(await dialog.evaluate(el => {
+              const overlay = el.closest('.fixed');
+              if (overlay?.parentElement !== document.body) return false;
+              const r = el.getBoundingClientRect();
+              return [r.top + 12, r.bottom - 12].every(y => el.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+            }), "Dialog is not topmost at its visible edges");
+            assert(await dialog.evaluate(el => {
+              const r = el.getBoundingClientRect();
+              return r.left >= -1 && r.right <= document.documentElement.clientWidth + 1 && r.height <= window.innerHeight;
+            }), "Dialog overflows");
+            const fields = dialog.locator("form input, form select");
+            assert((await fields.count()) >= 8);
+            for (const field of await fields.all()) {
+              assert(await field.evaluate(el => el.labels?.length === 1), "Dialog field lacks a label");
+            }
+            await dialog.getByLabel(locale === "es" ? "Origen" : "Origin", { exact: true }).fill("QA origin");
+            await dialog.getByLabel(locale === "es" ? "Destino" : "Destination", { exact: true }).fill("QA destination");
+            const submit = dialog.locator('button[type="submit"]');
+            await submit.focus();
+            await p.keyboard.press("Tab");
+            const close = dialog.getByRole("button", { name: locale === "es" ? "Cerrar" : "Close", exact: true });
+            assert(await close.evaluate(el => document.activeElement === el), "Dialog did not wrap keyboard focus");
+            await p.screenshot({ path: join(output, `shuttles-modal-${locale}-${width}-${theme}.png`), animations: "disabled" });
+            await p.keyboard.press("Escape");
+            await dialog.waitFor({ state: "hidden" });
+            assert(await trigger.evaluate(el => document.activeElement === el), "Private inquiry did not restore focus");
+            assert.equal(writeAttempts, 0, "Unexpected booking request");
+          } finally {
+            await ctx.close();
+          }
+        });
+      }
+    }
+  }
+
+  // Diagnostic lab measurements, not real-user Core Web Vitals or Lighthouse scores.
+  const measurements = [];
+  for (const [device, width, cpuRate, latency, download, upload] of [
+    ["mobile", 375, 4, 150, 200000, 100000],
+    ["desktop", 1440, 1, 0, -1, -1],
+  ]) {
+    for (let run = 1; run <= 3; run++) {
+      await check(`performance home ${device} sample ${run}`, async () => {
+        const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1, colorScheme: "dark", reducedMotion: "reduce" });
+        try {
+          await ctx.route("**/*", route => {
+            const req = route.request();
+            return new URL(req.url()).origin === base.origin && ["GET", "HEAD"].includes(req.method()) ? route.continue() : route.abort();
+          });
+          await ctx.addInitScript(() => {
+            const metrics = { lcp: null, cls: 0, longTasks: 0, blockingMs: 0 };
+            window.__nfLabMetrics = metrics;
+            const observe = (type, fn) => {
+              if (PerformanceObserver.supportedEntryTypes.includes(type)) {
+                new PerformanceObserver(list => list.getEntries().forEach(fn)).observe({ type, buffered: true });
+              }
+            };
+            observe("largest-contentful-paint", e => { metrics.lcp = e.startTime; });
+            observe("layout-shift", e => { if (!e.hadRecentInput) metrics.cls += e.value; });
+            observe("longtask", e => { metrics.longTasks++; metrics.blockingMs += Math.max(0, e.duration - 50); });
+          });
+          const p = await ctx.newPage();
+          const cdp = await ctx.newCDPSession(p);
+          await cdp.send("Network.enable");
+          await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+          await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpuRate });
+          if (latency) await cdp.send("Network.emulateNetworkConditions", { offline: false, latency, downloadThroughput: download, uploadThroughput: upload });
+          const res = await p.goto(new URL("/es", base).href, { waitUntil: "load", timeout: 30000 });
+          assert(res?.ok());
+          await p.locator("#nf-home-title").waitFor();
+          await p.waitForTimeout(1500);
+          const data = await p.evaluate(() => {
+            const nav = performance.getEntriesByType("navigation")[0];
+            const resources = performance.getEntriesByType("resource");
+            const local = resources.filter(e => new URL(e.name).origin === location.origin);
+            const js = local.filter(e => e.initiatorType === "script" || new URL(e.name).pathname.endsWith(".js"));
+            const css = local.filter(e => new URL(e.name).pathname.endsWith(".css"));
+            const sum = (entries, key) => entries.reduce((total, e) => total + e[key], 0);
+            return {
+              ttfbMs: Math.round(nav.responseStart),
+              fcpMs: Math.round(performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0),
+              lcpMs: window.__nfLabMetrics.lcp === null ? null : Math.round(window.__nfLabMetrics.lcp),
+              layoutShiftSum: Number(window.__nfLabMetrics.cls.toFixed(4)),
+              longTasks: window.__nfLabMetrics.longTasks,
+              observedBlockingMs: Math.round(window.__nfLabMetrics.blockingMs),
+              jsTransferBytes: sum(js, "transferSize"),
+              jsDecodedBytes: sum(js, "decodedBodySize"),
+              largestJsResources: js.map(e => ({ path: new URL(e.name).pathname, transferBytes: e.transferSize, decodedBytes: e.decodedBodySize, durationMs: Math.round(e.duration) })).sort((a, b) => b.decodedBytes - a.decodedBytes).slice(0, 8),
+              cssTransferBytes: sum(css, "transferSize"),
+              localTransferBytes: nav.transferSize + sum(local, "transferSize"),
+              localResourceCount: local.length,
+            };
+          });
+          measurements.push({ device, run, width, cpuRate, latency, download, upload, ...data });
+          console.log("PERF " + JSON.stringify(measurements.at(-1)));
+        } finally {
+          await ctx.close();
+        }
+      });
+    }
+  }
+  await writeFile(join(output, "performance-home.json"), JSON.stringify({ methodology: "Chromium local production build; three fresh contexts per device; external requests blocked; motion reduced; one snapshot after load + 1500ms; layout shift sum and observed blocking are diagnostic, not official CLS/TBT or field INP", measurements }, null, 2));
+} finally {
+  await browser.close();
+}
+if (failures.length) throw new Error(failures.join("\n"));
+console.log("All Home browser smoke checks passed.");

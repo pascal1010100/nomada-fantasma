@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, ChangeEvent, FormEvent, useRef, useMemo } from 'react';
+import { useState, useEffect, ChangeEvent, FormEvent, useRef, useMemo, useId } from 'react';
 import { useRouter } from 'next/navigation';
 import { Calendar, Loader2, CheckCircle2, AlertCircle, ChevronDown, Info, User, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -40,6 +40,7 @@ export default function ReservationForm({
   const router = useRouter();
   const t = useTranslations('Reservation');
   const locale = useLocale();
+  const fieldId = useId();
   const dateLocale = locale === 'es' ? 'es-GT' : 'en-US';
   const normalizedBookingOptions = useMemo(
     () => bookingOptions.filter((option) => option && option.id && option.name),
@@ -396,8 +397,8 @@ export default function ReservationForm({
   if (success) {
     return (
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
+        role="status"
+        initial={false}
         className="text-center p-8 bg-gradient-to-br from-green-50 to-cyan-50 dark:from-green-900/30 dark:to-cyan-900/20 rounded-2xl border border-green-100 dark:border-green-900/50 shadow-sm"
       >
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/50 mb-4">
@@ -418,24 +419,22 @@ export default function ReservationForm({
   }
 
   return (
-    <motion.form
+    <form
       onSubmit={handleSubmit}
-      className="space-y-6"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
+      className="min-w-0 space-y-6"
+      aria-busy={isLoading}
     >
       {/* Encabezado */}
-      <div className="text-center mb-6">
-        <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">{t('headerTitle')}</h3>
-        <p className="text-gray-500 dark:text-gray-400">{t('headerDesc')}</p>
+      <div className="mb-5 border-b border-border/70 pb-5">
+        <h3 className="mb-2 text-[clamp(1.5rem,2.5vw,2rem)] font-semibold leading-tight tracking-[-0.035em] text-foreground">{t('headerTitle')}</h3>
+        <p className="text-sm leading-relaxed text-muted-foreground">{t('headerDesc')}</p>
       </div>
 
       {normalizedBookingOptions.length > 0 && (
-        <div className="space-y-4 border-b border-gray-200 pb-5 dark:border-gray-700">
+        <div className="space-y-4 border-b border-border/70 pb-5">
           <div>
-            <h4 className="text-base font-semibold text-gray-900 dark:text-white">{t('rideOptionTitle')}</h4>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{t('rideOptionHelp')}</p>
+            <h4 className="text-base font-semibold text-foreground">{t('rideOptionTitle')}</h4>
+            <p className="mt-1 text-sm text-muted-foreground">{t('rideOptionHelp')}</p>
           </div>
 
           <div className="grid gap-2">
@@ -448,24 +447,26 @@ export default function ReservationForm({
                   key={option.id}
                   type="button"
                   onClick={() => setSelectedOptionId(option.id)}
-                  className={`rounded-xl border px-4 py-3 text-left transition-all ${
+                  aria-pressed={isSelected}
+                  disabled={isLoading}
+                  className={`rounded-2xl border px-4 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none disabled:opacity-70 ${
                     isSelected
-                      ? 'border-cyan-500 bg-cyan-50 shadow-sm dark:border-cyan-400 dark:bg-cyan-950/30'
-                      : 'border-gray-200 bg-white hover:border-cyan-300 dark:border-gray-700 dark:bg-gray-900/40'
+                      ? 'border-primary/60 bg-primary/10'
+                      : 'border-border bg-background/50 hover:border-primary/40'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-900 dark:text-white">{option.name}</p>
-                      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      <p className="text-sm font-semibold text-foreground">{option.name}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
                         {optionMinGuests > 1 ? t('minimumGuestsOption', { min: optionMinGuests }) : t('soloFriendlyShort')}
                         {' · '}
                         {option.availabilityMode === 'request_based' ? t('requestBasedAvailabilityShort') : t('fixedAvailabilityShort')}
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="text-base font-bold text-cyan-600 dark:text-cyan-400">Q{option.price.toLocaleString()}</p>
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                      <p className="text-base font-bold text-primary">Q{option.price.toLocaleString()}</p>
+                      <p className="text-[11px] text-muted-foreground">
                         {option.pricingMode === 'per_group' ? t('perGroup') : t('perPerson')}
                       </p>
                     </div>
@@ -476,32 +477,32 @@ export default function ReservationForm({
           </div>
 
           {selectedOption && (
-            <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-4 dark:border-gray-700 dark:bg-gray-900/30">
+            <div className="rounded-xl border border-border/80 bg-background/50 p-4">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold text-gray-900 dark:text-white">{selectedOption.name}</p>
-                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  <p className="text-sm font-semibold text-foreground">{selectedOption.name}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {selectedOption.description || selectedOption.durationLabel || t('optionFlexibleFallback')}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="mt-4 grid gap-3">
                 <div>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{t('durationLabel')}</p>
-                  <p className="mt-1 text-sm text-gray-900 dark:text-white">
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t('durationLabel')}</p>
+                  <p className="mt-1 text-sm text-foreground">
                     {selectedOption.durationLabel ?? t('optionFlexibleFallback')}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{t('availabilityLabel')}</p>
-                  <p className="mt-1 text-sm text-gray-900 dark:text-white">
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t('availabilityLabel')}</p>
+                  <p className="mt-1 text-sm text-foreground">
                     {selectedOption.availabilityMode === 'request_based' ? t('requestBasedAvailabilityShort') : t('fixedAvailabilityShort')}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{t('groupSizeLabel')}</p>
-                  <p className="mt-1 text-sm text-gray-900 dark:text-white">
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t('groupSizeLabel')}</p>
+                  <p className="mt-1 text-sm text-foreground">
                     {Math.max(1, selectedOption.minGuests ?? 1) > 1
                       ? t('minimumGuestsOption', { min: Math.max(1, selectedOption.minGuests ?? 1) })
                       : t('soloFriendlyShort')}
@@ -514,18 +515,19 @@ export default function ReservationForm({
       )}
 
       {/* Fecha y Hora */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4">
         {/* Fecha */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5 flex items-center">
-            <Calendar className="w-4 h-4 mr-2 text-cyan-600" />
+          <label htmlFor={fieldId + '-date'} className="block text-sm font-medium text-foreground/90 mb-1.5 flex items-center">
+            <Calendar className="w-4 h-4 mr-2 text-primary" />
             {t('dateLabel')}
           </label>
           <div className="relative">
             <select
+              id={fieldId + '-date'}
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white p-3.5 text-sm appearance-none pr-10 focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
+              className="w-full rounded-xl border border-border bg-background/70 text-foreground p-3.5 text-sm appearance-none pr-10 focus:ring-2 focus:ring-primary focus:border-primary/50 transition-colors motion-reduce:transition-none"
               disabled={isLoading}
             >
               {activeAvailableDays.map((day, index) => {
@@ -547,27 +549,28 @@ export default function ReservationForm({
               <ChevronDown className="w-4 h-4" />
             </div>
           </div>
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-xs text-muted-foreground">
             {selectedAvailabilityMode === 'request_based' ? t('dateHelpFlexible') : t('dateHelp')}
           </p>
         </div>
 
         {/* Hora */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5 flex items-center">
-            <Clock className="w-4 h-4 mr-2 text-cyan-600" />
+          <label htmlFor={hasStartTimes && !hasPickupWindow ? fieldId + '-time' : undefined} className="block text-sm font-medium text-foreground/90 mb-1.5 flex items-center">
+            <Clock className="w-4 h-4 mr-2 text-primary" />
             {t('timeLabel')}
           </label>
-          <div className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white p-3.5 text-sm">
+          <div className="w-full rounded-xl border border-border bg-background/70 text-foreground p-3.5 text-sm">
             {hasPickupWindow ? (
               <div className="w-full bg-transparent text-sm">
                 {t('pickupWindowValue', { time: pickupTimeLabel })}
               </div>
             ) : hasStartTimes ? (
               <select
-                value={selectedTime}
+                id={fieldId + '-time'}
+              value={selectedTime}
                 onChange={(e) => setSelectedTime(e.target.value)}
-                className="w-full bg-transparent text-sm focus:outline-none"
+                className="w-full min-w-0 bg-transparent text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 disabled={isLoading}
               >
                 {activeStartTimes.map((timeOption) => (
@@ -580,23 +583,24 @@ export default function ReservationForm({
               t('timeToConfirm')
             )}
           </div>
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-xs text-muted-foreground">
             {hasPickupWindow ? t('pickupWindowHelp') : hasStartTimes ? t('timeHelpSelectable') : t('timeHelpFlexible')}
           </p>
         </div>
       </div>
 
       {/* Participantes */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5 flex items-center">
-            <User className="w-4 h-4 mr-2 text-cyan-600" />
+          <label htmlFor={fieldId + '-guests'} className="block text-sm font-medium text-foreground/90 mb-1.5 flex items-center">
+            <User className="w-4 h-4 mr-2 text-primary" />
             {t('adultsLabel')}
           </label>
           <select
-            value={guests}
+            id={fieldId + '-guests'}
+              value={guests}
             onChange={(e) => setGuests(Number(e.target.value))}
-            className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white p-3.5 text-sm focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
+            className="w-full rounded-xl border border-border bg-background/70 text-foreground p-3.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary/50 transition-colors motion-reduce:transition-none"
             disabled={isLoading}
           >
             {guestOptions.map((guestCount) => (
@@ -605,74 +609,78 @@ export default function ReservationForm({
               </option>
             ))}
           </select>
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-xs text-muted-foreground">
             {t('guestRangeHelp', { min: minGuests, max: effectiveMaxGuests })}
           </p>
         </div>
       </div>
 
       {/* Información del Contacto */}
-      <div className="border-t border-gray-200 pt-5 dark:border-gray-700">
-        <h3 className="mb-4 flex items-center text-lg font-semibold text-gray-900 dark:text-white">
-          <Info className="w-5 h-5 mr-2 text-cyan-600" />
+      <div className="border-t border-border/70 pt-5">
+        <h3 className="mb-4 flex items-center text-lg font-semibold text-foreground">
+          <Info className="w-5 h-5 mr-2 text-primary" />
           {t('contactTitle')}
         </h3>
 
         <div className="space-y-4">
           {/* Nombre */}
           <div>
-            <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            <label htmlFor={fieldId + '-name'} className="block text-sm font-medium text-foreground/90 mb-1.5">
               {t('nameLabel')} <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <input
                 type="text"
-                id="name"
+                id={fieldId + '-name'}
                 name="name"
+                autoComplete="name"
+                aria-required="true"
                 ref={nameRef}
                 value={formData.name}
                 onChange={handleInputChange}
                 onBlur={() => handleBlur('name')}
                 className={`w-full rounded-xl border ${touched.name && !formData.name.trim()
                   ? 'border-red-300 focus:ring-red-500 focus:border-red-500'
-                  : 'border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-cyan-500 focus:border-transparent'
-                  } bg-white dark:bg-gray-800 text-gray-900 dark:text-white p-3.5 text-sm transition-all`}
+                  : 'border-border focus:ring-2 focus:ring-primary focus:border-transparent'
+                  } bg-background/70 text-foreground p-3.5 text-sm transition-colors motion-reduce:transition-none`}
                 placeholder={t('namePlaceholder')}
                 disabled={isLoading}
                 aria-invalid={touched.name && !formData.name.trim()}
-                aria-describedby={touched.name && !formData.name.trim() ? 'name-error' : undefined}
+                aria-describedby={touched.name && !formData.name.trim() ? fieldId + '-name-error' : undefined}
               />
               {touched.name && !formData.name.trim() && (
-                <p id="name-error" className="mt-1 text-sm text-red-600">{t('nameErrorRequired')}</p>
+                <p id={fieldId + '-name-error'} className="mt-1 text-sm text-red-600">{t('nameErrorRequired')}</p>
               )}
             </div>
           </div>
 
           {/* Email */}
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            <label htmlFor={fieldId + '-email'} className="block text-sm font-medium text-foreground/90 mb-1.5">
               {t('emailLabel')} <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <input
                 type="email"
-                id="email"
+                id={fieldId + '-email'}
                 name="email"
+                autoComplete="email"
+                aria-required="true"
                 ref={emailRef}
                 value={formData.email}
                 onChange={handleInputChange}
                 onBlur={() => handleBlur('email')}
                 className={`w-full rounded-xl border ${touched.email && (!formData.email || !validateEmail(formData.email))
                   ? 'border-red-300 focus:ring-red-500 focus:border-red-500'
-                  : 'border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-cyan-500 focus:border-transparent'
-                  } bg-white dark:bg-gray-800 text-gray-900 dark:text-white p-3.5 text-sm transition-all`}
+                  : 'border-border focus:ring-2 focus:ring-primary focus:border-transparent'
+                  } bg-background/70 text-foreground p-3.5 text-sm transition-colors motion-reduce:transition-none`}
                 placeholder={t('emailPlaceholder')}
                 disabled={isLoading}
                 aria-invalid={touched.email && (!formData.email || !validateEmail(formData.email))}
-                aria-describedby={touched.email && (!formData.email || !validateEmail(formData.email)) ? 'email-error' : undefined}
+                aria-describedby={touched.email && (!formData.email || !validateEmail(formData.email)) ? fieldId + '-email-error' : undefined}
               />
               {touched.email && (!formData.email || !validateEmail(formData.email)) && (
-                <p id="email-error" className="mt-1 text-sm text-red-600">
+                <p id={fieldId + '-email-error'} className="mt-1 text-sm text-red-600">
                   {!formData.email ? t('emailErrorRequired') : t('emailErrorInvalid')}
                 </p>
               )}
@@ -681,29 +689,31 @@ export default function ReservationForm({
 
           {/* Teléfono */}
           <div>
-            <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            <label htmlFor={fieldId + '-phone'} className="block text-sm font-medium text-foreground/90 mb-1.5">
               {t('phoneLabel')} <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <input
                 type="tel"
-                id="phone"
+                id={fieldId + '-phone'}
                 name="phone"
+                autoComplete="tel"
+                aria-required="true"
                 ref={phoneRef}
                 value={formData.phone}
                 onChange={handleInputChange}
                 onBlur={() => handleBlur('phone')}
                 className={`w-full rounded-xl border ${touched.phone && (!formData.phone || !validatePhone(formData.phone))
                   ? 'border-red-300 focus:ring-red-500 focus:border-red-500'
-                  : 'border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-cyan-500 focus:border-transparent'
-                  } bg-white dark:bg-gray-800 text-gray-900 dark:text-white p-3.5 text-sm transition-all`}
+                  : 'border-border focus:ring-2 focus:ring-primary focus:border-transparent'
+                  } bg-background/70 text-foreground p-3.5 text-sm transition-colors motion-reduce:transition-none`}
                 placeholder={t('phonePlaceholder')}
                 disabled={isLoading}
                 aria-invalid={touched.phone && (!formData.phone || !validatePhone(formData.phone))}
-                aria-describedby={touched.phone && (!formData.phone || !validatePhone(formData.phone)) ? 'phone-error' : undefined}
+                aria-describedby={touched.phone && (!formData.phone || !validatePhone(formData.phone)) ? fieldId + '-phone-error' : undefined}
               />
               {touched.phone && (!formData.phone || !validatePhone(formData.phone)) && (
-                <p id="phone-error" className="mt-1 text-sm text-red-600">
+                <p id={fieldId + '-phone-error'} className="mt-1 text-sm text-red-600">
                   {!formData.phone ? t('phoneErrorRequired') : t('phoneErrorInvalid')}
                 </p>
               )}
@@ -712,16 +722,16 @@ export default function ReservationForm({
 
           {/* Solicitudes especiales */}
           <div>
-            <label htmlFor="specialRequests" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            <label htmlFor={fieldId + '-notes'} className="block text-sm font-medium text-foreground/90 mb-1.5">
               {t('specialLabel')}
             </label>
             <textarea
-              id="specialRequests"
+              id={fieldId + '-notes'}
               name="specialRequests"
               value={formData.specialRequests}
               onChange={handleInputChange}
               rows={3}
-              className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white p-3.5 text-sm focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
+              className="w-full rounded-xl border border-border bg-background/70 text-foreground p-3.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary/50 transition-colors motion-reduce:transition-none"
               placeholder={t('specialPlaceholder')}
               disabled={isLoading}
             />
@@ -730,13 +740,13 @@ export default function ReservationForm({
       </div>
 
       {/* Resumen del precio */}
-      <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-4 dark:border-gray-700 dark:bg-gray-900/30">
+      <div className="rounded-xl border border-border/80 bg-background/50 p-4">
         <div className="mb-2">
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {selectedOption?.name ?? t('summaryTotal')}
           </p>
           <div className="mt-2 flex justify-between">
-            <span className="text-gray-600 dark:text-gray-300">
+            <span className="text-muted-foreground">
             {selectedOption?.pricingMode === 'per_group'
               ? selectedOption.name
               : `${guests} ${guests === 1 ? t('adultsSingular') : t('adultsPlural')}`}
@@ -745,17 +755,17 @@ export default function ReservationForm({
           </div>
         </div>
 
-        <div className="border-t border-gray-200 dark:border-gray-700 mt-3 pt-3">
-          <div className="flex justify-between font-semibold">
+        <div className="border-t border-border mt-3 pt-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 font-semibold" aria-live="polite" aria-atomic="true">
             <span>{t('summaryTotal')}</span>
-            <span>Q{calculateTotal().toLocaleString()}</span>
+            <span className="text-2xl font-semibold tracking-tight tabular-nums text-foreground">Q{calculateTotal().toLocaleString()}</span>
           </div>
         </div>
       </div>
 
       {/* Mensaje de error */}
       {error && (
-        <div className="p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-300 text-sm rounded-lg flex items-start">
+        <div role="alert" className="p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-300 text-sm rounded-lg flex items-start">
           <AlertCircle className="w-5 h-5 mr-2 mt-0.5 flex-shrink-0" />
           <span>{error}</span>
         </div>
@@ -775,11 +785,11 @@ export default function ReservationForm({
           guests < minGuests ||
           maxCapacity < 1
         }
-        className="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-medium py-3 px-4 rounded-lg transition-colors disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center"
+        className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border border-[#a9eaf0] bg-[#97e5ec] px-5 text-sm font-semibold text-[#080f13] transition-colors hover:bg-[#b4eef0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
         {isLoading ? (
           <>
-            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+            <Loader2 className="w-5 h-5 mr-2 motion-safe:animate-spin" />
             {t('submitProcessing')}
           </>
         ) : (
@@ -787,9 +797,9 @@ export default function ReservationForm({
         )}
       </button>
 
-      <p className="text-xs text-center text-gray-500 dark:text-gray-400">
+      <p className="text-xs text-center text-muted-foreground">
         {t('footerCancelation')}
       </p>
-    </motion.form>
+    </form>
   );
 }

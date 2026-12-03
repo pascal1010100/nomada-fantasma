@@ -1,208 +1,222 @@
 "use client";
 
-import { motion, type MotionProps, useReducedMotion } from "framer-motion";
+import { motion, type MotionProps, useInView, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { Compass, Bus } from "lucide-react";
-import { useId, useMemo } from "react";
+import { ArrowUpRight, Compass, Bus, Pause, Play } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
 export default function Hero() {
-  const reduce = useReducedMotion();
-  const t = useTranslations('Hero');
+  const t = useTranslations("Hero");
   const locale = useLocale();
+  const reduce = useReducedMotion();
+  const sectionRef = useRef<HTMLElement>(null);
+  const inView = useInView(sectionRef, { amount: "some" });
+  const [paused, setPaused] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
 
-  // IDs únicos para gradientes/filtros del SVG
-  const uid = useId();
-  const ids = useMemo(() => {
-    const safe = uid.replace(/[^a-zA-Z0-9_-]/g, "");
-    return {
-      stroke: `nf-stroke-${safe}`,
-      glow: `nf-glow-${safe}`,
-      soft: `nf-soft-${safe}`,
-    };
-  }, [uid]);
+  useEffect(() => {
+    const sync = () => setPageVisible(!document.hidden);
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
 
-  // Fade base
-  const base = {
-    initial: { opacity: 0, y: 8 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] },
-  } as const;
+  const active = !reduce && !paused && inView && pageVisible;
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const strokeId = `nf-stroke-${uid}`;
+  const glowId = `nf-glow-${uid}`;
+  const blurId = `nf-soft-${uid}`;
+  const coreId = `nf-core-${uid}`;
+  const terrainId = `nf-terrain-${uid}`;
+  const sonarLabel = locale === "es"
+    ? (paused ? "Reanudar animación del sonar" : "Pausar animación del sonar")
+    : (paused ? "Resume sonar animation" : "Pause sonar animation");
 
-  const easeOutBezier: [number, number, number, number] = [0.16, 1, 0.3, 1];
-
-  // Ondas (sonar)
-  const ring = (delay = 0): MotionProps => ({
-    initial: { opacity: 0.42, scale: 0.58 },
-    animate: reduce
-      ? { opacity: 0.28, scale: 1 }
-      : { opacity: [0.42, 0.22, 0], scale: [0.58, 1.18, 1.9] },
-    transition: {
-      duration: reduce ? 0 : 7.4,
-      ease: easeOutBezier,
-      repeat: reduce ? 0 : Infinity,
-      repeatDelay: 0.8,
-      delay,
-    },
+  // Three equally spaced wavefronts. Fade in/out at the cycle seam.
+  // A shared scale for each group's two strokes keeps the glow aligned.
+  const pulse = (delay: number): MotionProps => ({
+    initial: false,
+    animate: active
+      ? { opacity: [0, 0.72, 0.42, 0], scale: [0.24, 0.43, 1.05, 1.72] }
+      : { opacity: 0, scale: 1 },
+    transition: active
+      ? { duration: 9, ease: "linear", times: [0, 0.13, 0.55, 1], repeat: Infinity, delay }
+      : { duration: 0 },
   });
 
-  const glow = (delay = 0.6): MotionProps => ({
-    initial: { opacity: 0.3, scale: 0.52 },
-    animate: reduce
-      ? { opacity: 0.18, scale: 1 }
-      : { opacity: [0.3, 0.16, 0], scale: [0.52, 1.08, 1.85] },
-    transition: {
-      duration: reduce ? 0 : 7.8,
-      ease: easeOutBezier,
-      repeat: reduce ? 0 : Infinity,
-      repeatDelay: 1.0,
-      delay,
-    },
-  });
+  const mapAnimation: MotionProps = {
+    initial: false,
+    animate: active ? { scale: [1.01, 1, 1.01] } : { scale: 1 },
+    transition: active ? { duration: 24, repeat: Infinity, ease: "easeInOut" } : { duration: 0 },
+  };
 
-  // Mapa visual sutil
-  const mapAnimProps: MotionProps = reduce
-    ? {}
-    : {
-      animate: { scale: [1.01, 1, 1.01], x: [-2, 0, -2], y: [0, -1, 0] },
-      transition: { duration: 22, repeat: Infinity, ease: "easeInOut" },
-    };
-
-  // Marca circular (rotación lenta)
-  const compassAnim: MotionProps = reduce
-    ? {}
-    : { animate: { rotate: [0, 10, 0] }, transition: { duration: 80, repeat: Infinity, ease: "linear" } };
+  const compassAnimation: MotionProps = {
+    initial: false,
+    animate: active ? { rotate: [0, 10, 0] } : { rotate: 0 },
+    transition: active ? { duration: 80, repeat: Infinity, ease: "linear" } : { duration: 0 },
+  };
 
   return (
-    <section className="nf-page-safe-loose px-4 sm:px-6">
-      <div
-        className="
-          relative mx-auto max-w-6xl overflow-hidden rounded-[28px]
-          border bg-card/70 hero-halo min-h-[540px]
-        "
-      >
-        {/* GRID y VIÑETA */}
-        <div className="nf-grid pointer-events-none absolute inset-0 z-0" />
-        <div className="nf-vignette pointer-events-none absolute inset-0 z-10" />
-
-        {/* MAPA VISUAL */}
+    <section ref={sectionRef} aria-labelledby="nf-home-title" className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+      <div className="hero-halo relative isolate flex min-h-[540px] flex-col justify-center overflow-hidden rounded-[28px] border border-border/80 bg-card/70 sm:min-h-[600px] lg:min-h-[650px]">
+        <div aria-hidden="true" className="nf-grid pointer-events-none absolute inset-0 z-0 opacity-70" />
+        <div aria-hidden="true" className="nf-vignette pointer-events-none absolute inset-0 z-10" />
         <motion.div
-          className="theme--carto map-surface absolute inset-0 z-[18] will-change-transform"
+          className="theme--carto map-surface pointer-events-none inset-0"
+          style={{ position: "absolute", zIndex: 18 }}
           aria-hidden="true"
-          {...mapAnimProps}
-        />
+          {...mapAnimation}
+        >
+          {/* Decorative terrain contours, not navigational or geographical data. */}
+          <svg viewBox="0 0 1400 700" preserveAspectRatio="xMidYMid slice"
+            className="pointer-events-none absolute inset-0 z-[2] h-full w-full">
+            <defs>
+              <linearGradient id={terrainId} x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity="0.42" />
+                <stop offset="50%" stopColor="hsl(var(--primary))" stopOpacity="0.12" />
+                <stop offset="100%" stopColor="hsl(var(--accent))" stopOpacity="0.28" />
+              </linearGradient>
+            </defs>
+            <g fill="none" stroke={`url(#${terrainId})`} strokeWidth="1" opacity="0.65">
+              {[0, 1, 2, 3, 4, 5, 6].map((index) => (
+                <path
+                  key={index}
+                  d="M-100 486C-4 420 30 390 97 400S180 486 256 473 348 375 302 308 183 236 158 158 220 55 307 48"
+                  transform={`translate(${index * 22} ${index * 12})`}
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+              {[0, 1, 2, 3, 4, 5].map((index) => (
+                <path
+                  key={index}
+                  d="M1100 -105C1066 8 1010 61 1028 140S1172 207 1175 296 1088 391 1139 457 1302 477 1480 572"
+                  transform={`translate(${index * 26} ${index * 13})`}
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </g>
+            <g stroke="hsl(var(--primary))" fill="none" strokeWidth="0.85" opacity="0.25">
+              <path d="M0 553C170 553 219 596 355 574S538 509 635 554 851 642 983 590 1180 550 1400 610" strokeDasharray="2 9" />
+              <circle cx="355" cy="574" r="4" />
+              <circle cx="983" cy="590" r="4" />
+            </g>
+          </svg>
+        </motion.div>
+        <div className="theme--sonar sonar-hud pointer-events-none inset-0 opacity-50" style={{ position: "absolute", zIndex: 20 }} aria-hidden="true" />
+        <motion.div className="compass-rose rose-tr absolute z-[24] pointer-events-none" aria-hidden="true" {...compassAnimation} />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[25] bg-[radial-gradient(ellipse_at_12%_75%,hsl(var(--primary)/0.06),transparent_48%),radial-gradient(ellipse_at_90%_10%,hsl(var(--accent)/0.07),transparent_45%)]" />
 
-        {/* HUD SONAR */}
-        <div className="theme--sonar sonar-hud absolute inset-0 z-20 opacity-70" aria-hidden="true" />
-
-        {/* ➕ Marca circular (debajo de las ondas, integrada) */}
-        <motion.div
-          className="compass-rose rose-tr absolute z-[24] pointer-events-none"
-          aria-hidden="true"
-          {...compassAnim}
-        />
-
-        {/* ONDAS */}
         <div className="theme--sonar pointer-events-none absolute inset-0 z-30" aria-hidden="true">
           <svg className="h-full w-full" viewBox="0 0 1400 700" preserveAspectRatio="xMidYMid slice">
             <defs>
-              <radialGradient id={ids.stroke} cx="50%" cy="45%" r="65%">
+              <linearGradient id={strokeId} x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="var(--nf-wave-stroke-1)" />
-                <stop offset="68%" stopColor="var(--nf-wave-stroke-2)" />
-                <stop offset="100%" stopColor="rgba(0,0,0,0)" />
-              </radialGradient>
-              <radialGradient id={ids.glow} cx="50%" cy="45%" r="70%">
+                <stop offset="48%" stopColor="var(--nf-wave-stroke-2)" />
+                <stop offset="100%" stopColor="var(--nf-wave-stroke-1)" />
+              </linearGradient>
+              <radialGradient id={glowId} cx="50%" cy="45%" r="70%">
                 <stop offset="0%" stopColor="var(--nf-wave-glow-1)" />
                 <stop offset="72%" stopColor="var(--nf-wave-glow-2)" />
                 <stop offset="100%" stopColor="rgba(0,0,0,0)" />
               </radialGradient>
-              <filter id={ids.soft}><feGaussianBlur stdDeviation="7" /></filter>
+              <radialGradient id={coreId}>
+                <stop offset="0%" stopColor="var(--nf-wave-glow-1)" stopOpacity="0.85" />
+                <stop offset="100%" stopColor="var(--nf-wave-glow-2)" stopOpacity="0" />
+              </radialGradient>
+              <filter id={blurId} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4" /></filter>
             </defs>
-
             <g transform="translate(520 270)">
-              {/* glows (reduced for readability) */}
-              <motion.circle r={160} fill={`url(#${ids.glow})`} filter={`url(#${ids.soft})`} {...glow(0.1)} />
-              <motion.circle r={260} fill={`url(#${ids.glow})`} filter={`url(#${ids.soft})`} {...glow(1.2)} />
-
-              {/* rings (reduced for readability) */}
-              <motion.circle r={160} fill="none" stroke={`url(#${ids.stroke})`} strokeWidth={1.8} {...ring(0.0)} />
-              <motion.circle r={235} fill="none" stroke={`url(#${ids.stroke})`} strokeWidth={1.6} {...ring(0.9)} />
-              <motion.circle r={320} fill="none" stroke={`url(#${ids.stroke})`} strokeWidth={1.4} {...ring(1.8)} />
+              {/* Static atmospheric depth; never flashes or disappears. */}
+              <circle r="255" fill={`url(#${glowId})`} opacity="0.18" />
+              <circle r="110" fill={`url(#${coreId})`} opacity="0.36" />
+              <g fill="none" stroke={`url(#${strokeId})`} strokeWidth="0.8" opacity="0.28">
+                <circle r="100" />
+                <circle r="185" strokeDasharray="2 7" />
+                <circle r="270" />
+              </g>
+              <g stroke={`url(#${strokeId})`} strokeWidth="1" opacity="0.48" fill="none">
+                <path d="M-14 0H14M0-14V14M-270-6v12M270-6v12M-6-270h12M-6 270h12" />
+                <circle r="5" />
+              </g>
+              <circle r="2" fill="var(--nf-wave-stroke-1)" />
+              {[-6, -3, 0].map((delay) => (
+                <motion.g key={delay} style={{ originX: 0.5, originY: 0.5 }} {...pulse(delay)}>
+                  <circle r="270" fill="none" stroke={`url(#${strokeId})`} strokeWidth="5" opacity="0.24" filter={`url(#${blurId})`} />
+                  <circle r="270" fill="none" stroke={`url(#${strokeId})`} strokeWidth="1.45" />
+                </motion.g>
+              ))}
             </g>
           </svg>
         </div>
 
-        {/* Enhanced Hero Content */}
-        <div className="relative z-40 mx-auto w-full max-w-5xl px-6 py-16 text-center sm:py-24">
+        {/* A quiet central scrim protects text contrast without replacing the map. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[35] bg-[radial-gradient(ellipse_at_center,hsl(var(--background)/0.64)_0%,hsl(var(--background)/0.24)_48%,transparent_76%)]" />
+
+        <div aria-hidden="true" className="pointer-events-none absolute inset-4 z-[36] hidden rounded-[19px] border border-foreground/5 sm:block">
+          <span className="absolute left-0 top-0 h-5 w-5 rounded-tl-[19px] border-l border-t border-primary/25" />
+          <span className="absolute bottom-0 right-0 h-5 w-5 rounded-br-[19px] border-b border-r border-primary/25" />
+        </div>
+        <div className="relative z-40 mx-auto w-full max-w-5xl px-5 pb-24 pt-16 text-center sm:px-10 sm:pb-28 sm:pt-24">
           <div className="mx-auto max-w-4xl">
-            {/* Badge */}
-            <motion.div
-              className="mb-6 inline-flex items-center rounded-full border border-cyberPurple/30 bg-cyberPurple/10 px-4 py-1.5 text-sm font-medium text-cyberPurple backdrop-blur-sm"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-            >
-              <span className="relative flex h-2 w-2 mr-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-electricBlue opacity-75"></span>
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-electricBlue"></span>
-              </span>
-              <span className="tracking-wider">{t('badge')}</span>
-            </motion.div>
+            <div className="mb-7 inline-flex max-w-full items-center gap-2.5 rounded-full border border-primary/20 bg-background/80 px-4 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-foreground sm:mb-8 sm:text-xs">
+              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary shadow-[0_0_8px_hsl(var(--primary)/0.6)]" />
+              {t("badge")}
+            </div>
 
-            {/* Main Heading */}
-            <motion.h1
-              className="text-5xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-6xl md:text-7xl lg:text-8xl"
-              {...base}
-            >
-              <span className="block font-display bg-gradient-to-r from-gray-900 via-gray-700 to-gray-500 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
-                {t('title1')}
+            <h1 id="nf-home-title" className="text-[clamp(2.75rem,8.4vw,7.5rem)] font-semibold leading-[0.98] tracking-[-0.06em]">
+              <span className="block text-foreground">{t("title1")}</span>
+              <span className="mt-1 block bg-gradient-to-r from-[#7928a1] via-[#6946be] to-[#087c95] bg-clip-text pb-[0.09em] text-transparent dark:from-[#d6a3fa] dark:via-[#b4b3fa] dark:to-[#6ce0ee]">
+                {t("title2")}
               </span>
-              <span className="mt-2 block bg-gradient-to-r from-[#BC13FE] via-[#8A2BE2] to-[#05D9E8] bg-clip-text text-transparent">
-                {t('title2')}
-              </span>
-            </motion.h1>
+            </h1>
 
-            {/* Subheading */}
             <motion.p
-              className="mx-auto mt-6 max-w-2xl text-lg font-medium leading-relaxed text-gray-600 dark:text-gray-300 sm:text-xl"
-              {...base}
-              transition={{ ...base.transition, delay: 0.06 }}
+              initial={reduce ? false : { y: 6 }}
+              animate={{ y: 0 }}
+              transition={{ duration: reduce ? 0 : 0.55, ease: EASE }}
+              className="mx-auto mt-5 max-w-[38rem] text-pretty text-base font-normal leading-[1.65] text-foreground/85 sm:mt-6 sm:text-lg"
             >
-              {t('description')}
+              {t("description")}
             </motion.p>
 
-
-
-            {/* CTA Buttons */}
             <motion.div
-              className="mt-12 flex flex-col items-center justify-center gap-4 sm:flex-row"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
+              initial={reduce ? false : { y: 10 }}
+              animate={{ y: 0 }}
+              transition={{ duration: reduce ? 0 : 0.65, delay: reduce ? 0 : 0.08, ease: EASE }}
+              className="mx-auto mt-8 flex max-w-sm flex-col items-stretch justify-center gap-3 sm:mt-10 sm:max-w-none sm:flex-row sm:items-center"
             >
               <Link
                 href={`/${locale}/rutas-magicas`}
-                className="btn-cta shimmer group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-full px-8 py-4 text-sm font-semibold transition-all duration-300 hover:shadow-xl hover:shadow-primary/40 hover:scale-105 sm:w-auto"
+                className="group inline-flex min-h-[52px] items-center justify-center gap-3 rounded-full border border-[#a9eaf0] bg-gradient-to-b from-[#b4eef0] to-[#86dbe5] px-6 py-3.5 text-sm font-semibold text-[#080f13] shadow-[0_4px_18px_-10px_#6ce0ee] transition-[background-color,box-shadow,transform] duration-300 hover:shadow-[0_8px_24px_-8px_#6ce0ee80] hover:opacity-100 active:scale-[0.98] motion-reduce:transform-none sm:px-7 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none"
               >
-                <Compass className="h-5 w-5 transition-transform group-hover:rotate-12" />
-                <span>{t('magicalRoutes')}</span>
-                <span className="absolute right-4 transition-transform duration-300 group-hover:translate-x-1">→</span>
+                <Compass aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
+                <span>{t("magicalRoutes")}</span>
+                <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-focus-visible:-translate-y-0.5 group-focus-visible:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
               </Link>
-
               <Link
                 href={`/${locale}/shuttles`}
-                className="btn-ghost group flex w-full items-center justify-center gap-2 rounded-full px-8 py-4 text-sm font-medium transition-all duration-300 hover:border-primary/50 hover:scale-105 sm:w-auto"
+                className="group inline-flex min-h-[52px] items-center justify-center gap-3 rounded-full border border-foreground/20 bg-background/80 px-6 py-3.5 text-sm font-medium text-foreground transition-[background-color,border-color,transform] duration-300 hover:border-primary/60 hover:bg-card hover:opacity-100 active:scale-[0.98] motion-reduce:transform-none sm:px-7 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none"
               >
-                <Bus className="h-5 w-5 transition-transform group-hover:scale-110" />
-                <span>{t('shuttles')}</span>
+                <Bus aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
+                <span>{t("shuttles")}</span>
               </Link>
             </motion.div>
-
-
           </div>
         </div>
-      </div>
 
+        <div className="absolute inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 px-5 pb-4 sm:px-8 sm:pb-5">
+          <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">Atitlán · Guatemala</span>
+          {!reduce && (
+            <button type="button" aria-label={sonarLabel} title={sonarLabel} onClick={() => setPaused(value => !value)}
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-background/70 text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
+              {paused ? <Play aria-hidden="true" className="h-4 w-4" /> : <Pause aria-hidden="true" className="h-4 w-4" />}
+            </button>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

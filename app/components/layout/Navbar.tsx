@@ -34,12 +34,11 @@ export default function Navbar() {
   const prefersReduced = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const drawerRef = useRef<HTMLDivElement | null>(null);
-  const prevFocus = useRef<Element | null>(null);
   const rafId = useRef<number | null>(null);
 
-  const hasHero = pathname === `/${locale}` || pathname === "/" || pathname.includes("/rutas-magicas");
+  const isHome = pathname === `/${locale}` || pathname === `/${locale}/` || pathname === "/";
+  const hasHero = isHome || pathname === `/${locale}/rutas-magicas` || pathname === `/${locale}/rutas-magicas/`;
 
   const isActive = (href: string) => {
     // Standardize href and pathname to compare without locale prefix
@@ -47,67 +46,72 @@ export default function Navbar() {
     return href === "/" ? cleanPath === "/" : cleanPath.startsWith(href);
   };
 
-  // Set mounted state to prevent hydration mismatch
   useEffect(() => {
-    setMounted(true);
-    setScrolled(window.scrollY > 10);
-  }, []);
-
-  useEffect(() => {
-    if (!mounted) return;
-
     const onScroll = () => {
-      if (rafId.current) return;
+      if (rafId.current !== null) return;
       rafId.current = requestAnimationFrame(() => {
         rafId.current = null;
         setScrolled(window.scrollY > 10);
       });
     };
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
-      if (rafId.current) cancelAnimationFrame(rafId.current);
+      if (rafId.current !== null) cancelAnimationFrame(rafId.current);
+      rafId.current = null;
       window.removeEventListener("scroll", onScroll);
     };
-  }, [mounted]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   useEffect(() => {
-    if (open) {
-      prevFocus.current = document.activeElement;
-      document.body.style.overflow = "hidden";
-      setTimeout(() => { drawerRef.current?.focus(); trapFocusInit(); }, 0);
-    } else {
-      document.body.style.overflow = "";
-      if (prevFocus.current instanceof HTMLElement) prevFocus.current.focus();
-    }
-  }, [open]);
+    const desktop = window.matchMedia("(min-width: 1280px)");
+    const closeOnDesktop = () => { if (desktop.matches) setOpen(false); };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
 
-  const trapFocusInit = () => {
-    const drawer = drawerRef.current;
-    if (!drawer) return;
+  useEffect(() => {
+    if (!open) return;
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const frame = requestAnimationFrame(() => {
+      drawerRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    });
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Tab") return;
-      const focusables = Array.from(
-        drawer.querySelectorAll<HTMLElement>(FOCUSABLE)
-      ).filter((el) => !el.hasAttribute("disabled") && !el.getAttribute("aria-hidden"));
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      const active = document.activeElement as HTMLElement | null;
-
-      if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setOpen(false);
+        return;
+      }
+      if (e.key !== "Tab" || !drawerRef.current) return;
+      const drawer = drawerRef.current;
+      const items = Array.from(drawer.querySelectorAll<HTMLElement>(FOCUSABLE))
+        .filter(el => !el.hasAttribute("disabled") && el.getAttribute("aria-hidden") !== "true" && el.getClientRects().length > 0);
+      if (!items.length) {
+        e.preventDefault();
+        drawer.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const focused = document.activeElement;
+      if (e.shiftKey && (focused === first || !drawer.contains(focused))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (focused === last || !drawer.contains(focused))) {
+        e.preventDefault();
+        first.focus();
+      }
     };
-    drawer.addEventListener("keydown", onKeyDown);
-    const cleanup = () => drawer.removeEventListener("keydown", onKeyDown);
-    const obs = new MutationObserver(() => { if (!document.body.contains(drawer)) cleanup(); });
-    obs.observe(document.body, { childList: true, subtree: true });
-  };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+  }, [open]);
 
   return (
     <header className="sticky top-0 z-[90] w-full">
@@ -120,21 +124,21 @@ export default function Navbar() {
 
       <div
         suppressHydrationWarning
-        className={`fixed left-0 right-0 top-0 z-[90] transition-all duration-300 ${scrolled || !hasHero
-          ? "bg-white/90 dark:bg-gray-900/90 backdrop-blur-lg shadow-lg border-b border-gray-200 dark:border-gray-800"
+        className={`fixed left-0 right-0 top-0 z-[90] transition-colors duration-300 motion-reduce:transition-none ${scrolled || !hasHero
+          ? "bg-background/95 backdrop-blur-md border-b border-border/70"
           : "bg-transparent border-transparent"
           }`}
       >
-        <nav aria-label="Principal" className="flex min-h-[var(--nf-navbar-height)] items-center justify-between gap-3 px-4 py-3 md:px-6">
+        <nav aria-label="Principal" className="mx-auto flex min-h-[var(--nf-navbar-height)] max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
           <Link href={`/${locale}`} className="group inline-flex min-w-0 items-center gap-2">
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-border bg-card/70">
-              <Ghost className="h-4 w-4" />
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-card/70 transition-colors group-hover:border-primary/50">
+              <Ghost aria-hidden="true" className="h-4 w-4 text-primary" />
             </span>
-            <span className="truncate text-sm font-semibold tracking-tight max-[380px]:max-w-[8.5rem]">{t("brandName")}</span>
+            <span className="text-sm font-semibold leading-tight tracking-[-0.035em] [overflow-wrap:normal]">{t("brandName")}</span>
           </Link>
 
-          <ul className="hidden items-center gap-2 md:flex">
-            {getLinks(t).map(({ href, label, icon: Icon }) => {
+          <ul className="hidden items-center gap-1 xl:flex">
+            {getLinks(t).map(({ href, label }) => {
               const active = isActive(href);
               const localizedHref = href === "/" ? `/${locale}` : `/${locale}${href}`;
 
@@ -143,10 +147,8 @@ export default function Navbar() {
                   <Link
                     href={localizedHref}
                     aria-current={active ? "page" : undefined}
-                    className={`pill surface-hover relative inline-flex items-center gap-2 ${active ? "neon-border bg-card/60" : ""
-                      }`}
+                    className={`relative inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors hover:bg-muted/60 hover:text-foreground motion-reduce:transition-none ${active ? "bg-muted/70 text-foreground after:absolute after:bottom-[5px] after:left-1/2 after:h-[2px] after:w-3 after:-translate-x-1/2 after:rounded-full after:bg-primary" : "text-muted-foreground"}` }
                   >
-                    <Icon className="h-4 w-4" />
                     <span className="text-sm">{label}</span>
                   </Link>
                 </li>
@@ -156,15 +158,17 @@ export default function Navbar() {
             <li className="pl-1"><ThemeToggle /></li>
           </ul>
 
-          <div className="flex shrink-0 items-center gap-1.5 md:hidden">
-            <LanguageSwitcher />
-            <ThemeToggle />
+          <div className="flex shrink-0 items-center gap-1.5 xl:hidden">
+            <div className="hidden items-center gap-1.5 min-[480px]:flex">
+              <LanguageSwitcher />
+              <ThemeToggle />
+            </div>
             <button
               aria-label={open ? t("closeMenu") : t("openMenu")}
               aria-expanded={open}
-              aria-controls="mobile-drawer"
+              aria-controls={open ? "mobile-drawer" : undefined}
               onClick={() => setOpen((v) => !v)}
-              className={cn(buttonClassNames("ghost", "sm"), "rounded-2xl")}
+              className={cn(buttonClassNames("ghost", "sm"), "min-h-[44px] min-w-[44px] rounded-full")}
             >
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -178,12 +182,13 @@ export default function Navbar() {
             <motion.button
               key="overlay"
               aria-label={t("closeMenu")}
+              tabIndex={-1}
               onClick={() => setOpen(false)}
               initial={{ opacity: 0 }}
               animate={{ opacity: 0.5 }}
               exit={{ opacity: 0 }}
               transition={{ duration: prefersReduced ? 0 : 0.18 }}
-              className="md:hidden fixed inset-0 z-[95] bg-black/50"
+              className="xl:hidden fixed inset-0 z-[95] bg-black/50"
             />
             <motion.div
               key="drawer"
@@ -197,7 +202,7 @@ export default function Navbar() {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "tween", duration: prefersReduced ? 0 : 0.22 }}
-              className="md:hidden fixed right-0 top-0 z-[100] h-dvh w-[80vw] max-w-[420px] min-w-[280px] glass-enhanced border-l border-border shadow-2xl"
+              className="xl:hidden fixed right-0 top-0 z-[100] h-dvh w-[min(88vw,420px)] bg-background/95 backdrop-blur-md border-l border-border shadow-xl"
             >
               <nav className="flex h-full flex-col">
                 <div className="flex items-center justify-between p-4 border-b border-border">
@@ -210,7 +215,7 @@ export default function Navbar() {
                     <X className="h-5 w-5" />
                   </button>
                 </div>
-                <ul className="grid gap-2 p-3">
+                <ul className="grid min-h-0 gap-1 overflow-y-auto p-3">
                   {getLinks(t).map(({ href, label, icon: Icon }) => {
                     const active = isActive(href);
                     const localizedHref = href === "/" ? `/${locale}` : `/${locale}${href}`;
@@ -218,9 +223,9 @@ export default function Navbar() {
                       <li key={href}>
                         <Link
                           href={localizedHref}
+                          aria-current={active ? "page" : undefined}
                           onClick={() => setOpen(false)}
-                          className={`glass-enhanced flex items-center justify-between p-4 rounded-xl transition-all hover:scale-[1.02] ${active ? "border-primary/50 bg-primary/5" : "hover:border-primary/30"
-                            }`}
+                          className={`flex min-h-[48px] items-center justify-between rounded-xl border border-transparent p-4 transition-colors motion-reduce:transition-none ${active ? "border-border bg-muted" : "hover:bg-muted/60"}`}
                         >
                           <div className="flex items-center gap-3">
                             <Icon className={`h-5 w-5 ${active ? 'text-primary' : 'opacity-70'}`} />
@@ -232,7 +237,13 @@ export default function Navbar() {
                     );
                   })}
                 </ul>
-                <div className="mt-auto p-4 text-xs text-muted-foreground">
+                <div className="mt-auto border-t border-border/70 px-4 py-3 min-[480px]:hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <LanguageSwitcher />
+                    <ThemeToggle />
+                  </div>
+                </div>
+                <div className="p-4 text-xs text-muted-foreground min-[480px]:mt-auto">
                   © {new Date().getFullYear()} {t("brandName")}
                 </div>
               </nav>

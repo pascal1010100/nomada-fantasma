@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getTourBySlugFromDB } from '@/app/lib/supabase/tours';
-import { Clock, Users, MapPin, ArrowLeft, CheckCircle2, XCircle } from 'lucide-react';
+import { Clock, Users, MapPin, ArrowLeft, ArrowDown, CheckCircle2, XCircle } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import ReservationFormWrapper from '@/app/[locale]/rutas-magicas/components/ReservationFormWrapper';
@@ -136,59 +136,54 @@ export default async function TourDetailPage({
   // const otherTours = getToursByPueblo(pueblo).filter(t => t.slug !== tourSlug);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Header con imagen */}
-      <div className="relative min-h-[340px] bg-gray-800 md:min-h-[420px]">
-        <Image
-          src={coverImage}
-          alt={localizedTitle}
-          fill
-          className="object-cover opacity-70"
-          priority
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/30 to-transparent" />
-
-        <div className="container mx-auto flex h-full flex-col justify-end px-4 pb-6 nf-page-safe-loose relative z-10 sm:pb-8">
-          <Link
-            href={`/${locale}/rutas-magicas/lago-atitlan/${pueblo}`}
-            className="mb-4 inline-flex items-center text-sm text-white hover:text-cyan-300 transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5 mr-1" />
-            {t('backToTown', { town: townName })}
-          </Link>
-
-          <div className="max-w-3xl">
-            <h1 className="mb-2 text-2xl font-bold leading-tight text-white sm:text-3xl md:text-5xl">{localizedTitle}</h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-gray-200 sm:text-base md:text-lg">
-              {localizedSummary}
-            </p>
+    <div className="min-h-screen bg-background text-foreground">
+      <section aria-labelledby="nf-tour-title" className="relative isolate flex min-h-[460px] overflow-hidden bg-[#101923] text-white sm:min-h-[550px]">
+        <Image src={coverImage} alt="" fill priority sizes="100vw" className="object-cover object-center" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#08131f] via-[#08131f]/35 to-[#08131f]/60" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#08131f]/65 via-transparent to-transparent" />
+        <div className="relative mx-auto flex w-full max-w-[1440px] flex-col px-5 sm:px-8 lg:px-12">
+          <div className="nf-page-safe-loose">
+            <Link href={`/${locale}/rutas-magicas/lago-atitlan/${pueblo}`} className="group inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 bg-black/25 px-4 text-sm font-medium text-white backdrop-blur-sm hover:border-white/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+              <ArrowLeft aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
+              {t('backToTown', { town: townName })}
+            </Link>
+          </div>
+          <div className="mt-auto max-w-4xl pb-10 pt-16 sm:pb-14">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/30 px-3.5 py-2 text-xs font-medium text-white">
+              <MapPin aria-hidden="true" className="h-3.5 w-3.5 text-[#97e5ec]" />{townName}
+            </div>
+            <h1 id="nf-tour-title" className="text-[clamp(2.25rem,6vw,5.5rem)] font-semibold leading-[1.06] tracking-[-0.05em]">{localizedTitle}</h1>
+            <p className="mt-4 max-w-2xl text-pretty text-base leading-relaxed text-white/90 sm:text-xl">{localizedSummary}</p>
+            <a href="#tour-reservation" className="mt-6 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#a9eaf0] bg-[#97e5ec] px-6 text-sm font-semibold text-[#080f13] hover:bg-[#b4eef0] hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+              {locale === 'es' ? 'Solicitar reserva' : 'Request booking'}<ArrowDown aria-hidden="true" className="h-4 w-4" />
+            </a>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Contenido principal */}
-      <div className="container mx-auto px-4 py-6 sm:py-8 md:py-12">
-        <section className="mb-6 rounded-2xl bg-white p-4 shadow-md dark:bg-gray-800 sm:p-5">
+      <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <section className="mb-8 rounded-[24px] border border-border/80 bg-card p-4 sm:p-5">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="flex items-start rounded-xl border border-gray-100 bg-gray-50/80 p-3 dark:border-gray-700 dark:bg-gray-900/40">
-              <Clock className="mr-3 mt-0.5 h-5 w-5 flex-shrink-0 text-cyan-500" />
+            <div className="flex items-start rounded-xl border border-border/70 bg-background/40 p-4">
+              <Clock className="mr-3 mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
               <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{t('durationLabel')}</p>
-                <p className="mt-1 text-sm text-gray-900 dark:text-white">{localizedDurationLabel}</p>
+                <p className="text-xs font-medium text-muted-foreground">{t('durationLabel')}</p>
+                <p className="mt-1 text-sm font-medium leading-relaxed text-foreground">{localizedDurationLabel}</p>
               </div>
             </div>
-            <div className="flex items-start rounded-xl border border-gray-100 bg-gray-50/80 p-3 dark:border-gray-700 dark:bg-gray-900/40">
-              <Users className="mr-3 mt-0.5 h-5 w-5 flex-shrink-0 text-cyan-500" />
+            <div className="flex items-start rounded-xl border border-border/70 bg-background/40 p-4">
+              <Users className="mr-3 mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
               <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{t('groupSizeLabel')}</p>
-                <p className="mt-1 text-sm text-gray-900 dark:text-white">{localizedGroupLabel}</p>
+                <p className="text-xs font-medium text-muted-foreground">{t('groupSizeLabel')}</p>
+                <p className="mt-1 text-sm font-medium leading-relaxed text-foreground">{localizedGroupLabel}</p>
               </div>
             </div>
-            <div className="flex items-start rounded-xl border border-gray-100 bg-gray-50/80 p-3 dark:border-gray-700 dark:bg-gray-900/40 sm:col-span-2 lg:col-span-1">
-              <MapPin className="mr-3 mt-0.5 h-5 w-5 flex-shrink-0 text-cyan-500" />
+            <div className="flex items-start rounded-xl border border-border/70 bg-background/40 p-4 sm:col-span-2 lg:col-span-1">
+              <MapPin className="mr-3 mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
               <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{t('meetingPointLabel')}</p>
-                <p className="mt-1 text-sm text-gray-900 dark:text-white">{localizedMeetingPoint}</p>
+                <p className="text-xs font-medium text-muted-foreground">{t('meetingPointLabel')}</p>
+                <p className="mt-1 text-sm font-medium leading-relaxed text-foreground">{localizedMeetingPoint}</p>
               </div>
             </div>
           </div>
@@ -198,34 +193,34 @@ export default async function TourDetailPage({
           {/* Columna izquierda */}
           <div className="lg:col-span-2 space-y-8">
             {/* Descripción */}
-            <section className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">{t('descriptionTitle')}</h2>
-              <div className="prose dark:prose-invert max-w-none">
-                <p className="text-gray-700 dark:text-gray-300">{localizedDescription}</p>
+            <section className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-8">
+              <h2 className="text-[clamp(1.5rem,2.8vw,2rem)] font-semibold tracking-[-0.035em] text-foreground mb-4">{t('descriptionTitle')}</h2>
+              <div className="max-w-[65ch] leading-[1.8]">
+                <p className="text-muted-foreground">{localizedDescription}</p>
               </div>
             </section>
 
             {/* Itinerario */}
             {localizedItinerary.length > 0 && (
-              <section className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">{t('itineraryTitle')}</h2>
+              <section className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-8">
+                <h2 className="text-[clamp(1.5rem,2.8vw,2rem)] font-semibold tracking-[-0.035em] text-foreground mb-6">{t('itineraryTitle')}</h2>
                 <div className="space-y-6">
                   {localizedItinerary.map((item, index) => (
                     <div key={index} className="flex">
                       <div className="flex flex-col items-center mr-4">
-                        <div className="w-10 h-10 rounded-full bg-cyan-100 dark:bg-cyan-900/50 flex items-center justify-center">
-                          <span className="text-cyan-600 dark:text-cyan-400 font-medium">{index + 1}</span>
+                        <div className="w-10 h-10 rounded-full border border-primary/20 bg-primary/5 flex items-center justify-center">
+                          <span className="text-primary font-medium">{index + 1}</span>
                         </div>
                         {index < localizedItinerary.length - 1 && (
-                          <div className="w-0.5 h-full bg-gray-200 dark:bg-gray-600 my-2"></div>
+                          <div className="w-0.5 h-full bg-border my-2"></div>
                         )}
                       </div>
                       <div className="flex-1 pb-6">
                         <div className="flex items-center mb-1">
-                          <span className="font-medium text-gray-900 dark:text-white">{item.time}</span>
+                          <span className="font-medium text-foreground">{item.time}</span>
                         </div>
-                        <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100">{item.title}</h3>
-                        <p className="text-gray-600 dark:text-gray-300">{item.description}</p>
+                        <h3 className="text-lg font-semibold text-foreground">{item.title}</h3>
+                        <p className="text-muted-foreground">{item.description}</p>
                       </div>
                     </div>
                   ))}
@@ -234,19 +229,19 @@ export default async function TourDetailPage({
             )}
 
             {/* Lo que incluye */}
-            <section className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">{t('includesTitle')}</h2>
+            <section className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-8">
+              <h2 className="text-[clamp(1.5rem,2.8vw,2rem)] font-semibold tracking-[-0.035em] text-foreground mb-6">{t('includesTitle')}</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {localizedIncluded.map((item, index) => (
                   <div key={`inc-${index}`} className="flex items-start">
                     <CheckCircle2 className="w-5 h-5 text-green-500 mt-0.5 mr-2 flex-shrink-0" />
-                    <span className="text-gray-700 dark:text-gray-300">{item}</span>
+                    <span className="text-muted-foreground">{item}</span>
                   </div>
                 ))}
                 {localizedNotIncluded.map((item, index) => (
                   <div key={`not-inc-${index}`} className="flex items-start">
                     <XCircle className="w-5 h-5 text-red-500 mt-0.5 mr-2 flex-shrink-0" />
-                    <span className="text-gray-700 dark:text-gray-300">{item}</span>
+                    <span className="text-muted-foreground">{item}</span>
                   </div>
                 ))}
               </div>
@@ -254,13 +249,13 @@ export default async function TourDetailPage({
 
             {/* Preguntas frecuentes */}
             {localizedFaqs.length > 0 && (
-              <section className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">{t('faqTitle')}</h2>
+              <section className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-8">
+                <h2 className="text-[clamp(1.5rem,2.8vw,2rem)] font-semibold tracking-[-0.035em] text-foreground mb-6">{t('faqTitle')}</h2>
                 <div className="space-y-4">
                   {localizedFaqs.map((faq, index) => (
-                    <div key={index} className="border-b border-gray-200 dark:border-gray-700 pb-4">
-                      <h3 className="font-semibold text-gray-800 dark:text-gray-200">{faq.question}</h3>
-                      <p className="text-gray-600 dark:text-gray-400 mt-1">{faq.answer}</p>
+                    <div key={index} className="border-b border-border/70 pb-4 last:border-0 last:pb-0">
+                      <h3 className="font-semibold text-foreground">{faq.question}</h3>
+                      <p className="text-muted-foreground mt-1">{faq.answer}</p>
                     </div>
                   ))}
                 </div>
@@ -269,9 +264,9 @@ export default async function TourDetailPage({
           </div>
 
           {/* Columna derecha */}
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6 lg:self-start">
             {/* Tarjeta de reserva */}
-            <div className="rounded-xl bg-white p-6 shadow-md dark:bg-gray-800 lg:sticky lg:top-24">
+            <div id="tour-reservation" className="nf-scroll-mt-nav rounded-[24px] border border-primary/25 bg-card p-5 sm:p-6">
               <ReservationFormWrapper
                 tourId={tour.id}
                 tourName={localizedTitle}
@@ -287,13 +282,13 @@ export default async function TourDetailPage({
 
             {/* Qué llevar */}
             {localizedWhatToBring.length > 0 && (
-              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
+              <div className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-8">
                 <h3 className="font-semibold text-gray-900 dark:text-white mb-3">{t('whatToBringTitle')}</h3>
                 <ul className="space-y-2">
                   {localizedWhatToBring.map((item, index) => (
                     <li key={index} className="flex items-start">
                       <CheckCircle2 className="w-5 h-5 text-green-500 mt-0.5 mr-2 flex-shrink-0" />
-                      <span className="text-sm text-gray-700 dark:text-gray-300">{item}</span>
+                      <span className="text-sm text-muted-foreground">{item}</span>
                     </li>
                   ))}
                 </ul>
@@ -305,7 +300,7 @@ export default async function TourDetailPage({
         {/* Otros tours */}
         {/* {otherTours.length > 0 && (
           <section className="mt-16">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">También te puede interesar</h2>
+            <h2 className="text-[clamp(1.5rem,2.8vw,2rem)] font-semibold tracking-[-0.035em] text-foreground mb-6">También te puede interesar</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {otherTours.slice(0, 3).map((tour) => (
                 <div key={tour.id} className="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow">
@@ -321,7 +316,7 @@ export default async function TourDetailPage({
                     <h3 className="font-semibold text-lg text-gray-900 dark:text-white mb-1">{tour.title}</h3>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mb-3 line-clamp-2">{tour.summary}</p>
                     <div className="flex justify-between items-center">
-                      <span className="text-cyan-600 dark:text-cyan-400 font-medium">
+                      <span className="text-primary font-medium">
                         ${tour.price.adult} / persona
                       </span>
                       <Link

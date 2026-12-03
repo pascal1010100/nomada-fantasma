@@ -1,86 +1,79 @@
 'use client';
 
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Sparkles, Compass, Info } from 'lucide-react';
-import React from 'react';
 import { useTranslations } from 'next-intl';
+import EliteActionBar from './EliteActionBar';
 
 export type TownTabId = 'experiences' | 'discover' | 'info';
 
-interface Tab {
-    id: TownTabId;
-    label: string;
-    icon: React.ReactNode;
-}
-
 interface TownTabsProps {
-    panels: Record<TownTabId, React.ReactNode>;
-    defaultTabId?: TownTabId;
+  panels: Record<TownTabId, ReactNode>;
+  defaultTabId?: TownTabId;
+  town?: { title: string; slug: string };
 }
 
-export default function TownTabs({ panels, defaultTabId = 'experiences' }: TownTabsProps) {
-    const t = useTranslations('TownTabs');
-    const tabs: Tab[] = [
-        { id: 'experiences', label: t('experiences'), icon: <Sparkles className="w-4 h-4" /> },
-        { id: 'discover', label: t('discover'), icon: <Compass className="w-4 h-4" /> },
-        { id: 'info', label: t('practicalInfo'), icon: <Info className="w-4 h-4" /> },
-    ];
+export default function TownTabs({ panels, defaultTabId = 'experiences', town }: TownTabsProps) {
+  const t = useTranslations('TownTabs');
+  const uid = useId();
+  const tabs = [
+    { id: 'experiences', label: t('experiences'), Icon: Sparkles },
+    { id: 'discover', label: t('discover'), Icon: Compass },
+    { id: 'info', label: t('practicalInfo'), Icon: Info },
+  ] as const;
+  const [activeTab, setActiveTab] = useState<TownTabId>(defaultTabId);
+  const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const handleKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let next: number;
+    switch (event.key) {
+      case 'ArrowRight': next = (index + 1) % tabs.length; break;
+      case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
+      case 'Home': next = 0; break;
+      case 'End': next = tabs.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    refs.current[next]?.focus();
+    setActiveTab(tabs[next].id);
+  };
 
-    const [activeTab, setActiveTab] = useState<TownTabId>(
-        tabs.some((tab) => tab.id === defaultTabId) ? defaultTabId : tabs[0].id
-    );
-
-    const activePanel = panels[activeTab] ?? panels[tabs[0].id];
-
-    return (
-        <div className="w-full">
-            {/* Tab Navigation */}
-            <div className="sticky nf-sticky-below-nav z-40 transition-all duration-300 pt-2 pb-1 bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl border-b border-gray-200/50 dark:border-gray-700/50 shadow-sm mb-8">
-                <nav className="flex space-x-8 overflow-x-auto px-4 sm:px-0 no-scrollbar" aria-label="Tabs">
-                    {tabs.map((tab) => (
-                        <button
-                            key={tab.id}
-                            onClick={() => setActiveTab(tab.id)}
-                            className={`
-                                relative flex items-center gap-2 py-3 px-4 font-medium text-sm whitespace-nowrap transition-colors outline-none focus:outline-none rounded-full
-                                ${activeTab === tab.id
-                                    ? 'text-purple-700 dark:text-purple-300' // Text color when active
-                                    : 'text-gray-500 hover:text-purple-600 dark:text-gray-400 dark:hover:text-purple-400'
-                                }
-                            `}
-                        >
-                            {activeTab === tab.id && (
-                                <motion.div
-                                    layoutId="activeTab"
-                                    className="absolute inset-0 bg-purple-100 dark:bg-purple-900 rounded-full shadow-sm"
-                                    initial={false}
-                                    transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                                />
-                            )}
-                            <span className="relative z-10 flex items-center">
-                                {tab.icon}
-                                <span className="ml-2">{tab.label}</span>
-                            </span>
-                        </button>
-                    ))}
-                </nav>
-            </div>
-
-            {/* Content Area with Staggered Animation */}
-            <div className="mt-8">
-                <AnimatePresence mode="wait">
-                    <motion.div
-                        key={activeTab}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        transition={{ duration: 0.2 }}
-                    >
-                        {activePanel}
-                    </motion.div>
-                </AnimatePresence>
-            </div>
+  return (
+    <div className="w-full">
+      {town && <EliteActionBar title={town.title} slug={town.slug} onExperiencesClick={() => {
+        setActiveTab('experiences');
+        requestAnimationFrame(() => {
+          document.getElementById('town-exploration')?.scrollIntoView({ block: 'start' });
+          refs.current[0]?.focus({ preventScroll: true });
+        });
+      }} />}
+      <div id="town-exploration" className="nf-scroll-mt-nav" />
+      <div className="sticky nf-sticky-below-nav z-40 mb-6 border-b border-border/70 bg-background/95 py-2 backdrop-blur-md sm:mb-8">
+        <div role="tablist" aria-label={t('discover')} className="grid grid-cols-3 gap-1 rounded-2xl border border-border/80 bg-card/80 p-1 sm:flex sm:w-fit">
+          {tabs.map(({ id, label, Icon }, index) => (
+            <button key={id}
+              ref={node => { refs.current[index] = node; }}
+              id={uid + '-' + id}
+              role="tab"
+              type="button"
+              aria-selected={activeTab === id}
+              aria-controls={uid + '-panel-' + id}
+              tabIndex={activeTab === id ? 0 : -1}
+              onClick={() => setActiveTab(id)}
+              onKeyDown={event => handleKey(event, index)}
+              className={`relative flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-[11px] font-medium leading-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none sm:flex-row sm:gap-2 sm:px-5 sm:text-sm ${activeTab === id ? 'bg-primary/10 text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>
+              <Icon aria-hidden="true" className={`h-4 w-4 shrink-0 ${activeTab === id ? 'text-primary' : ''}`} />
+              <span>{label}</span>
+            </button>
+          ))}
         </div>
-    );
+      </div>
+      {tabs.map(({ id }) => (
+        <div key={id} id={uid + '-panel-' + id} role="tabpanel" aria-labelledby={uid + '-' + id}
+          hidden={activeTab !== id} tabIndex={activeTab === id ? 0 : -1}
+          className="min-w-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+          {activeTab === id ? panels[id] : null}
+        </div>
+      ))}
+    </div>
+  );
 }

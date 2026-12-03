@@ -1,265 +1,143 @@
 'use client';
 
-import { useState } from 'react';
-import { ShuttleRoute } from '@/types/shuttle';
+import { useRef, useState } from 'react';
+import type { ShuttleRoute } from '@/types/shuttle';
 import ShuttleCard from './components/ShuttleCard';
 import ShuttleBookingModal from './components/ShuttleBookingModal';
-import { ArrowRight, Bus, Search, ShieldCheck, Sparkles } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { ArrowRight, Bus, Search, MapPin, Route, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 type ShuttlesClientProps = {
     initialShuttles: ShuttleRoute[];
 };
 
-export default function ShuttlesClient({
-    initialShuttles,
-}: ShuttlesClientProps) {
+const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const controlClass = 'min-h-[52px] w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+const primaryClass = 'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#a9eaf0] bg-[#97e5ec] px-6 text-sm font-semibold text-[#080f13] hover:bg-[#b4eef0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary';
+
+export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps) {
     const t = useTranslations('Shuttles');
     const locale = useLocale();
+    const isEnglish = locale.startsWith('en');
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedOrigin, setSelectedOrigin] = useState('');
     const [selectedDestination, setSelectedDestination] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedShuttle, setSelectedShuttle] = useState<ShuttleRoute | null>(null);
+    const searchRef = useRef<HTMLInputElement>(null);
 
-    const isEnglish = locale.startsWith('en');
-    // Get unique origins and destinations for filters
-    const origins = Array.from(new Set(initialShuttles.map(s => s.origin)));
-    const destinations = Array.from(new Set(initialShuttles.map(s => s.destination)));
-
-    const filteredShuttles = initialShuttles.filter(shuttle => {
-        const matchesSearch =
-            shuttle.origin.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            shuttle.destination.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesOrigin = selectedOrigin ? shuttle.origin === selectedOrigin : true;
-        const matchesDestination = selectedDestination ? shuttle.destination === selectedDestination : true;
-
-        return matchesSearch && matchesOrigin && matchesDestination;
-    });
-
+    const origins = Array.from(new Set(initialShuttles.map(s => s.origin))).sort((a, b) => a.localeCompare(b, locale));
+    const destinations = Array.from(new Set(initialShuttles.filter(s => !selectedOrigin || s.origin === selectedOrigin).map(s => s.destination))).sort((a, b) => a.localeCompare(b, locale));
+    const query = normalize(searchTerm);
+    const filteredShuttles = initialShuttles.filter(shuttle =>
+        (!query || normalize(shuttle.origin + ' ' + shuttle.destination).includes(query)) &&
+        (!selectedOrigin || shuttle.origin === selectedOrigin) &&
+        (!selectedDestination || shuttle.destination === selectedDestination)
+    );
+    const hasFilters = Boolean(selectedOrigin || selectedDestination || searchTerm);
+    const clearFilters = () => {
+        setSelectedOrigin('');
+        setSelectedDestination('');
+        setSearchTerm('');
+    };
+    const changeOrigin = (origin: string) => {
+        setSelectedOrigin(origin);
+        if (selectedDestination && !initialShuttles.some(s => (!origin || s.origin === origin) && s.destination === selectedDestination)) {
+            setSelectedDestination('');
+        }
+    };
     const handleBook = (shuttle: ShuttleRoute) => {
         setSelectedShuttle(shuttle);
         setIsModalOpen(true);
     };
 
-    const heroHighlights = isEnglish
-        ? [
-            { icon: Bus, label: 'Shared routes' },
-            { icon: ShieldCheck, label: 'Private transfers' },
-            { icon: Sparkles, label: 'Ghost-style logistics' },
-        ]
-        : [
-            { icon: Bus, label: 'Rutas compartidas' },
-            { icon: ShieldCheck, label: 'Traslados privados' },
-            { icon: Sparkles, label: 'Logistica estilo fantasma' },
-        ];
-
     return (
-        <div className="min-h-screen bg-background pb-32">
-            {/* Hero Section */}
-            <section className="nf-page-safe-loose px-4 sm:px-6">
-                <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[30px] border border-border bg-card shadow-2xl shadow-black/10 dark:border-white/10 dark:shadow-black/30">
-                    <div className="absolute inset-0 z-0 overflow-hidden">
-                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(53,237,255,0.24),transparent_28%),radial-gradient(circle_at_50%_28%,rgba(170,109,255,0.18),transparent_24%)]" />
-                        <div
-                            className="absolute inset-0 opacity-[0.14]"
-                            style={{
-                                backgroundImage:
-                                    'repeating-linear-gradient(0deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 44px), repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 44px)',
-                            }}
-                        />
-                        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/25 to-transparent" />
-                        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-background/80 to-transparent" />
-                    </div>
-
-                    <div className="relative z-20 px-4 py-12 text-center sm:px-8 sm:py-16 md:px-12 md:py-20">
-                        <div className="mx-auto max-w-4xl space-y-7">
-                            <motion.div
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.28em] text-primary backdrop-blur-sm"
-                            >
-                                <span className="relative mr-3 flex h-2 w-2">
-                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-                                    <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-                                </span>
-                                {t('badge')}
-                            </motion.div>
-
-                            <motion.h1
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                className="text-4xl font-bold tracking-tight leading-[1.04] text-foreground sm:text-6xl md:text-7xl lg:text-[5.2rem]"
-                            >
-                                <span className="block">{t('title')}</span>
-                                <span className="mt-2 block bg-gradient-to-r from-[#37EAFF] via-[#7AB8FF] to-[#C86CFF] bg-clip-text text-transparent">
-                                    {t('subtitle')}
-                                </span>
-                            </motion.h1>
-
-                            <motion.p
-                                initial={{ opacity: 0, y: 16 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                className="mx-auto max-w-2xl text-lg leading-relaxed text-foreground/75 md:text-xl"
-                            >
-                                {t('description')}
-                            </motion.p>
-
-                            <motion.div
-                                initial={{ opacity: 0, y: 16 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                className="flex flex-wrap items-center justify-center gap-3 pt-2"
-                            >
-                                {heroHighlights.map(({ icon: Icon, label }) => (
-                                    <span
-                                        key={label}
-                                        className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-foreground/75 backdrop-blur-sm dark:border-white/10 dark:bg-white/5 dark:text-white/80"
-                                    >
-                                        <Icon className="h-3.5 w-3.5 text-primary" />
-                                        {label}
-                                    </span>
-                                ))}
-                            </motion.div>
+        <div className="min-h-screen bg-background pb-16 text-foreground">
+            <section aria-labelledby="nf-shuttles-title" className="relative isolate overflow-hidden border-b border-border/60">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_10%,rgba(115,71,174,0.12),transparent_60%),radial-gradient(ellipse_at_85%_45%,rgba(8,145,178,0.09),transparent_50%)]" />
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-[0.12] [background-image:linear-gradient(hsl(var(--primary)/0.25)_1px,transparent_1px),linear-gradient(90deg,hsl(var(--primary)/0.25)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_72%)]" />
+                <div className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 pb-8 sm:px-6 sm:pb-12 lg:px-8">
+                    <div className="mx-auto max-w-3xl pb-8 pt-3 text-center sm:pb-12 sm:pt-8">
+                        <div className="mb-5 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-primary">
+                            <Route aria-hidden="true" className="h-4 w-4" />{t('badge')}
                         </div>
+                        <h1 id="nf-shuttles-title" className="text-[clamp(2.5rem,6.5vw,5.75rem)] font-semibold leading-[1.04] tracking-[-0.055em]">
+                            <span className="block">{t('title')}</span>
+                            <span className="block bg-gradient-to-r from-[#7928a1] via-[#6946be] to-[#087c95] bg-clip-text text-transparent dark:from-[#d6a3fa] dark:via-[#b4b3fa] dark:to-[#6ce0ee]">{t('subtitle')}</span>
+                        </h1>
+                        <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">{t('description')}</p>
                     </div>
-
-                    <div className="relative z-20 border-t border-border bg-muted/45 px-4 py-4 backdrop-blur-sm sm:px-6 md:px-8 dark:border-white/8 dark:bg-black/10">
-                        <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-                            <select
-                                className="w-full rounded-2xl border border-border bg-background px-6 py-4 text-[11px] font-black uppercase tracking-widest text-foreground outline-none transition-all focus:border-primary/40 dark:border-white/8 dark:bg-white/5"
-                                value={selectedOrigin}
-                                onChange={(e) => setSelectedOrigin(e.target.value)}
-                            >
-                                <option value="" className="bg-background text-foreground">{t('originPlaceholder')}</option>
-                                {origins.map(o => <option key={o} value={o} className="bg-background text-foreground">{o}</option>)}
-                            </select>
-
-                            <select
-                                className="w-full rounded-2xl border border-border bg-background px-6 py-4 text-[11px] font-black uppercase tracking-widest text-foreground outline-none transition-all focus:border-primary/40 dark:border-white/8 dark:bg-white/5"
-                                value={selectedDestination}
-                                onChange={(e) => setSelectedDestination(e.target.value)}
-                            >
-                                <option value="" className="bg-background text-foreground">{t('destinationPlaceholder')}</option>
-                                {destinations.map(d => <option key={d} value={d} className="bg-background text-foreground">{d}</option>)}
-                            </select>
-
-                            <div className="relative">
-                                <input
-                                    type="text"
-                                    placeholder={t('searchPlaceholder')}
-                                    className="w-full rounded-2xl border border-border bg-background px-6 py-4 pr-12 text-[11px] font-black uppercase tracking-widest text-foreground placeholder:text-muted-foreground outline-none transition-all focus:border-primary/40 dark:border-white/8 dark:bg-white/5"
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                />
-                                <Search className="absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <div className="mx-auto max-w-5xl rounded-[24px] border border-border/80 bg-card p-4 sm:p-5">
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            <div className="min-w-0">
+                                <label htmlFor="nf-shuttle-origin" className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><MapPin aria-hidden="true" className="h-3.5 w-3.5 text-primary" />{t('card.originLabel')}</label>
+                                <select id="nf-shuttle-origin" className={controlClass} value={selectedOrigin} onChange={event => changeOrigin(event.target.value)}>
+                                    <option value="">{t('originPlaceholder')}</option>
+                                    {origins.map(origin => <option key={origin} value={origin}>{origin}</option>)}
+                                </select>
+                            </div>
+                            <div className="min-w-0">
+                                <label htmlFor="nf-shuttle-destination" className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><MapPin aria-hidden="true" className="h-3.5 w-3.5 text-primary" />{t('card.destinationLabel')}</label>
+                                <select id="nf-shuttle-destination" className={controlClass} value={selectedDestination} onChange={event => setSelectedDestination(event.target.value)}>
+                                    <option value="">{t('destinationPlaceholder')}</option>
+                                    {destinations.map(destination => <option key={destination} value={destination}>{destination}</option>)}
+                                </select>
+                            </div>
+                            <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+                                <label htmlFor="nf-shuttle-search" className="mb-2 block text-xs font-medium text-muted-foreground">{isEnglish ? 'Search routes' : 'Buscar trayectos'}</label>
+                                <div className="relative">
+                                    <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
+                                    <input ref={searchRef} id="nf-shuttle-search" type="search" autoComplete="off" placeholder={isEnglish ? 'Search by destination…' : 'Busca por destino…'} value={searchTerm} onChange={event => setSearchTerm(event.target.value)} className={controlClass + ' pl-10 pr-12 [&::-webkit-search-cancel-button]:appearance-none'} />
+                                    {searchTerm && <button type="button" aria-label={isEnglish ? 'Clear search' : 'Limpiar búsqueda'} onClick={() => { setSearchTerm(''); searchRef.current?.focus(); }} className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X aria-hidden="true" className="h-4 w-4" /></button>}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </section>
-
-            {/* Routes Grid */}
-            <div className="max-w-6xl mx-auto px-4 mt-14 md:mt-16">
-                <div className="flex flex-col gap-4 border-b border-border pb-8 md:mb-16 md:flex-row md:items-end md:justify-between md:pb-10">
-                    <div className="space-y-4">
-                        <h2 className="mb-2 text-3xl font-black tracking-tight text-foreground sm:text-5xl">{t('sectionTitle')}</h2>
-                        <p className="max-w-xl text-base font-medium text-muted-foreground md:text-lg">
-                            {t('sectionDesc')}
-                        </p>
+            <section aria-labelledby="nf-shuttle-routes" className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+                <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-border/70 pb-5">
+                    <div>
+                        <h2 id="nf-shuttle-routes" className="text-[clamp(1.8rem,3.5vw,3rem)] font-semibold tracking-[-0.045em]">{t('sectionTitle')}</h2>
+                        <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">{t('sectionDesc')}</p>
                     </div>
-                    <div className="w-fit rounded-full border border-border bg-card px-6 py-3 text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground">
-                        {filteredShuttles.length} {t('availableRoutes')}
+                    <div className="flex flex-wrap items-center gap-3">
+                        <p role="status" className="text-sm tabular-nums text-muted-foreground">{filteredShuttles.length} {isEnglish ? 'listed routes' : 'rutas publicadas'}</p>
+                        {hasFilters && <button type="button" onClick={clearFilters} className="min-h-[44px] rounded-full border border-border bg-card px-4 text-sm font-medium hover:border-primary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{isEnglish ? 'Clear filters' : 'Limpiar filtros'}</button>}
                     </div>
                 </div>
-
                 {filteredShuttles.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
-                        {filteredShuttles.map((shuttle) => (
-                            <ShuttleCard
-                                key={shuttle.id}
-                                shuttle={shuttle}
-                                onBook={handleBook}
-                            />
-                        ))}
+                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 xl:gap-6">
+                        {filteredShuttles.map(shuttle => <ShuttleCard key={shuttle.id} shuttle={shuttle} onBook={handleBook} />)}
                     </div>
                 ) : (
-                    <div className="rounded-[3rem] border border-dashed border-border bg-card px-6 py-36 text-center shadow-xl shadow-black/5 md:py-48">
-                        <p className="mb-6 text-2xl font-black uppercase tracking-widest text-muted-foreground">{t('noRoutesTitle')}</p>
-                        <button
-                            onClick={() => { setSelectedOrigin(''); setSelectedDestination(''); setSearchTerm('') }}
-                            className="text-[10px] font-black uppercase tracking-[0.4em] text-primary transition-colors hover:text-foreground"
-                        >
-                            {t('noRoutesAction')}
-                        </button>
+                    <div className="rounded-[24px] border border-border/80 bg-card p-7 text-center sm:p-12">
+                        <Bus aria-hidden="true" className="mx-auto mb-4 h-7 w-7 text-primary" />
+                        <h3 className="text-xl font-semibold tracking-tight">{initialShuttles.length === 0 ? (isEnglish ? 'No routes are currently listed' : 'No hay rutas publicadas por el momento') : (isEnglish ? 'No matching routes' : 'No encontramos trayectos con estos filtros')}</h3>
+                        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">{initialShuttles.length === 0 ? (isEnglish ? 'You can request a private transfer below.' : 'Puedes consultar por un traslado privado más abajo.') : (isEnglish ? 'Try another origin or destination.' : 'Prueba otro origen o destino.')}</p>
+                        {hasFilters && <button type="button" onClick={clearFilters} className="mt-5 min-h-[44px] rounded-full border border-primary/30 bg-primary/5 px-5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{t('noRoutesAction')}</button>}
                     </div>
                 )}
-            </div>
-
-            {/* Private Section */}
-            <div className="max-w-6xl mx-auto px-4 mt-32 md:mt-48 mb-32">
-                <div className="relative overflow-hidden rounded-[3rem] border border-border bg-card/90 px-8 py-12 shadow-2xl shadow-black/10 transition-all duration-700 hover:border-primary/30 md:px-16 md:py-16 dark:border-white/8 dark:shadow-black/40">
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(56,232,255,0.12),transparent_28%),radial-gradient(circle_at_85%_15%,rgba(182,102,255,0.12),transparent_24%)]" />
-                    <div className="absolute inset-0 opacity-[0.08]" style={{ backgroundImage: 'repeating-linear-gradient(0deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 42px), repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 42px)' }} />
-
-                    <div className="relative z-10 text-center">
-                        <div className="mb-6 inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-[10px] font-black uppercase tracking-[0.38em] text-primary">
-                            {t('conciergeService') || 'Concierge Service'}
+            </section>
+            <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+                <div className="relative isolate overflow-hidden rounded-[24px] border border-border/80 bg-card p-6 sm:p-10 lg:p-12">
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_90%_0%,rgba(8,145,178,0.12),transparent_55%)]" />
+                    <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+                        <div className="max-w-2xl">
+                            <p className="mb-3 text-xs font-medium uppercase tracking-[0.16em] text-primary">{t('conciergeService')}</p>
+                            <h2 className="text-[clamp(1.8rem,3.5vw,3rem)] font-semibold leading-tight tracking-[-0.045em]">{t('privateTransferTitle')}</h2>
+                            <p className="mt-3 text-base leading-relaxed text-muted-foreground">{t('privateTransferDesc')}</p>
                         </div>
-
-                        <h3 className="mx-auto max-w-4xl text-4xl font-black leading-[1.06] tracking-tight text-foreground md:text-6xl">
-                            {t('privateTransferTitle')}
-                        </h3>
-
-                        <p className="mx-auto max-w-2xl pt-4 text-lg font-medium leading-relaxed text-muted-foreground">
-                            {t('privateTransferDesc')}
-                        </p>
-
-                        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-foreground/75 dark:border-white/10 dark:bg-white/5 dark:text-white/80">
-                                <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-                                {t('privateTransferChip1')}
-                            </span>
-                            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-foreground/75 dark:border-white/10 dark:bg-white/5 dark:text-white/80">
-                                <Bus className="h-3.5 w-3.5 text-primary" />
-                                {t('privateTransferChip2')}
-                            </span>
-                            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-foreground/75 dark:border-white/10 dark:bg-white/5 dark:text-white/80">
-                                <Sparkles className="h-3.5 w-3.5 text-primary" />
-                                {t('privateTransferChip3')}
-                            </span>
-                        </div>
-
-                        <div className="pt-10">
-                            <motion.button
-                                whileHover={{ scale: 1.05 }}
-                                whileTap={{ scale: 0.98 }}
-                                onClick={() => handleBook({
-                                    id: 'custom-private',
-                                    origin: '',
-                                    destination: '',
-                                    price: 0,
-                                    schedule: ['Custom'],
-                                    duration: 'On request',
-                                    image: '',
-                                    type: 'private',
-                                    description: 'Solicitud de traslado privado personalizado.'
-                                })}
-                                className="btn-cta shimmer group relative inline-flex items-center justify-center gap-3 overflow-hidden rounded-full px-10 py-4 text-[11px] font-black uppercase tracking-[0.3em] transition-all duration-500 hover:scale-105 hover:shadow-xl hover:shadow-primary/30"
-                            >
-                                {t('privateTransferBtn')}
-                                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                            </motion.button>
-                        </div>
+                        <button type="button" onClick={() => handleBook({
+                            id: 'custom-private', origin: '', destination: '', price: 0, schedule: ['Custom'],
+                            duration: 'On request', image: '', type: 'private', description: 'Solicitud de traslado privado personalizado.'
+                        })} className={primaryClass + ' shrink-0'}>
+                            {t('privateTransferBtn')}<ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                        </button>
                     </div>
                 </div>
-            </div>
-
-            <ShuttleBookingModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                shuttle={selectedShuttle}
-            />
+            </section>
+            <ShuttleBookingModal key={selectedShuttle?.id ?? 'no-route'} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} shuttle={selectedShuttle} />
         </div>
     );
 }
