@@ -33,6 +33,10 @@ try {
       await check(label + " loads without horizontal overflow", async () => {
         const response = await page.goto(new URL("/" + locale, base).href, { waitUntil: "domcontentloaded" });
         assert(response?.ok(), "Expected HTTP success");
+        const html = await response.text();
+        for (const namespace of ["ShuttleEmail", "GuideEmail", "ReservationEmail", "ReservationApi"]) {
+          assert(!html.includes(namespace), "Server-only namespace serialized to home: " + namespace);
+        }
         await page.locator("#nf-home-title").waitFor();
         assert.equal(await page.locator('link[href*="unpkg.com/leaflet"], link[rel="preconnect"][href*="unpkg.com"]').count(), 0, "Home should not load remote Leaflet CSS");
         assert.equal(await page.locator("html").getAttribute("lang"), locale);

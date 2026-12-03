@@ -84,6 +84,12 @@ export default async function LocaleLayout({
   // nothing because the function reads `opts?.locale`. We need to use
   // `{ locale }` so the correct translation file is loaded.
   const messages = await getMessages({ locale });
+  // Email and API translations are only consumed on the server.
+  // Keep the complete request catalog available to server-side getTranslations.
+  const serverOnlyNamespaces = new Set(["ShuttleEmail", "GuideEmail", "ReservationEmail", "ReservationApi"]);
+  const clientMessages = Object.fromEntries(
+    Object.entries(messages).filter(([namespace]) => !serverOnlyNamespaces.has(namespace))
+  );
 
   return (
     <html lang={locale} className="dark" suppressHydrationWarning>
@@ -91,7 +97,7 @@ export default async function LocaleLayout({
         suppressHydrationWarning
         className="font-sans antialiased bg-background text-foreground min-h-screen flex flex-col"
       >
-        <NextIntlClientProvider locale={locale} messages={messages}>
+        <NextIntlClientProvider locale={locale} messages={clientMessages}>
           <ThemeProvider>
             <div className="relative z-0 flex-1">
               <Navbar />
