@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import "../globals.css";
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "@/app/providers/theme-provider";
@@ -109,6 +110,7 @@ export default async function LocaleLayout({
             <ChatButton />
           </ThemeProvider>
         </NextIntlClientProvider>
+        <Analytics />
       </body>
     </html>
   );
