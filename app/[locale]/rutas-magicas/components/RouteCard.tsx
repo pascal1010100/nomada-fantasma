@@ -34,7 +34,7 @@ export default function RouteCard({ route, featured = false }: RouteCardProps) {
     )}>
       <div className={cn("relative isolate overflow-hidden bg-muted", featured ? "aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(220px,21vw,300px)]" : "aspect-[4/3] lg:aspect-auto lg:h-[clamp(220px,21vw,300px)]")}>
         <Image src={route.coverImage} alt="" fill
-          loading="eager"
+          unoptimized={route.coverImage === "/images/rutas/coban.jpg"}
           sizes={featured ? "(min-width: 1280px) 538px, (min-width: 1024px) 42vw, (min-width: 768px) calc(100vw - 50px), (min-width: 640px) calc(100vw - 50px), calc(100vw - 34px)" : "(min-width: 1280px) 358px, (min-width: 1024px) 28vw, (min-width: 768px) 45vw, (min-width: 640px) calc(100vw - 50px), calc(100vw - 34px)"}
           className={cn("object-cover", !soon && "transition-transform duration-700 ease-out group-hover:scale-[1.035] group-focus-within:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none")}
         />
