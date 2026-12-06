@@ -110,7 +110,7 @@ export default async function LocaleLayout({
             <ChatButton />
           </ThemeProvider>
         </NextIntlClientProvider>
-        {process.env.VERCEL_ENV === "production" && <Analytics />}
+        <Analytics />
       </body>
     </html>
   );
