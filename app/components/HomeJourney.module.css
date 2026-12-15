@@ -31,7 +31,7 @@
 .allDestinations { width: fit-content; margin: .75rem 0 0 auto; color: hsl(var(--foreground)); }
 .option:focus-visible, .primary:focus-visible, .mapLink:focus-visible, .allDestinations:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 4px; }
 .primary:focus-visible, .mapLink:focus-visible { outline-color: #c4f3e9; }
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .selector { display: block; min-height: 7rem; }
   .choose { display: block; margin-bottom: .5rem; }
   .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; overflow: visible; margin-inline: 0; padding: .35rem 0; }

@@ -29,6 +29,8 @@ try {
           ? route.continue() : route.abort();
       });
       const page = await context.newPage();
+      const homeErrors = [];
+      page.on("pageerror", error => homeErrors.push(error.message));
       const label = locale + " " + width;
       await check(label + " loads without horizontal overflow", async () => {
         const response = await page.goto(new URL("/" + locale, base).href, { waitUntil: "domcontentloaded" });
@@ -76,6 +78,7 @@ try {
         await image.evaluate(el => el.decode());
         assert(await image.evaluate(el => el.naturalWidth > 0), "Journey landscape did not load");
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Journey overflows horizontally");
+        assert.deepEqual(homeErrors, [], "Home hydration or runtime error");
         const opposite = locale === "es" ? "en" : "es";
         assert.equal(await discovery.locator('a[href^="/' + opposite + '/"]').count(), 0, "Discovery links must not cross locales");
         const footerNav = page.locator("footer nav");
