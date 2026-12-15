@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, ArrowUpRight, Bus, Clock3, MapPin, Pause, Play } from "lucide-react";
@@ -16,6 +16,66 @@ export type JourneyLabels = {
   emptyExperiences: string; meetTown: string; from: string; moveTitle: string; moveCopy: string;
   transportTitle: string; transportCopy: string; mapTitle: string; mapCopy: string; pause: string; play: string;
 };
+
+
+/** Stylized territory, not a navigation map. Unknown towns never get invented coordinates. */
+const TERRITORY_POINTS: Record<string, [number, number]> = {
+  "san-pedro": [226, 274],
+  "san-juan": [167, 243],
+  "san-marcos": [238, 121],
+};
+
+function Territory({ towns, selected, chapter, paused, backdrop = false, locale }: {
+  towns: JourneyTown[]; selected?: JourneyTown; chapter: number; paused: boolean; backdrop?: boolean; locale: string;
+}) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const id = (name: string) => "nf-territory-" + uid + "-" + name;
+  const focus = selected && TERRITORY_POINTS[selected.slug];
+  const lake = "M224 139C250 111 288 127 315 111S376 93 401 121C432 123 451 156 439 184S410 213 424 245C432 270 393 295 358 282S318 310 288 301C260 296 238 274 226 259S193 242 193 212C184 183 211 171 224 139Z";
+  const transition = paused ? "" : "motion-safe:transition-transform motion-safe:duration-700 motion-safe:ease-out";
+  return (
+    <figure className={backdrop ? "w-full max-w-[920px]" : "relative w-full min-w-0"} data-territory={backdrop ? "backdrop" : "explorer"} data-territory-town={selected?.slug ?? ""} data-territory-chapter={chapter} aria-hidden={backdrop || undefined}>
+      <svg viewBox="0 0 600 390" className="block w-full overflow-hidden" aria-hidden="true" focusable="false">
+        <defs>
+          <pattern id={id("grid")} width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" stroke="#6aa5b5" strokeOpacity=".14" strokeWidth=".65" fill="none" /></pattern>
+          <linearGradient id={id("water")} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#0c4250" /><stop offset="1" stopColor="#15223e" /></linearGradient>
+          <radialGradient id={id("light")}><stop stopColor="#67e8f9" stopOpacity=".28" /><stop offset="1" stopColor="#67e8f9" stopOpacity="0" /></radialGradient>
+          <linearGradient id={id("line")}><stop stopColor="#67e8f9" /><stop offset="1" stopColor="#a78bfa" /></linearGradient>
+        </defs>
+        <rect x="1" y="1" width="598" height="388" rx="24" fill="#07131f" fillOpacity=".88" stroke="#8ed9ea" strokeOpacity=".17" />
+        <rect x="1" y="1" width="598" height="388" rx="24" fill={"url(#" + id("grid") + ")"} />
+        <g fill="none" stroke="#709ab6" strokeOpacity=".25" strokeWidth=".8">
+          {Array.from({ length: 9 }, (_, i) => <path key={i} d="M-60 170C60 115 36 20 154 20S168 130 89 157 55 238 133 281 88 370-40 380M483-20C412 43 475 66 505 113S479 203 526 236 630 275 652 332" transform={"translate(" + (i * 10 - 30) + " " + (i * 6 - 25) + ")"} />)}
+          {Array.from({ length: 5 }, (_, i) => <path key={i} d="M172 397C148 339 199 297 246 327S307 378 347 344 428 310 473 369" transform={"translate(0 " + (i * 9 - 18) + ")"} />)}
+        </g>
+        {[18, 12, 6].map(offset => <path key={offset} d={lake} transform={"translate(0 " + offset + ")"} fill="#081b2b" stroke="#3c8da1" strokeOpacity=".24" />)}
+        <path d={lake} fill={"url(#" + id("water") + ")"} stroke="#78d8df" strokeOpacity=".85" strokeWidth="1.3" />
+        <path d="M243 176C274 151 311 166 351 145S403 152 410 178M221 213C252 230 283 209 316 211S380 234 405 212M255 264C293 251 324 278 362 260" fill="none" stroke="#9adddf" strokeOpacity=".2" strokeWidth=".9" />
+        <text x="320" y="202" fill="#b3e4e9" fontSize="12" textAnchor="middle" letterSpacing="4" opacity=".68">ATITLÁN</text>
+        {focus && <g className={transition} style={{ transform: "translate(" + focus[0] + "px," + focus[1] + "px)" }}>
+          <circle r="78" fill={"url(#" + id("light") + ")"} />
+          <g fill="none" stroke="#67e8f9">{[21, 39, 60].map((r, i) => <circle key={r} r={r} opacity={.55 - i * .14} strokeDasharray={i === 2 ? "2 7" : undefined} />)}</g>
+          {chapter === 1 && <g fill="#c4b5fd" stroke="#a78bfa" strokeWidth=".6">{(selected?.experiences ?? []).slice(0, 2).map((experience, i) => <circle key={experience.slug} cx={i === 0 ? -26 : 26} cy="-30" r="4" />)}</g>}
+          {chapter === 2 && <g stroke={"url(#" + id("line") + ")"} fill="none" strokeDasharray="3 6"><path d="M0 0Q35 -35 65 -12" /><path d="M0 0Q-24 -35 -58 -52" /><rect x="61" y="-16" width="8" height="8" rx="2" /><rect x="-62" y="-56" width="8" height="8" rx="2" /></g>}
+        </g>}
+        {towns.map(town => {
+          const point = TERRITORY_POINTS[town.slug];
+          if (!point) return null;
+          const active = town.slug === selected?.slug;
+          return <g key={town.slug} transform={"translate(" + point.join(" ") + ")"} data-territory-point={town.slug} data-active={active}>
+            <circle r={active ? 7 : 4} fill={active ? "#67e8f9" : "#91a6b8"} stroke={active ? "#e0faff" : "#07131f"} strokeWidth="1.4" />
+            <text x={town.slug === "san-juan" ? -12 : 12} y={town.slug === "san-pedro" ? 18 : -10} textAnchor={town.slug === "san-juan" ? "end" : "start"} fill={active ? "#ecfeff" : "#b9c8d6"} fontSize="12" fontWeight={active ? 600 : 400} paintOrder="stroke" stroke="#07131f" strokeWidth="3" strokeLinejoin="round">{town.title.replace(/\s+La Laguna$/i, "")}</text>
+          </g>;
+        })}
+        <g transform="translate(548 47)" stroke="#9dd8e3" strokeWidth="1" fill="none"><path d="M0 14V-14M-5-8L0-14 5-8M-10 0H10" /><circle r="19" strokeOpacity=".25" /><text x="0" y="-24" textAnchor="middle" fontSize="9" fill="#9dd8e3" stroke="none">N</text></g>
+        <path d="M22 43V22H43M557 22H578V43M22 347V368H43M557 368H578V347" stroke="#80d5e1" strokeOpacity=".55" fill="none" />
+        <text x="34" y="48" fill="#99c4d5" fontSize="9" letterSpacing="2">NF / 01</text>
+        <text x="34" y="349" fill="#a3c5d6" fontSize="10" letterSpacing="1.2">{locale === "es" ? "TERRITORIO" : "TERRITORY"} / 0{chapter + 1}</text>
+      </svg>
+      {!backdrop && <figcaption className="mt-3 text-center text-[11px] tracking-wide text-[#c0d1dc]">{locale === "es" ? "Ilustración esquemática · Consulta el mapa para navegar" : "Schematic illustration · Open the map for navigation"}</figcaption>}
+    </figure>
+  );
+}
 
 export default function HomeJourney({ locale, towns, labels, pending = false }: {
   locale: string; towns: JourneyTown[]; labels: JourneyLabels; pending?: boolean;
@@ -58,7 +118,9 @@ export default function HomeJourney({ locale, towns, labels, pending = false }: 
 
       <div className={styles.expedition} id="nf-journey-destination" data-selected-town={selected?.slug ?? ""} data-active-chapter={chapter}>
         <div className={styles.scene}>
-          <HomeLandscape image={image} chapter={chapter} paused={paused} />
+          <div className="absolute inset-0 opacity-30"><HomeLandscape image={image} chapter={chapter} paused={paused} /></div>
+          <div className="absolute inset-0 bg-[#07131f]/50" />
+          {chapter !== 0 && <div className="pointer-events-none absolute inset-0 grid place-items-center opacity-25"><Territory towns={towns} selected={selected} chapter={chapter} paused={paused} backdrop locale={locale} /></div>}
           <div className={styles.sceneShade} />
           <div className={styles.sceneCoordinates} aria-hidden="true"><span>14° N / 91° W</span><span>Atitlán · Guatemala</span></div>
         </div>
@@ -92,7 +154,9 @@ export default function HomeJourney({ locale, towns, labels, pending = false }: 
               ))}
             </div>
           </div>
-          <div className={styles.placeDetails}>
+          <div className="mt-8 grid flex-1 items-center gap-7 lg:grid-cols-[0.85fr_1.15fr] lg:gap-12">
+          <div className="order-first lg:order-last"><Territory towns={towns} selected={selected} chapter={0} paused={paused} locale={locale} /></div>
+          <div className={styles.placeDetails} style={{ marginTop: 0, paddingTop: 0, paddingBottom: 0 }}>
             <div aria-live="polite" aria-atomic="true">
               <h3 id="nf-selected-place">{selected?.title ?? labels.lakeTitle}</h3>
               <p>{selected?.summary ?? labels.lakeSummary}</p>
@@ -101,6 +165,7 @@ export default function HomeJourney({ locale, towns, labels, pending = false }: 
               <Link href={destination} className={styles.primary} data-journey-explore>{labels.explore}<ArrowUpRight aria-hidden="true" size={18} /></Link>
               <Link href={mapHref} className={styles.mapLink} data-journey-map><MapPin aria-hidden="true" size={15} />{labels.onMap}</Link>
             </div>
+          </div>
           </div>
           <div className={styles.continueCue} aria-hidden="true"><span />02 / {labels.chapters[1]}<ArrowDown size={14} /></div>
         </section>
