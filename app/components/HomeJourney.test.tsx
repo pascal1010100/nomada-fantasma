@@ -37,6 +37,10 @@ describe.each(["es", "en"])("Home journey in %s", locale => {
     expect(container.querySelector("[data-image-src]")?.getAttribute("data-image-src")).toBe(towns[1].image);
     expect(screen.getByRole("link", { name: "Explore experiences" }).getAttribute("href")).toBe("/" + locale + "/rutas-magicas/lago-atitlan/san-juan#town-exploration");
     expect(screen.getByRole("link", { name: "View map" }).getAttribute("href")).toBe("/" + locale + "/mapa?town=san-juan");
+    const territory = container.querySelector('[data-territory="explorer"]');
+    expect(territory?.getAttribute("data-territory-town")).toBe("san-juan");
+    expect(territory?.querySelector('[data-territory-point="san-pedro"]')?.getAttribute("data-active")).toBe("false");
+    expect(territory?.querySelector('[data-territory-point="san-juan"]')?.getAttribute("data-active")).toBe("true");
   });
 
   it("keeps activity links in the selected town and never invents a missing price", () => {
@@ -48,6 +52,14 @@ describe.each(["es", "en"])("Home journey in %s", locale => {
     fireEvent.click(screen.getByRole("button", { name: "San Juan La Laguna" }));
     expect(container.querySelectorAll("[data-home-experience]")).toHaveLength(0);
     expect(screen.getByRole("link", { name: "Meet the town" }).getAttribute("href")).toBe("/" + locale + "/rutas-magicas/lago-atitlan/san-juan#town-exploration");
+  });
+
+  it("does not invent a cartographic point for an unknown town", () => {
+    const unknown = { slug: "other-town", title: "Other town", summary: "Explore", image: towns[0].image };
+    const { container } = render(<HomeJourney locale={locale} towns={[unknown]} labels={labels} />);
+    expect(container.querySelector('[data-territory="explorer"]')?.getAttribute("data-territory-town")).toBe("other-town");
+    expect(container.querySelectorAll("[data-territory-point]")).toHaveLength(0);
+    expect(screen.getByRole("heading", { name: "Other town" })).toBeTruthy();
   });
 
   it("remains useful when the active catalog is empty", () => {
