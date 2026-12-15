@@ -189,7 +189,7 @@ export default function Hero() {
               className="mx-auto mt-8 flex max-w-sm flex-col items-stretch justify-center gap-3 sm:mt-10 sm:max-w-none sm:flex-row sm:items-center"
             >
               <Link
-                href={`/${locale}/rutas-magicas`}
+                href="#nf-journey-chapter-0"
                 className="group inline-flex min-h-[52px] items-center justify-center gap-3 rounded-full border border-[#a9eaf0] bg-gradient-to-b from-[#b4eef0] to-[#86dbe5] px-6 py-3.5 text-sm font-semibold text-[#080f13] shadow-[0_4px_18px_-10px_#6ce0ee] transition-[background-color,box-shadow,transform] duration-300 hover:shadow-[0_8px_24px_-8px_#6ce0ee80] hover:opacity-100 active:scale-[0.98] motion-reduce:transform-none sm:px-7 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none"
               >
                 <Compass aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
@@ -209,12 +209,10 @@ export default function Hero() {
 
         <div className="absolute inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 px-5 pb-4 sm:px-8 sm:pb-5">
           <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">Atitlán · Guatemala</span>
-          {!reduce && (
-            <button type="button" aria-label={sonarLabel} title={sonarLabel} onClick={() => setPaused(value => !value)}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-background/70 text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
+          <button type="button" aria-label={sonarLabel} title={sonarLabel} onClick={() => setPaused(value => !value)}
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-background/70 text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hidden">
               {paused ? <Play aria-hidden="true" className="h-4 w-4" /> : <Pause aria-hidden="true" className="h-4 w-4" />}
-            </button>
-          )}
+          </button>
         </div>
       </div>
     </section>
