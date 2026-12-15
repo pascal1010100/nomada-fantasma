@@ -60,7 +60,7 @@ export default async function HomeConversionSections({ locale }: { locale: strin
         <p className="max-w-md text-base leading-relaxed text-muted-foreground lg:justify-self-end">{t("journey.description")}</p>
       </div>
 
-      <Suspense fallback={<HomeJourney locale={locale} towns={[]} labels={labels} />}>
+      <Suspense fallback={<HomeJourney locale={locale} towns={[]} labels={labels} pending />}>
         <ActiveDestinations locale={locale} labels={labels} />
       </Suspense>
 

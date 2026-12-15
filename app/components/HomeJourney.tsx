@@ -26,10 +26,12 @@ export default function HomeJourney({
   locale,
   towns,
   labels,
+  pending = false,
 }: {
   locale: string;
   towns: JourneyTown[];
   labels: JourneyLabels;
+  pending?: boolean;
 }) {
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const selected = towns.find(town => town.slug === selectedSlug) ?? towns[0];
@@ -39,7 +41,7 @@ export default function HomeJourney({
   const mapHref = "/" + locale + "/mapa?town=" + (selected?.slug ?? "san-pedro");
 
   return (
-    <div className={styles.journey} data-home-journey>
+    <div className={styles.journey} data-home-journey aria-busy={pending}>
       <div className={styles.selector}>
         <span className={styles.choose} id="nf-journey-choose">{labels.choose}</span>
         <div className={styles.options} role="group" aria-labelledby="nf-journey-choose">

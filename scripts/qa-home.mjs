@@ -52,6 +52,8 @@ try {
       });
       await check(label + " localized discovery links", async () => {
         const discovery = page.locator('section[aria-labelledby="nf-discovery-title"]');
+        const journey = discovery.locator('[data-home-journey][aria-busy="false"]');
+        await journey.waitFor({ state: "visible" });
         const utilities = discovery.locator("[data-home-utilities]");
         for (const href of ["/shuttles", "/mapa?town=san-pedro"]) {
           const link = utilities.locator('a[href="/' + locale + href + '"]');
@@ -59,7 +61,6 @@ try {
           assert(await link.isVisible(), "Missing visible utility " + href);
         }
         assert(await discovery.locator('a[href="/' + locale + '/rutas-magicas"]').isVisible());
-        const journey = discovery.locator("[data-home-journey]");
         assert(await journey.locator("[data-journey-explore]").isVisible());
         assert(await journey.locator("[data-journey-map]").isVisible());
         const choices = journey.locator("[data-town-choice]");
