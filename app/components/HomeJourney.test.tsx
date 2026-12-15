@@ -27,7 +27,7 @@ describe.each(["es", "en"])("Home journey in %s", locale => {
     expect(screen.getByRole("heading", { name: "San Juan La Laguna" })).toBeTruthy();
     expect(screen.getByText("Art and textiles")).toBeTruthy();
     expect(container.querySelector("[data-image-src]")?.getAttribute("data-image-src")).toBe(towns[1].image);
-    expect(screen.getByRole("link", { name: "Explore experiences" }).getAttribute("href")).toBe("/" + locale + "/rutas-magicas/lago-atitlan/san-juan");
+    expect(screen.getByRole("link", { name: "Explore experiences" }).getAttribute("href")).toBe("/" + locale + "/rutas-magicas/lago-atitlan/san-juan#town-exploration");
     expect(screen.getByRole("link", { name: "View map" }).getAttribute("href")).toBe("/" + locale + "/mapa?town=san-juan");
   });
 

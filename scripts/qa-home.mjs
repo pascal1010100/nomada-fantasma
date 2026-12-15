@@ -68,7 +68,7 @@ try {
           await page.keyboard.press("Enter");
           assert.equal(await choice.getAttribute("aria-pressed"), "true");
           assert.equal(await journey.locator("[data-selected-town]").getAttribute("data-selected-town"), slug);
-          assert.equal(await journey.locator("[data-journey-explore]").getAttribute("href"), "/" + locale + "/rutas-magicas/lago-atitlan/" + slug);
+          assert.equal(await journey.locator("[data-journey-explore]").getAttribute("href"), "/" + locale + "/rutas-magicas/lago-atitlan/" + slug + "#town-exploration");
           assert.equal(await journey.locator("[data-journey-map]").getAttribute("href"), "/" + locale + "/mapa?town=" + slug);
         }
         await journey.scrollIntoViewIfNeeded();

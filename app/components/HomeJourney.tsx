@@ -34,7 +34,7 @@ export default function HomeJourney({
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const selected = towns.find(town => town.slug === selectedSlug) ?? towns[0];
   const destination = selected
-    ? "/" + locale + "/rutas-magicas/lago-atitlan/" + selected.slug
+    ? "/" + locale + "/rutas-magicas/lago-atitlan/" + selected.slug + "#town-exploration"
     : "/" + locale + "/rutas-magicas/lago-atitlan";
   const mapHref = "/" + locale + "/mapa?town=" + (selected?.slug ?? "san-pedro");
 
@@ -47,6 +47,7 @@ export default function HomeJourney({
             <button
               key={town.slug}
               type="button"
+              aria-label={town.title}
               aria-pressed={selected?.slug === town.slug}
               aria-controls="nf-journey-destination"
               data-town-choice={town.slug}
@@ -54,7 +55,8 @@ export default function HomeJourney({
               className={styles.option}
             >
               <span aria-hidden="true" className={styles.number}>{String(index + 1).padStart(2, "0")}</span>
-              <span>{town.title}</span>
+              <span className={styles.fullName}>{town.title}</span>
+              <span className={styles.shortName}>{town.title.replace(/\s+La Laguna$/i, "")}</span>
               <span aria-hidden="true" className={styles.dot} />
             </button>
           )) : <span className={styles.lakeLabel}>{labels.lakeTitle}</span>}
