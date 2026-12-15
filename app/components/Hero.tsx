@@ -189,7 +189,7 @@ export default function Hero() {
               className="mx-auto mt-8 flex max-w-sm flex-col items-stretch justify-center gap-3 sm:mt-10 sm:max-w-none sm:flex-row sm:items-center"
             >
               <Link
-                href={`/${locale}/rutas-magicas`}
+                href="#nf-journey-chapter-0"
                 className="group inline-flex min-h-[52px] items-center justify-center gap-3 rounded-full border border-[#a9eaf0] bg-gradient-to-b from-[#b4eef0] to-[#86dbe5] px-6 py-3.5 text-sm font-semibold text-[#080f13] shadow-[0_4px_18px_-10px_#6ce0ee] transition-[background-color,box-shadow,transform] duration-300 hover:shadow-[0_8px_24px_-8px_#6ce0ee80] hover:opacity-100 active:scale-[0.98] motion-reduce:transform-none sm:px-7 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none"
               >
                 <Compass aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />

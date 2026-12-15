@@ -75,7 +75,7 @@ try {
           assert.equal(await journey.locator("[data-journey-map]").getAttribute("href"), "/" + locale + "/mapa?town=" + slug);
         }
         await journey.scrollIntoViewIfNeeded();
-        const image = journey.locator("img");
+        const image = journey.locator("[data-landscape-poster]");
         await image.evaluate(el => el.decode());
         assert(await image.evaluate(el => el.naturalWidth > 0), "Journey landscape did not load");
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Journey overflows horizontally");
