@@ -46,6 +46,19 @@
         }
     },
     "HomeConversion": {
+    "journey": {
+      "eyebrow": "Sigue la señal",
+      "title": "Elige dónde empieza tu viaje.",
+      "description": "Cada pueblo tiene su ritmo. Encuentra el tuyo y descubre qué hacer, cómo llegar y qué tienes cerca.",
+      "choose": "Un lugar para empezar",
+      "lakeTitle": "Lago de Atitlán",
+      "lakeSummary": "Pueblos a la orilla del lago, volcanes y experiencias locales por descubrir.",
+      "explore": "Explorar experiencias",
+      "allDestinations": "Ver todos los destinos",
+      "onMap": "Ver en el mapa",
+      "next": "Conecta el resto de tu viaje",
+      "tools": "Transporte y mapa"
+    },
         "quick": {
             "title": "Planifica tu viaje en minutos",
             "desc": "Empieza por lo que más impacto tiene en tu viaje: experiencias, transporte y puntos clave en mapa.",

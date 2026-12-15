@@ -50,11 +50,32 @@ try {
       });
       await check(label + " localized discovery links", async () => {
         const discovery = page.locator('section[aria-labelledby="nf-discovery-title"]');
-        for (const href of ["/rutas-magicas", "/shuttles", "/mapa?town=san-pedro"]) {
-          const link = discovery.locator('a[href="/' + locale + href + '"]');
-          assert.equal(await link.count(), 1, "Missing locale-specific discovery link " + href);
-          assert(await link.isVisible(), "Missing visible link " + href);
+        const utilities = discovery.locator("[data-home-utilities]");
+        for (const href of ["/shuttles", "/mapa?town=san-pedro"]) {
+          const link = utilities.locator('a[href="/' + locale + href + '"]');
+          assert.equal(await link.count(), 1, "Missing localized utility " + href);
+          assert(await link.isVisible(), "Missing visible utility " + href);
         }
+        assert(await discovery.locator('a[href="/' + locale + '/rutas-magicas"]').isVisible());
+        const journey = discovery.locator("[data-home-journey]");
+        assert(await journey.locator("[data-journey-explore]").isVisible());
+        assert(await journey.locator("[data-journey-map]").isVisible());
+        const choices = journey.locator("[data-town-choice]");
+        if (await choices.count() > 1) {
+          const choice = choices.nth(1);
+          const slug = await choice.getAttribute("data-town-choice");
+          await choice.focus();
+          await page.keyboard.press("Enter");
+          assert.equal(await choice.getAttribute("aria-pressed"), "true");
+          assert.equal(await journey.locator("[data-selected-town]").getAttribute("data-selected-town"), slug);
+          assert.equal(await journey.locator("[data-journey-explore]").getAttribute("href"), "/" + locale + "/rutas-magicas/lago-atitlan/" + slug);
+          assert.equal(await journey.locator("[data-journey-map]").getAttribute("href"), "/" + locale + "/mapa?town=" + slug);
+        }
+        await journey.scrollIntoViewIfNeeded();
+        const image = journey.locator("img");
+        await image.evaluate(el => el.decode());
+        assert(await image.evaluate(el => el.naturalWidth > 0), "Journey landscape did not load");
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Journey overflows horizontally");
         const opposite = locale === "es" ? "en" : "es";
         assert.equal(await discovery.locator('a[href^="/' + opposite + '/"]').count(), 0, "Discovery links must not cross locales");
         const footerNav = page.locator("footer nav");

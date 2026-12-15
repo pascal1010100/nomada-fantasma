@@ -46,6 +46,19 @@
         }
     },
     "HomeConversion": {
+    "journey": {
+      "eyebrow": "Follow the signal",
+      "title": "Choose where your journey begins.",
+      "description": "Every town has its own rhythm. Find yours, discover what to do, how to get there, and what's nearby.",
+      "choose": "Somewhere to begin",
+      "lakeTitle": "Lake Atitlán",
+      "lakeSummary": "Lakeside towns, volcanoes, and local experiences waiting to be discovered.",
+      "explore": "Explore experiences",
+      "allDestinations": "View all destinations",
+      "onMap": "View on the map",
+      "next": "Connect the rest of your trip",
+      "tools": "Transport and map"
+    },
         "quick": {
             "title": "Plan your trip in minutes",
             "desc": "Start with the decisions that matter most: experiences, transport, and verified map points.",
