@@ -24,11 +24,12 @@ async function ActiveDestinations({ locale, labels }: { locale: string; labels: 
       slug: town.slug,
       title: td.has(town.slug + ".title") ? td(town.slug + ".title") : town.title,
       summary: td.has(town.slug + ".summary") ? td(town.slug + ".summary") : (locale === "es" ? town.summary : labels.lakeSummary),
-      image: town.cover_image || "/images/rutas/atitlan.jpg",
+      image: town.slug === "san-pedro" ? "/images/rutas/atitlan.jpg" : town.cover_image || "/images/rutas/atitlan.jpg",
       experiences: tours.filter(tour => tour.pueblo_slug === town.slug && tour.is_active && /^[a-z0-9-]+$/i.test(tour.slug ?? ""))
+        .sort((a, b) => Number(Boolean(b.slug?.includes("indian-nose"))) - Number(Boolean(a.slug?.includes("indian-nose"))))
         .slice(0, 2).map(tour => ({
           slug: tour.slug!,
-          title: tt.has(tour.slug + ".title") ? tt(tour.slug + ".title") : (tt.has(tour.slug + ".name") ? tt(tour.slug + ".name") : (locale === "en" ? tour.title_en || tour.title : tour.title)),
+          title: tt.has(tour.slug + ".shortTitle") ? tt(tour.slug + ".shortTitle") : tt.has(tour.slug + ".title") ? tt(tour.slug + ".title") : (tt.has(tour.slug + ".name") ? tt(tour.slug + ".name") : (locale === "en" ? tour.title_en || tour.title : tour.title)),
           image: getTourCoverImage(tour),
           duration: tour.duration_hours ? new Intl.NumberFormat(locale).format(tour.duration_hours) + " h" : "",
           price: tour.price_min ?? null,

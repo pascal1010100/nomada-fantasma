@@ -1,7 +1,7 @@
 /** Small photographic depth scene; decorative, never geographical data. */
 export function createLandscape(canvas: HTMLCanvasElement, image: HTMLImageElement, host: HTMLElement): () => void {
   const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
-  if (!gl) return () => {};
+  if (!gl) { canvas.dataset.enhancement = "unavailable"; return () => {}; }
   const vertex = `attribute vec2 a_position; varying vec2 v_uv;
     void main(){v_uv=a_position*.5+.5;gl_Position=vec4(a_position,0.,1.);}`;
   const fragment = `precision mediump float;varying vec2 v_uv;
@@ -87,6 +87,7 @@ export function createLandscape(canvas: HTMLCanvasElement, image: HTMLImageEleme
       gl.uniform1f(scroll, Math.max(-1, Math.min(1, host.getBoundingClientRect().top / window.innerHeight)));
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       canvas.dataset.ready = "true";
+      canvas.dataset.enhancement = "ready";
     };
     const resume = () => { if (!frame && !stopped && visible && !document.hidden) frame = requestAnimationFrame(draw); };
     const move = (event: PointerEvent) => {
@@ -116,7 +117,7 @@ export function createLandscape(canvas: HTMLCanvasElement, image: HTMLImageEleme
       canvas.dataset.ready = "false"; release();
     };
   } catch {
-    release(); canvas.dataset.ready = "false";
+    release(); canvas.dataset.ready = "false"; canvas.dataset.enhancement = "fallback";
     return () => {};
   }
 }

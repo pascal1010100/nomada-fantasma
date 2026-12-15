@@ -1,11 +1,11 @@
 .journey { --scene-ink: #071519; --scene-mint: #b3eddf; position: relative; min-width: 0; }
-.entrance { position: relative; z-index: 2; text-align: center; max-width: 880px; margin: 0 auto; padding: 0 24px 64px; }
-.signalLine { height: 100px; width: 1px; margin: 0 auto 34px; background: linear-gradient(transparent, hsl(var(--primary)/.65)); position: relative; }
+.entrance { position: relative; z-index: 2; text-align: center; max-width: 880px; margin: 0 auto; padding: 0 24px 32px; }
+.signalLine { height: 64px; width: 1px; margin: 0 auto 24px; background: linear-gradient(transparent, hsl(var(--primary)/.65)); position: relative; }
 .signalLine span { position: absolute; width: 5px; height: 5px; left: -2px; bottom: 0; background: var(--scene-mint); border-radius: 50%; box-shadow: 0 0 22px #a4e0d5; }
-.eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: .25em; color: hsl(var(--primary)); margin-bottom: 20px; }
-.entrance h2 { font-size: clamp(2.4rem, 5.8vw, 5.4rem); font-weight: 500; line-height: 1.02; letter-spacing: -.06em; text-wrap: balance; }
+.eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: .25em; color: hsl(var(--primary)); margin-bottom: 12px; }
+.entrance h2 { font-size: clamp(2.4rem, 4.8vw, 4.2rem); font-weight: 500; line-height: 1.02; letter-spacing: -.06em; text-wrap: balance; }
 .intro { max-width: 40ch; margin: 24px auto 0; font-size: 16px; line-height: 1.7; color: hsl(var(--muted-foreground)); text-wrap: pretty; }
-.scrollCue { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 28px; font-size: 11px; text-transform: uppercase; letter-spacing: .13em; color: hsl(var(--foreground)); }
+.scrollCue { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 16px; font-size: 11px; text-transform: uppercase; letter-spacing: .13em; color: hsl(var(--foreground)); }
 .expedition { position: relative; isolation: isolate; background: var(--scene-ink); color: #f4f6ef; }
 .scene { position: sticky; top: 0; height: 100svh; margin-bottom: -100svh; overflow: hidden; z-index: -1; }
 .landscape { position: absolute; inset: 0; overflow: hidden; background: #163239; }
@@ -30,7 +30,7 @@
 .chapterNav button[aria-current="step"]::after { transform: scaleX(1); }
 .stepNumber { font-size: 9px; color: #84a49c; font-variant-numeric: tabular-nums; }
 .pause { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid #c6ecdf25; border-radius: 50%; }
-.placeChapter, .experienceChapter, .moveChapter { position: relative; max-width: 1440px; margin: 0 auto; padding: 140px max(5vw,24px) 80px; scroll-margin-top: calc(var(--nf-navbar-height) + 78px); }
+.placeChapter, .experienceChapter, .moveChapter { position: relative; max-width: 1440px; margin: 0 auto; padding: 140px max(5vw,24px) 80px; scroll-margin-top: 0px; }
 .placeChapter { min-height: 92svh; display: flex; flex-direction: column; }
 .placeHead { display: flex; align-items: start; justify-content: space-between; gap: 24px; }
 .chapterKicker { display: flex; align-items: center; gap: 16px; font-size: 10px; text-transform: uppercase; letter-spacing: .18em; color: #c8ddd4; }
@@ -93,12 +93,12 @@
   .encounterTop { inset: 32px 16px auto; }
 }
 @media (max-width: 640px) {
-  .entrance { padding-bottom: 44px; }
-  .signalLine { height: 74px; margin-bottom: 26px; }
-  .eyebrow { font-size: 9px; margin-bottom: 16px; }
+  .entrance { padding-bottom: 24px; }
+  .signalLine { height: 42px; margin-bottom: 18px; }
+  .eyebrow { font-size: 9px; margin-bottom: 12px; }
   .entrance h2 { font-size: clamp(2.25rem,10vw,3.3rem); }
   .intro { font-size: 14px; max-width: 29ch; margin-top: 20px; }
-  .scrollCue { margin-top: 18px; font-size: 9px; }
+  .scrollCue { margin-top: 12px; font-size: 9px; }
   .instrument { width: calc(100% - 32px); top: calc(var(--nf-navbar-height) + 8px); height: 48px; margin-bottom: -48px; padding-left: 2px; padding-right: 5px; gap: 0; }
   .chapterNav { gap: 0; }
   .chapterNav button { padding: 0 9px; gap: 6px; font-size: 10px; }

@@ -19,14 +19,16 @@ export default function HomeLandscape({ image, chapter, paused }: { image: strin
     let cancelled = false;
     let dispose: (() => void) | undefined;
     let loading = false;
+    let near = false;
     const clear = () => {
       dispose?.();
       dispose = undefined;
       surface.dataset.ready = "false";
     };
     const start = async () => {
-      if (cancelled || preference.matches || loading || dispose) return;
+      if (cancelled || preference.matches || !near || loading || dispose) return;
       loading = true;
+      surface.dataset.enhancement = "loading";
       try {
         const { createLandscape } = await import("./home-landscape");
         await photo.decode();
@@ -34,17 +36,22 @@ export default function HomeLandscape({ image, chapter, paused }: { image: strin
       } catch {
         // A blocked GPU, image failure, or low-power browser keeps the poster.
         surface.dataset.ready = "false";
+        surface.dataset.enhancement = "poster";
       } finally { loading = false; }
     };
     const onPreference = () => { if (preference.matches) clear(); else void start(); };
     const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) void start();
+      near = entries.some(entry => entry.isIntersecting);
+      if (near) void start();
     }, { rootMargin: "100px" });
+    const onLoad = () => { void start(); };
+    photo.addEventListener("load", onLoad);
     observer.observe(host);
     preference.addEventListener("change", onPreference);
     return () => {
       cancelled = true;
       observer.disconnect();
+      photo.removeEventListener("load", onLoad);
       preference.removeEventListener("change", onPreference);
       clear();
     };

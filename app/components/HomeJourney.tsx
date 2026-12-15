@@ -53,7 +53,6 @@ export default function HomeJourney({ locale, towns, labels, pending = false }: 
         <div className={styles.signalLine} aria-hidden="true"><span /></div>
         <p className={styles.eyebrow}>{labels.eyebrow}</p>
         <h2 id="nf-discovery-title">{labels.title}</h2>
-        <p className={styles.intro}>{labels.intro}</p>
         <a href="#nf-journey-chapter-0" className={styles.scrollCue}>{labels.scroll}<ArrowDown aria-hidden="true" size={15} /></a>
       </div>
 
@@ -110,7 +109,7 @@ export default function HomeJourney({ locale, towns, labels, pending = false }: 
           <div className={styles.experienceIntro}>
             <p className={styles.chapterKicker}><span>02</span>{selected?.title ?? labels.lakeTitle}</p>
             <h3 id="nf-live-title">{labels.experienceTitle}</h3>
-            <p>{labels.experienceCopy}</p>
+            <p>{experiences.length ? labels.experienceCopy : labels.emptyExperiences}</p>
           </div>
           <div className={styles.encounters}>
             {experiences.length ? experiences.slice(0, 2).map((experience, index) => (
@@ -125,7 +124,6 @@ export default function HomeJourney({ locale, towns, labels, pending = false }: 
               </Link>
             )) : (
               <div className={styles.emptyEncounters}>
-                <p>{labels.emptyExperiences}</p>
                 <Link href={destination} className={styles.primary}>{labels.meetTown}<ArrowUpRight size={17} aria-hidden="true" /></Link>
               </div>
             )}
