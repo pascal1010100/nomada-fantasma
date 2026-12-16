@@ -52,6 +52,7 @@ const validBody = {
   customerName: 'E2E Shuttle Unit',
   customerEmail: 'shuttle-unit@example.com',
   customerWhatsapp: '50255550000',
+  routeId: 'san-pedro-antigua',
   routeOrigin: 'San Pedro La Laguna',
   routeDestination: 'Antigua Guatemala',
   date: '2099-05-05',
@@ -77,7 +78,7 @@ function createSelectQuery(result: unknown) {
   return {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
-    limit: vi.fn().mockReturnThis(),
+    contains: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn().mockResolvedValue(result),
   };
 }
@@ -165,6 +166,7 @@ describe('POST /api/shuttles/reserve', () => {
         status: 'sent',
       },
     });
+    expect(routeQuery.eq).toHaveBeenCalledWith('id', 'san-pedro-antigua');
     expect(insertSpy).toHaveBeenCalledWith(expect.objectContaining({
       route_id: 'san-pedro-antigua',
       price: 200,
@@ -207,6 +209,50 @@ describe('POST /api/shuttles/reserve', () => {
     expect(response.status).toBe(400);
     expect(json.error).toBe('Esta ruta de shuttle no está disponible.');
     expect(mocks.sendShuttleConfirmationEmails).not.toHaveBeenCalled();
+  });
+
+  it('uses the exact nighttime route even when another route shares the destination', async () => {
+    const routeQuery = createSelectQuery({
+      data: { id: 'san-pedro-lanquin-night', agency_id: null, price: 425, schedule: ['8:00 PM'] },
+      error: null,
+    });
+    const insertSpy = vi.fn();
+    mocks.from.mockImplementation((table: string) => {
+      if (table === 'shuttle_routes') return routeQuery;
+      if (table === 'shuttle_bookings') {
+        return insertSpy.mock.calls.length === 0
+          ? createInsertQuery({ data: { id: 'booking-night', email_attempts: 0 }, error: null }, insertSpy)
+          : createUpdateQuery({ error: null });
+      }
+      throw new Error(`Unexpected table ${table}`);
+    });
+    const response = await POST(createRequest({
+      ...validBody,
+      routeId: 'san-pedro-lanquin-night',
+      routeDestination: 'Lanquín (Semuc Champey)',
+      time: '8:00 PM',
+    }));
+    expect(response.status).toBe(200);
+    expect(routeQuery.eq).toHaveBeenCalledWith('id', 'san-pedro-lanquin-night');
+    expect(insertSpy).toHaveBeenCalledWith(expect.objectContaining({ route_id: 'san-pedro-lanquin-night', price: 425 }));
+  });
+
+  it('rejects a selected route ID that does not match the requested private trip', async () => {
+    const routeQuery = createSelectQuery({ data: null, error: null });
+    mocks.from.mockReturnValue(routeQuery);
+    const response = await POST(createRequest({ ...validBody, type: 'private', routeId: 'nonexistent' }));
+    expect(response.status).toBe(400);
+    expect(routeQuery.eq).toHaveBeenCalledWith('id', 'nonexistent');
+    expect(mocks.from).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses departure time to disambiguate legacy shared requests without a route ID', async () => {
+    const routeQuery = createSelectQuery({ data: null, error: null });
+    mocks.from.mockReturnValue(routeQuery);
+    const response = await POST(createRequest({ ...validBody, routeId: undefined }));
+    expect(response.status).toBe(400);
+    expect(routeQuery.contains).toHaveBeenCalledWith('schedule', [validBody.time]);
+    expect(mocks.from).toHaveBeenCalledTimes(1);
   });
 
   it('returns rate-limit headers when blocked', async () => {

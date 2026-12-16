@@ -31,6 +31,7 @@ type GuideProviderContext = {
 type RequestKind = 'tour' | 'guide' | 'shuttle';
 type RequestStatus = 'pending' | 'processing' | 'confirmed' | 'cancelled' | 'completed';
 const CONFLICT_MESSAGE = 'Conflict: request was updated by another operator. Please refresh.';
+const PAYMENT_REQUIRED_MESSAGE = 'Registra y verifica el pago antes de confirmar la reserva.';
 
 const TRANSITION_MATRIX: Record<RequestStatus, RequestStatus[]> = {
     pending: ['processing', 'cancelled'],
@@ -699,6 +700,10 @@ export async function PATCH(request: Request) {
                 return NextResponse.json({ error: noteValidationError }, { status: 400 });
             }
 
+            if (nextStatusRaw === 'confirmed' && reservationResult.data.payment_status !== 'paid') {
+                return NextResponse.json({ error: PAYMENT_REQUIRED_MESSAGE, code: 'PAYMENT_REQUIRED' }, { status: 422 });
+            }
+
             const updatePayload: Database['public']['Tables']['reservations']['Update'] = {
                 status: nextStatusRaw,
             };
@@ -717,6 +722,9 @@ export async function PATCH(request: Request) {
             updateQuery = persistedCurrentStatusRaw === null
                 ? updateQuery.is('status', null)
                 : updateQuery.eq('status', persistedCurrentStatusRaw);
+
+            // Protect against concurrent payment changes between the read and update.
+            if (nextStatusRaw === 'confirmed') updateQuery = updateQuery.eq('payment_status', 'paid');
 
             const updateResult = await updateQuery
                 .select('id,status')
@@ -854,6 +862,10 @@ export async function PATCH(request: Request) {
             return NextResponse.json({ error: noteValidationError }, { status: 400 });
         }
 
+        if (nextStatusRaw === 'confirmed' && shuttleResult.data.payment_status !== 'paid') {
+            return NextResponse.json({ error: PAYMENT_REQUIRED_MESSAGE, code: 'PAYMENT_REQUIRED' }, { status: 422 });
+        }
+
         const updatePayload: Database['public']['Tables']['shuttle_bookings']['Update'] = {
             status: nextStatusRaw,
         };
@@ -872,6 +884,9 @@ export async function PATCH(request: Request) {
         updateQuery = persistedCurrentStatusRaw === null
             ? updateQuery.is('status', null)
             : updateQuery.eq('status', persistedCurrentStatusRaw);
+
+        // Protect against concurrent payment changes between the read and update.
+        if (nextStatusRaw === 'confirmed') updateQuery = updateQuery.eq('payment_status', 'paid');
 
         const updateResult = await updateQuery
             .select('id,status')

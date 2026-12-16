@@ -37,17 +37,28 @@ function normalizeEmail(value: string | null | undefined): string | null {
 async function getShuttleRouteAssignment(
     origin: string,
     destination: string,
-    type: string
+    type: string,
+    requestedTime: string,
+    selectedRouteId?: string
 ): Promise<ShuttleRouteAssignment> {
     const fallbackAgencyEmail = normalizeEmail(DEFAULT_AGENCY_EMAIL);
-    const routeResult = await supabaseAdmin
+    let routeQuery = supabaseAdmin
         .schema('public')
         .from('shuttle_routes')
         .select('id, agency_id, price, schedule')
         .eq('origin', origin)
         .eq('destination', destination)
-        .eq('type', type)
-        .limit(1)
+        .eq('type', type);
+
+    if (selectedRouteId) {
+        routeQuery = routeQuery.eq('id', selectedRouteId);
+    } else if (type === 'shared') {
+        // Compatibility for older clients: match the departure, not an arbitrary route.
+        routeQuery = routeQuery.contains('schedule', [requestedTime]);
+    }
+
+    // If more than one route matches, do not silently select an arbitrary price.
+    const routeResult = await routeQuery
         .maybeSingle<{ id: string; agency_id: string | null; price: number | null; schedule: string[] | null }>();
 
     if (routeResult.error) {
@@ -132,6 +143,12 @@ export async function POST(request: Request) {
         if (!validation.success) {
             // Map Zod error to translation key
             const firstIssue = validation.error.issues[0];
+            if (firstIssue.path[0] === 'routeId') {
+                return NextResponse.json(
+                    { error: locale.startsWith('en') ? 'This shuttle route is not available.' : 'Esta ruta de shuttle no está disponible.' },
+                    { status: 400 }
+                );
+            }
             const translationKey = mapZodErrorToTranslationKey(firstIssue);
             const tValidation = await getTranslations({ locale, namespace: 'ValidationErrors' });
             
@@ -144,10 +161,12 @@ export async function POST(request: Request) {
         const data = validation.data;
         const tEmail = await getTranslations({ locale, namespace: 'ShuttleEmail' });
         const bookingType = data.type || 'shared';
-        const routeAssignment = await getShuttleRouteAssignment(data.routeOrigin, data.routeDestination, bookingType);
+        const routeAssignment = await getShuttleRouteAssignment(
+            data.routeOrigin, data.routeDestination, bookingType, data.time, data.routeId
+        );
         const { routeId, agencyId, agencyEmail, price } = routeAssignment;
 
-        if (bookingType === 'shared' && !routeAssignment.routeFound) {
+        if ((bookingType === 'shared' || data.routeId) && !routeAssignment.routeFound) {
             return NextResponse.json(
                 { error: locale.startsWith('en') ? 'This shuttle route is not available.' : 'Esta ruta de shuttle no está disponible.' },
                 { status: 400 }
