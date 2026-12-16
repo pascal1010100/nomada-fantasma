@@ -1,5 +1,7 @@
 import { spawn, execFileSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
+import { createServerClient } from '@supabase/ssr';
+import { randomUUID } from 'node:crypto';
 
 type SupabaseEnv = {
   API_URL: string;
@@ -19,8 +21,9 @@ type ShuttleRoute = {
 
 type Tour = {
   id: string;
-  title: string | null;
-  start_times: string[] | null;
+  title: string;
+  start_times: string[];
+  price_min: number;
 };
 
 type ApiResponse = {
@@ -32,8 +35,7 @@ type ApiResponse = {
 };
 
 const E2E_PORT = Number(process.env.E2E_PORT ?? 3100);
-const BASE_URL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${E2E_PORT}`;
-const USE_EXISTING_SERVER = process.env.E2E_USE_EXISTING_SERVER === '1';
+const BASE_URL = `http://127.0.0.1:${E2E_PORT}`;
 const KEEP_RECORDS = process.env.E2E_KEEP_RECORDS === '1';
 const REQUEST_TIMEOUT_MS = 20_000;
 const SERVER_START_TIMEOUT_MS = 60_000;
@@ -91,13 +93,13 @@ function getSupabaseEnv(): SupabaseEnv {
 function assertLocalUrl(url: string, label: string): void {
   const parsed = new URL(url);
   const localHosts = new Set(['localhost', '127.0.0.1', '::1']);
-  if (!localHosts.has(parsed.hostname) && process.env.E2E_ALLOW_REMOTE !== '1') {
-    throw new Error(`${label} must be local for this E2E test. Set E2E_ALLOW_REMOTE=1 to override.`);
+  if (!localHosts.has(parsed.hostname)) {
+    throw new Error(`${label} must be local for this payment E2E test; remote execution is forbidden.`);
   }
 }
 
 function startServer(supabaseEnv: SupabaseEnv): ChildProcessWithoutNullStreams | null {
-  if (USE_EXISTING_SERVER) return null;
+  if (process.env.E2E_USE_EXISTING_SERVER === '1') throw new Error('Payment E2E requires its own server with isolated database and email configuration.');
 
   const child = spawn(
     'pnpm',
@@ -110,6 +112,9 @@ function startServer(supabaseEnv: SupabaseEnv): ChildProcessWithoutNullStreams |
         SUPABASE_SERVICE_ROLE_KEY: supabaseEnv.SERVICE_ROLE_KEY,
         RATE_LIMIT_STORE: 'supabase',
         RESEND_API_KEY: '',
+        ADMIN_EMAIL: 'e2e-ops@example.com',
+        INTERNAL_ADMIN_EMAILS: '',
+        DEFAULT_AGENCY_EMAIL: 'e2e-agency@example.com',
         NEXT_PUBLIC_SITE_URL: BASE_URL,
       },
     }
@@ -188,38 +193,86 @@ async function main() {
   assertLocalUrl(BASE_URL, 'E2E_BASE_URL');
   assertLocalUrl(supabaseEnv.API_URL, 'E2E_SUPABASE_URL');
 
-  const supabase = createClient(supabaseEnv.API_URL, supabaseEnv.SERVICE_ROLE_KEY);
+  const supabase = createClient(supabaseEnv.API_URL, supabaseEnv.SERVICE_ROLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
   const server = startServer(supabaseEnv);
-  const createdIds: { shuttle?: string; tour?: string } = {};
+  const createdIds: { shuttle?: string; tour?: string; agency?: string; tourFixture?: string; authUser?: string; adminEmail?: string; routeFixtures?: string[] } = {};
   const testIp = `203.0.113.${Math.floor(Math.random() * 200) + 1}`;
 
   try {
     await waitForServer();
 
-    const { data: routes, error: routesError } = await supabase
-      .from('shuttle_routes')
-      .select('id, agency_id, origin, destination, type, schedule, price')
-      .eq('type', 'shared')
-      .ilike('origin', '%san pedro%')
-      .limit(20);
-
-    if (routesError) throw routesError;
-    const route = (routes as ShuttleRoute[] | null)?.find((item) => item.schedule?.length);
-    if (!route) throw new Error('No shared shuttle route with schedule was found.');
-
-    const { data: tours, error: toursError } = await supabase
-      .from('tours')
-      .select('id, title, start_times')
-      .eq('is_active', true)
-      .limit(20);
-
-    if (toursError) throw toursError;
-    const tour = (tours as Tour[] | null)?.find((item) => item.start_times?.length) ?? tours?.[0];
-    if (!tour) throw new Error('No active tour was found.');
-
-    const travelDate = futureDate();
+    // Dedicated fixtures: no dependency on historical seed/catalog data.
     const runId = Date.now();
+    const travelDate = futureDate();
+    const suffix = randomUUID().slice(0, 8);
+    const agencyId = randomUUID();
+    const adminEmail = `e2e-${suffix}@example.com`;
+    const password = randomUUID() + 'A!9';
+    const origin = `E2E Origin ${suffix}`;
+    const destination = `E2E Destination ${suffix}`;
+    const route: ShuttleRoute = { id: randomUUID(), agency_id: agencyId, origin, destination, price: 425, type: 'shared', schedule: ['09:00'] };
+    const tour: Tour = { id: randomUUID(), title: 'E2E Test Tour', start_times: ['10:00'], price_min: 350 };
 
+    const agency = await supabase.from('agencies').insert({ id: agencyId, slug: `e2e-${suffix}`, name: 'E2E Agency', email: 'e2e-agency@example.com', is_active: true });
+    if (agency.error) throw agency.error;
+    createdIds.agency = agencyId;
+
+    const routeIds = [route.id, randomUUID()];
+    const routes = await supabase.from('shuttle_routes').insert([
+      { ...route, duration: '2h' },
+      { ...route, id: routeIds[1], price: 350, schedule: ['07:00'], duration: '2h' },
+    ]);
+    if (routes.error) throw routes.error;
+    createdIds.routeFixtures = routeIds;
+
+    const tourFixture = await supabase.from('tours').insert({
+      ...tour, slug: `e2e-${suffix}`, pueblo_slug: 'san-pedro-la-laguna', agency_id: agencyId,
+      is_active: true, min_guests: 1, max_guests: 5, currency: 'GTQ', price: tour.price_min,
+      available_days: ['Todos los días'],
+    });
+    if (tourFixture.error) throw tourFixture.error;
+    createdIds.tourFixture = tour.id;
+
+    // Exercise the real cookie-based reception authorization, never bypass it.
+    const userResult = await supabase.auth.admin.createUser({ email: adminEmail, password, email_confirm: true });
+    if (userResult.error || !userResult.data.user) throw userResult.error ?? new Error('Could not create test admin');
+    createdIds.authUser = userResult.data.user.id;
+    const profile = await supabase.from('internal_admin_users').insert({ email: adminEmail, role: 'ops', is_active: true, display_name: 'E2E Reception' });
+    if (profile.error) throw profile.error;
+    createdIds.adminEmail = adminEmail;
+
+    const cookieJar = new Map<string, string>();
+    const client = createServerClient(supabaseEnv.API_URL, supabaseEnv.ANON_KEY, {
+      cookies: {
+        getAll: () => [...cookieJar].map(([name, value]) => ({ name, value })),
+        setAll: (values) => { for (const { name, value } of values) cookieJar.set(name, value); },
+      },
+    });
+    const login = await client.auth.signInWithPassword({ email: adminEmail, password });
+    if (login.error || !login.data.session || cookieJar.size === 0) throw login.error ?? new Error('Could not sign in as test reception.');
+    const cookie = [...cookieJar].map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join('; ');
+    async function adminRequest(path: string, body: unknown, expected: number, method = 'PATCH', authenticated = true) {
+      const response = await fetch(`${BASE_URL}${path}`, {
+        method,
+        headers: { 'content-type': 'application/json', ...(authenticated ? { cookie } : {}) },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (response.status !== expected) {
+        throw new Error(`${path}: expected ${expected}, got ${response.status}: ${await response.text()}`);
+      }
+    }
+    const statusPath = '/api/internal/requests/status';
+    const paymentPath = '/api/internal/requests/payment';
+    const emailPath = '/api/internal/requests/send-email';
+
+    const ambiguous = await postJson('/api/shuttles/reserve', {
+      customerName: 'E2E Ambiguous', customerEmail: 'ambiguous@example.com', customerWhatsapp: '50255550000',
+      routeOrigin: origin, routeDestination: destination, date: travelDate, time: '09:00', passengers: 2,
+      pickupLocation: 'Hotel E2E San Pedro', type: 'shared',
+    }, testIp);
+    if (ambiguous.status !== 400) throw new Error(`Ambiguous shared route accepted: ${ambiguous.status}`);
+    console.log('PASS: legacy ambiguous route rejected');
     const shuttleResponse = await postJson(
       '/api/shuttles/reserve',
       {
@@ -254,7 +307,7 @@ async function main() {
         guests: 2,
         type: 'tour',
         tourId: tour.id,
-        totalPrice: 700,
+        totalPrice: 1, // Malicious client total; database must retain catalog price.
         notes: 'Automated local E2E test',
       },
       testIp
@@ -302,24 +355,64 @@ async function main() {
     if (Number(shuttleResult.data.price) !== Number(route.price)) throw new Error('Shuttle price was not persisted.');
     if (shuttleResult.data.email_delivery_status !== 'sent') throw new Error('Shuttle email status was not sent.');
     if (tourResult.data.tour_id !== tour.id) throw new Error('Tour id was not persisted.');
+    if (Number(tourResult.data.total_price) !== tour.price_min * 2) throw new Error('Client-supplied tour price was trusted.');
     if (tourResult.data.email_delivery_status !== 'sent') throw new Error('Tour email status was not sent.');
     if ((notificationResult.data?.length ?? 0) !== 6) throw new Error('Expected 6 internal notifications.');
     if ((jobResult.data?.length ?? 0) !== 6) throw new Error('Expected 6 notification jobs.');
     if (jobResult.data?.some((job) => job.status !== 'sent')) throw new Error('Expected notification jobs to be marked sent.');
-    if (bucketResult.data.count !== 2) throw new Error('Expected the Supabase rate limit bucket to count 2 requests.');
+    if (bucketResult.data.count !== 3) throw new Error('Expected three public booking requests in rate limit bucket.');
+
+    // Full manual payment flow on both booking types.
+    const cases = [
+      { kind: 'shuttle', id: createdIds.shuttle, expected: 425 * 2, table: 'shuttle_bookings' },
+      { kind: 'tour', id: createdIds.tour, expected: 350 * 2, table: 'reservations' },
+    ] as const;
+    for (const booking of cases) {
+      const { kind, id, expected, table } = booking;
+      await adminRequest(paymentPath, { kind, id, paymentStatus: 'paid', paymentAmount: expected }, 401, 'PATCH', false);
+      await adminRequest(statusPath, { kind, id, currentStatus: 'pending', nextStatus: 'processing' }, 200);
+      await adminRequest(statusPath, { kind, id, currentStatus: 'processing', nextStatus: 'confirmed' }, 409);
+      await adminRequest(emailPath, { kind, id, template: 'booking_confirmed' }, 409, 'POST');
+      await adminRequest(emailPath, { kind, id, template: 'payment_instructions' }, 200, 'POST');
+      await adminRequest(paymentPath, { kind, id, paymentStatus: 'paid', paymentAmount: expected - 1, paymentMethod: 'cash' }, 400);
+
+      const before = await supabase.from(table).select('status,payment_status,payment_confirmed_at').eq('id', id).single();
+      if (before.error) throw before.error;
+      if (before.data.status !== 'processing' || before.data.payment_status !== 'payment_requested' || before.data.payment_confirmed_at !== null) {
+        throw new Error(`${kind}: unpaid/partial payment unexpectedly changed confirmation state`);
+      }
+
+      await adminRequest(paymentPath, { kind, id, paymentStatus: 'paid', paymentMethod: 'cash', paymentAmount: expected }, 200);
+      await adminRequest(statusPath, { kind, id, currentStatus: 'processing', nextStatus: 'confirmed' }, 200);
+      await adminRequest(emailPath, { kind, id, template: 'booking_confirmed' }, 200, 'POST');
+      await adminRequest(paymentPath, { kind, id, paymentStatus: 'unpaid' }, 409);
+      const after = await supabase.from(table).select('status,payment_status,payment_method,payment_amount,payment_confirmed_at').eq('id', id).single();
+      if (after.error) throw after.error;
+      if (after.data.status !== 'confirmed' || after.data.payment_status !== 'paid' || after.data.payment_method !== 'cash' ||
+          Number(after.data.payment_amount) !== expected || !after.data.payment_confirmed_at) {
+        throw new Error(`${kind}: final confirmed payment state incorrect`);
+      }
+      const transitions = await supabase.from('internal_request_transitions').select('from_status,to_status').eq('request_id', id);
+      if (transitions.error) throw transitions.error;
+      if (!transitions.data.some(row => row.from_status === 'processing' && row.to_status === 'confirmed')) {
+        throw new Error(`${kind}: successful confirmation missing transition audit`);
+      }
+      console.log(`PASS: ${kind} verified full payment, rejected unauthenticated/partial/unpaid confirmation and simulated confirmation email`);
+    }
 
     console.log('Booking E2E passed');
     console.log(`- Shuttle booking: ${createdIds.shuttle}`);
     console.log(`- Tour reservation: ${createdIds.tour}`);
     console.log('- Internal notifications: 6');
     console.log('- Notification jobs: 6');
-    console.log(`- Rate limit bucket: ${testIp} count=2`);
+    console.log(`- Rate limit bucket: ${testIp} count=3`);
   } finally {
     if (!KEEP_RECORDS) {
       const ids = [createdIds.shuttle, createdIds.tour].filter(Boolean) as string[];
       if (ids.length > 0) {
         await supabase.from('internal_request_notifications').delete().in('request_id', ids);
         await supabase.from('notification_jobs').delete().in('request_id', ids);
+        await supabase.from('internal_request_transitions').delete().in('request_id', ids);
       }
       if (createdIds.shuttle) {
         await supabase.from('shuttle_bookings').delete().eq('id', createdIds.shuttle);
@@ -328,6 +421,11 @@ async function main() {
         await supabase.from('reservations').delete().eq('id', createdIds.tour);
       }
       await supabase.from('rate_limit_buckets').delete().eq('identifier', testIp);
+      if (createdIds.routeFixtures) await supabase.from('shuttle_routes').delete().in('id', createdIds.routeFixtures);
+      if (createdIds.tourFixture) await supabase.from('tours').delete().eq('id', createdIds.tourFixture);
+      if (createdIds.agency) await supabase.from('agencies').delete().eq('id', createdIds.agency);
+      if (createdIds.adminEmail) await supabase.from('internal_admin_users').delete().eq('email', createdIds.adminEmail);
+      if (createdIds.authUser) await supabase.auth.admin.deleteUser(createdIds.authUser);
     }
     await stopServer(server);
   }
