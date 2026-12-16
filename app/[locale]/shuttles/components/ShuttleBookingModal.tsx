@@ -7,6 +7,7 @@ import { X, CheckCircle2, Loader2, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useLocale, useTranslations } from 'next-intl';
 import { trackEvent } from '../../../lib/analytics';
+import { calculateShuttleTotal } from '@/app/lib/shuttle-pricing';
 
 interface ShuttleBookingModalProps {
     isOpen: boolean;
@@ -135,7 +136,8 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
 
     if (!isOpen || !shuttle) return null;
 
-    
+    const estimatedTotal = isCustom ? null : calculateShuttleTotal(shuttle.price, passengers, shuttle.type);
+    const formatPrice = (amount: number) => `Q${amount.toLocaleString(locale.startsWith('en') ? 'en-US' : 'es-GT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
     const validateEmail = (val: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
     const validateForm = (): string | null => {
@@ -551,6 +553,23 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                             {error}
                                         </p>
                                     )}
+
+                                    <div aria-live="polite" aria-atomic="true" className="rounded-2xl border border-primary/25 bg-primary/5 p-4">
+                                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                            <p className="text-sm font-medium text-foreground">{t('estimatedTotal')}</p>
+                                            <p className="text-xl font-semibold tracking-tight tabular-nums text-foreground">
+                                                {estimatedTotal === null ? t('priceOnRequest') : formatPrice(estimatedTotal)}
+                                            </p>
+                                        </div>
+                                        {estimatedTotal !== null && (
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                {shuttle.type === 'shared'
+                                                    ? t('priceBreakdown', { unitPrice: formatPrice(shuttle.price), passengers })
+                                                    : t('pricePerVehicle')}
+                                            </p>
+                                        )}
+                                        <p className="mt-2 text-xs text-muted-foreground">{t('priceConfirmationNote')}</p>
+                                    </div>
 
                                     <div className="pt-2 md:pt-6">
                                         <motion.button
