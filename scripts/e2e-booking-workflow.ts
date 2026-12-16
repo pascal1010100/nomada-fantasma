@@ -277,7 +277,7 @@ async function main() {
       '/api/shuttles/reserve',
       {
         customerName: `E2E Shuttle ${runId}`,
-        customerEmail: `e2e-shuttle-${runId}@example.com`,
+        customerEmail: `e2e-shuttle-${runId}@booking-test.invalid`,
         customerWhatsapp: '50255550002',
         routeId: route.id,
         routeOrigin: route.origin,
@@ -300,7 +300,7 @@ async function main() {
       '/api/reservations',
       {
         name: `E2E Tour ${runId}`,
-        email: `e2e-tour-${runId}@example.com`,
+        email: `e2e-tour-${runId}@booking-test.invalid`,
         phone: '50255550001',
         date: travelDate,
         time: tour.start_times?.[0] ?? '10:00',
