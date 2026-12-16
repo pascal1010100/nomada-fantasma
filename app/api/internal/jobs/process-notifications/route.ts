@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
 import logger from '@/app/lib/logger';
+import { getEmailDeliveryMode } from '@/app/lib/email-delivery';
 import { processDueNotificationJobs } from '@/app/lib/notification-job-processor';
 
 function normalizeLimit(value: string | null): number {
@@ -33,6 +34,10 @@ async function isAuthorized(request: Request): Promise<boolean> {
 }
 
 export async function POST(request: Request) {
+  // In preview or missing-key production, do not touch the notification queue at all.
+  if (getEmailDeliveryMode(process.env) === 'disabled') {
+    return NextResponse.json({ error: 'Email delivery unavailable.' }, { status: 503 });
+  }
   if (!(await isAuthorized(request))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

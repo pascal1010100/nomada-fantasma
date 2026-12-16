@@ -112,6 +112,7 @@ function startServer(supabaseEnv: SupabaseEnv): ChildProcessWithoutNullStreams |
         SUPABASE_SERVICE_ROLE_KEY: supabaseEnv.SERVICE_ROLE_KEY,
         RATE_LIMIT_STORE: 'supabase',
         RESEND_API_KEY: '',
+        VERCEL_ENV: '',
         ADMIN_EMAIL: 'e2e-ops@example.com',
         INTERNAL_ADMIN_EMAILS: '',
         DEFAULT_AGENCY_EMAIL: 'e2e-agency@example.com',
@@ -361,6 +362,36 @@ async function main() {
     if ((jobResult.data?.length ?? 0) !== 6) throw new Error('Expected 6 notification jobs.');
     if (jobResult.data?.some((job) => job.status !== 'sent')) throw new Error('Expected notification jobs to be marked sent.');
     if (bucketResult.data.count !== 3) throw new Error('Expected three public booking requests in rate limit bucket.');
+
+    // Competing workers must claim only once. Historical failures and obsolete customer addresses cannot send.
+    const workerPath = '/api/internal/jobs/process-notifications';
+    await adminRequest(workerPath, {}, 401, 'POST', false);
+    const fixtureTime = new Date(Date.now() - 60_000).toISOString();
+    const keys = [`e2e-worker-pending-${runId}`, `e2e-worker-historic-${runId}`, `e2e-worker-stale-${runId}`];
+    const workerFixtures = await supabase.from('notification_jobs').insert([
+      { request_kind: 'shuttle', request_id: createdIds.shuttle, recipient_type: 'customer', recipient_email: `e2e-shuttle-${runId}@booking-test.invalid`, template: 'booking_received_customer', idempotency_key: keys[0], status: 'pending', attempts: 0, scheduled_at: fixtureTime },
+      { request_kind: 'shuttle', request_id: createdIds.shuttle, recipient_type: 'customer', recipient_email: `e2e-shuttle-${runId}@booking-test.invalid`, template: 'booking_received_customer', idempotency_key: keys[1], status: 'failed', attempts: 1, scheduled_at: fixtureTime, last_error: 'Historical auth failure' },
+      { request_kind: 'tour', request_id: createdIds.tour, recipient_type: 'customer', recipient_email: 'obsolete@booking-test.invalid', template: 'booking_received_customer', idempotency_key: keys[2], status: 'pending', attempts: 0, scheduled_at: fixtureTime },
+    ]);
+    if (workerFixtures.error) throw workerFixtures.error;
+    const runWorker = () => fetch(`${BASE_URL}${workerPath}`, { method: 'POST', headers: { cookie }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    const workerResults = await Promise.all([runWorker(), runWorker()]);
+    if (workerResults.some(result => !result.ok)) throw new Error(`Worker request failed: ${workerResults.map(result => result.status).join(',')}`);
+    const workerSummaries = await Promise.all(workerResults.map(result => result.json() as Promise<{ summary: { sent: number; failed: number } }>));
+    if (workerSummaries.reduce((sum, result) => sum + result.summary.sent, 0) !== 1 ||
+        workerSummaries.reduce((sum, result) => sum + result.summary.failed, 0) !== 1) throw new Error('Concurrent worker sent or processed an incorrect number of jobs.');
+    const checkedJobs = await supabase.from('notification_jobs').select('idempotency_key,status,attempts,provider_message_id,last_error').in('idempotency_key', keys);
+    if (checkedJobs.error) throw checkedJobs.error;
+    const checked = checkedJobs.data ?? [];
+    const getJob = (index: number) => checked.find(job => job.idempotency_key === keys[index]);
+    const sentJob = getJob(0), historicalJob = getJob(1), staleJob = getJob(2);
+    if (sentJob?.status !== 'sent' || sentJob.attempts !== 1 || !sentJob.provider_message_id?.startsWith('simulated_')) throw new Error('Pending job was not processed exactly once in simulation.');
+    if (historicalJob?.status !== 'failed' || historicalJob.attempts !== 1 || historicalJob.last_error !== 'Historical auth failure') throw new Error('Historical failure was retried unexpectedly.');
+    if (staleJob?.status !== 'failed' || staleJob.attempts !== 1 || staleJob.provider_message_id != null || !staleJob.last_error?.includes('recipient')) throw new Error('Obsolete recipient was not blocked.');
+    const workerAudit = await supabase.from('internal_request_notifications').select('delivery_status').eq('request_id', createdIds.shuttle).eq('triggered_by', 'notification_worker');
+    if (workerAudit.error) throw workerAudit.error;
+    if (workerAudit.data.filter(record => record.delivery_status === 'sent').length !== 1) throw new Error('Worker recorded more than one successful delivery.');
+    console.log('PASS: concurrent workers claim exactly once, historical failed jobs remain untouched, stale customer recipient is blocked');
 
     // Full manual payment flow on both booking types.
     const cases = [

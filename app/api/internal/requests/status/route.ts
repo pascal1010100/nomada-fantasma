@@ -254,6 +254,7 @@ async function notifyTourCancellation(
     const emailLastAttemptAt = new Date().toISOString();
 
     const customerResult = await sendManualCustomerEmail({
+        requestId: reservation.id,
         to: reservation.email,
         subject,
         react,
@@ -525,6 +526,7 @@ async function notifyShuttleCancellation(
     const emailLastAttemptAt = new Date().toISOString();
 
     const customerResult = await sendManualCustomerEmail({
+        requestId: shuttle.id,
         to: shuttle.customer_email,
         subject,
         react,

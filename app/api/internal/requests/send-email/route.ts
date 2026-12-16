@@ -481,6 +481,7 @@ export async function POST(request: Request) {
       });
 
       const emailResult = await sendManualCustomerEmail({
+        requestId: reservation.id,
         to: customerEmail,
         subject,
         react,
@@ -668,6 +669,7 @@ export async function POST(request: Request) {
     }
 
     const emailResult = await sendManualCustomerEmail({
+      requestId: shuttle.id,
       to: customerEmail,
       subject,
       react,
