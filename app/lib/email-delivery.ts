@@ -5,6 +5,7 @@ export type EmailDeliveryMode = 'live' | 'simulated' | 'disabled';
 export function getEmailDeliveryMode(env: { VERCEL_ENV?: string; NODE_ENV?: string; RESEND_API_KEY?: string }): EmailDeliveryMode {
     // Remote previews must never deliver real booking mail, even if they inherit production credentials.
     if (env.VERCEL_ENV && env.VERCEL_ENV !== 'production') return 'disabled';
+    if (env.RESEND_API_KEY?.trim() === 'disabled-preview-not-a-real-key') return 'disabled';
     if (env.RESEND_API_KEY?.trim()) return 'live';
     if (env.VERCEL_ENV === 'production' || env.NODE_ENV === 'production') return 'disabled';
     return 'simulated';

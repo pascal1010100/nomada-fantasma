@@ -40,7 +40,7 @@ const { processDueNotificationJobs } = await import('./notification-job-processo
 function createJobSelectQuery(data: unknown[]) {
   return {
     select: vi.fn().mockReturnThis(),
-    in: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
     lte: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
     limit: vi.fn().mockResolvedValue({ data, error: null }),
@@ -55,12 +55,13 @@ function createSingleSelectQuery(result: unknown) {
   };
 }
 
-function createUpdateQuery(updateSpy: ReturnType<typeof vi.fn>) {
-  return {
-    update: updateSpy.mockReturnValue({
-      eq: vi.fn().mockResolvedValue({ error: null }),
-    }),
+function createUpdateQuery(updateSpy: ReturnType<typeof vi.fn>, row: { id: string } | null = { id: 'job-1' }) {
+  const chain = {
+    eq: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue({ data: row, error: null }),
   };
+  return { update: updateSpy.mockReturnValue(chain), chain };
 }
 
 describe('processDueNotificationJobs', () => {
@@ -70,7 +71,7 @@ describe('processDueNotificationJobs', () => {
     mocks.recordInternalNotification.mockResolvedValue(undefined);
   });
 
-  it('retries a failed shuttle job and marks it sent', async () => {
+  it('atomically claims a pending shuttle job and marks it sent', async () => {
     const processingUpdate = vi.fn();
     const resultUpdate = vi.fn();
     const jobs = [{
@@ -80,8 +81,8 @@ describe('processDueNotificationJobs', () => {
       recipient_type: 'agency',
       recipient_email: 'agency@example.com',
       template: 'booking_received_ops',
-      status: 'failed',
-      attempts: 1,
+      status: 'pending',
+      attempts: 0,
       max_attempts: 5,
       payload: {},
     }];
@@ -94,18 +95,22 @@ describe('processDueNotificationJobs', () => {
       id: 'mail_2',
     });
 
+    const selectQuery = createJobSelectQuery(jobs);
+    const claimQuery = createUpdateQuery(processingUpdate);
+    const terminalQuery = createUpdateQuery(resultUpdate);
     let notificationJobCalls = 0;
     mocks.from.mockImplementation((table: string) => {
       if (table === 'notification_jobs') {
         notificationJobCalls += 1;
-        if (notificationJobCalls === 1) return createJobSelectQuery(jobs);
-        if (notificationJobCalls === 2) return createUpdateQuery(processingUpdate);
-        return createUpdateQuery(resultUpdate);
+        if (notificationJobCalls === 1) return selectQuery;
+        if (notificationJobCalls === 2) return claimQuery;
+        return terminalQuery;
       }
       if (table === 'shuttle_bookings') {
         return createSingleSelectQuery({
           data: {
             id: '550e8400-e29b-41d4-a716-446655440000',
+            status: 'pending',
             customer_name: 'Cliente',
             customer_email: 'cliente@example.com',
             customer_whatsapp: '50255550000',
@@ -137,8 +142,13 @@ describe('processDueNotificationJobs', () => {
     });
     expect(processingUpdate).toHaveBeenCalledWith(expect.objectContaining({
       status: 'processing',
-      attempts: 2,
+      attempts: 1,
     }));
+    expect(selectQuery.eq).toHaveBeenCalledWith('status', 'pending');
+    expect(claimQuery.chain.eq).toHaveBeenCalledWith('status', 'pending');
+    expect(claimQuery.chain.eq).toHaveBeenCalledWith('attempts', 0);
+    expect(terminalQuery.chain.eq).toHaveBeenCalledWith('status', 'processing');
+    expect(terminalQuery.chain.eq).toHaveBeenCalledWith('attempts', 1);
     expect(mocks.sendShuttleInitialNotificationEmail).toHaveBeenCalledWith(expect.objectContaining({
       label: 'shuttle_agency',
       recipientEmail: 'agency@example.com',
@@ -159,5 +169,29 @@ describe('processDueNotificationJobs', () => {
       deliveryStatus: 'sent',
       triggeredBy: 'notification_worker',
     }));
+  });
+  it('filters only pending jobs instead of automatically retrying historical failures', async () => {
+    const query = createJobSelectQuery([]);
+    mocks.from.mockReturnValue(query);
+    expect(await processDueNotificationJobs(5)).toEqual({ processed: 0, sent: 0, failed: 0, skipped: 0 });
+    expect(query.eq).toHaveBeenCalledWith('status', 'pending');
+    expect(mocks.sendShuttleInitialNotificationEmail).not.toHaveBeenCalled();
+    expect(mocks.sendTourInitialNotificationEmail).not.toHaveBeenCalled();
+  });
+
+  it('does not dispatch or overwrite when another worker has claimed the row', async () => {
+    const query = createJobSelectQuery([{
+      id: 'job-1', request_kind: 'shuttle', request_id: 'booking-1',
+      recipient_type: 'customer', recipient_email: 'customer@example.com',
+      template: 'booking_received_customer', status: 'pending', attempts: 0, max_attempts: 5, payload: {},
+    }]);
+    const claimQuery = createUpdateQuery(vi.fn(), null);
+    mocks.from.mockReturnValueOnce(query).mockReturnValueOnce(claimQuery);
+    expect(await processDueNotificationJobs(5)).toEqual({ processed: 0, sent: 0, failed: 0, skipped: 1 });
+    expect(claimQuery.chain.eq).toHaveBeenCalledWith('status', 'pending');
+    expect(claimQuery.chain.eq).toHaveBeenCalledWith('attempts', 0);
+    expect(mocks.sendShuttleInitialNotificationEmail).not.toHaveBeenCalled();
+    expect(mocks.recordInternalNotification).not.toHaveBeenCalled();
+    expect(mocks.from).toHaveBeenCalledTimes(2);
   });
 });

@@ -17,6 +17,7 @@ describe('email delivery safety', () => {
         expect(getEmailDeliveryMode({ NODE_ENV: 'production' })).toBe('disabled');
         expect(getEmailDeliveryMode({ VERCEL_ENV: 'production' })).toBe('disabled');
         expect(getEmailDeliveryMode({ VERCEL_ENV: 'preview', RESEND_API_KEY: 'fake-key' })).toBe('disabled');
+        expect(getEmailDeliveryMode({ NODE_ENV: 'production', RESEND_API_KEY: 'disabled-preview-not-a-real-key' })).toBe('disabled');
         expect(getEmailDeliveryMode({ VERCEL_ENV: 'production', RESEND_API_KEY: 'fake-key' })).toBe('live');
         expect(getUnavailableEmailResult('disabled').success).toBe(false);
         expect(getUnavailableEmailResult('simulated').id).toMatch(/^simulated_/);
