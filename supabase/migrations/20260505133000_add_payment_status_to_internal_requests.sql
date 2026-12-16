@@ -90,7 +90,7 @@ begin
       );
   end if;
 
-end $;
+end $$;
 
 create index if not exists idx_reservations_payment_status
   on public.reservations(payment_status);

@@ -51,7 +51,8 @@ export async function PATCH(request: Request) {
       ? calculateShuttleTotal((existing as ShuttleBookingRow).price, (existing as ShuttleBookingRow).passengers, (existing as ShuttleBookingRow).type)
       : positiveTotal((existing as ReservationRow).total_price);
 
-    let updatePayload: Database['public']['Tables']['reservations']['Update'];
+    let updatePayload: Pick<Database['public']['Tables']['reservations']['Update'],
+      'quoted_total' | 'payment_status' | 'payment_method' | 'payment_location' | 'payment_amount' | 'payment_confirmed_at' | 'payment_updated_at' | 'admin_notes'>;
 
     if (quoteAction) {
       const quotedTotal = normalizeMoney(body?.quotedTotal);
