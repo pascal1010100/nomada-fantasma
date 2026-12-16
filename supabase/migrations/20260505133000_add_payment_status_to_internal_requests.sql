@@ -3,6 +3,8 @@ begin;
 alter table public.reservations
   add column if not exists payment_status text not null default 'unpaid',
   add column if not exists payment_method text,
+  add column if not exists payment_location text,
+  add column if not exists quoted_total numeric(10,2),
   add column if not exists payment_amount numeric(10,2),
   add column if not exists payment_confirmed_at timestamptz,
   add column if not exists payment_updated_at timestamptz;
@@ -10,6 +12,8 @@ alter table public.reservations
 alter table public.shuttle_bookings
   add column if not exists payment_status text not null default 'unpaid',
   add column if not exists payment_method text,
+  add column if not exists payment_location text,
+  add column if not exists quoted_total numeric(10,2),
   add column if not exists payment_amount numeric(10,2),
   add column if not exists payment_confirmed_at timestamptz,
   add column if not exists payment_updated_at timestamptz;
@@ -59,7 +63,34 @@ begin
       add constraint shuttle_bookings_payment_method_check
       check (payment_method is null or payment_method in ('bank_transfer', 'cash', 'card', 'other'));
   end if;
-end $$;
+
+  if not exists (select 1 from pg_constraint where conname = 'reservations_manual_payment_evidence_check' and conrelid = 'public.reservations'::regclass) then
+    alter table public.reservations
+      add constraint reservations_manual_payment_evidence_check check (
+        (quoted_total is null or quoted_total > 0)
+        and (payment_location is null or payment_location in ('mandalas_pueblo', 'mandalas_hideout'))
+        and (payment_status <> 'paid' or (
+          payment_amount is not null and payment_amount > 0 and payment_confirmed_at is not null
+          and payment_method is not null
+          and (payment_method <> 'cash' or payment_location is not null)
+        ))
+      );
+  end if;
+
+  if not exists (select 1 from pg_constraint where conname = 'shuttle_bookings_manual_payment_evidence_check' and conrelid = 'public.shuttle_bookings'::regclass) then
+    alter table public.shuttle_bookings
+      add constraint shuttle_bookings_manual_payment_evidence_check check (
+        (quoted_total is null or quoted_total > 0)
+        and (payment_location is null or payment_location in ('mandalas_pueblo', 'mandalas_hideout'))
+        and (payment_status <> 'paid' or (
+          payment_amount is not null and payment_amount > 0 and payment_confirmed_at is not null
+          and payment_method is not null
+          and (payment_method <> 'cash' or payment_location is not null)
+        ))
+      );
+  end if;
+
+end $;
 
 create index if not exists idx_reservations_payment_status
   on public.reservations(payment_status);
@@ -105,5 +136,10 @@ comment on column public.shuttle_bookings.payment_status is 'Payment lifecycle f
 comment on column public.shuttle_bookings.payment_method is 'Payment method used or expected: bank_transfer, cash, card, other.';
 comment on column public.shuttle_bookings.payment_amount is 'Confirmed or expected payment amount in GTQ.';
 comment on column public.shuttle_bookings.payment_confirmed_at is 'Timestamp when payment was marked as confirmed.';
+
+comment on column public.reservations.quoted_total is 'Reception-approved total in GTQ when no catalog total exists.';
+comment on column public.shuttle_bookings.quoted_total is 'Reception-approved total in GTQ for the entire booking, not a per-passenger price.';
+comment on column public.reservations.payment_location is 'Reception location for physical payments; required for cash.';
+comment on column public.shuttle_bookings.payment_location is 'Reception location for physical payments; required for cash.';
 
 commit;

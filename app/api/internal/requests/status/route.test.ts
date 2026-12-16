@@ -258,6 +258,8 @@ describe('PATCH /api/internal/requests/status', () => {
       type: 'shared',
       price: 200,
       payment_status: 'paid',
+      payment_method: 'cash',
+      payment_location: 'mandalas_hideout',
       payment_amount: 400,
       payment_confirmed_at: '2099-05-01T00:00:00Z',
     };

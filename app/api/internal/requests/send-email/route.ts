@@ -12,8 +12,8 @@ import {
 import { recordInternalNotification } from '@/app/lib/internal-notifications';
 import { normalizeLocale } from '@/app/lib/locale';
 import { parseRequestMetadata } from '@/app/lib/request-metadata';
-import { calculateShuttleTotal, getShuttleCustomerPriceDetails } from '@/app/lib/shuttle-pricing';
-import { hasVerifiedPayment, PAYMENT_REQUIRED_MESSAGE } from '@/app/lib/booking-payment';
+import { getShuttleCustomerPriceDetails } from '@/app/lib/shuttle-pricing';
+import { hasVerifiedPayment, getReservationExpectedTotal, getShuttleExpectedTotal, positiveTotal, PAYMENT_REQUIRED_MESSAGE, QUOTE_REQUIRED_MESSAGE } from '@/app/lib/booking-payment';
 import type { Database } from '@/types/database.types';
 
 type RequestKind = 'tour' | 'guide' | 'shuttle';
@@ -27,12 +27,6 @@ type ReservationEmailRow = ReservationRow & {
 
 type ShuttleEmailRow = ShuttleBookingRow & {
   customer_locale?: string | null;
-};
-
-type GuidePriceDetails = {
-  price?: number;
-  priceText?: string;
-  priceLabelOverride?: string;
 };
 
 const TEMPLATE_WHITELIST: ManualTemplate[] = ['payment_instructions', 'not_available', 'booking_confirmed', 'provider_confirmation'];
@@ -161,78 +155,6 @@ function getPaymentOptions(locale: string, requestId: string, serviceName: strin
   });
 
   return options;
-}
-
-async function getGuidePriceDetails(
-  reservation: ReservationEmailRow,
-  locale: string,
-  metadataPrice?: number
-): Promise<GuidePriceDetails> {
-  if (typeof reservation.total_price === 'number') {
-    return { price: reservation.total_price };
-  }
-
-  if (typeof metadataPrice === 'number') {
-    return { price: metadataPrice };
-  }
-
-  if (!reservation.guide_service_id) {
-    return {};
-  }
-
-  const serviceResult = await supabaseAdmin
-    .from('guide_services')
-    .select('price_from, price_to')
-    .eq('id', reservation.guide_service_id)
-    .maybeSingle<{ price_from: number | null; price_to: number | null }>();
-
-  if (serviceResult.error) {
-    logger.warn('Unable to resolve guide service price for manual email:', serviceResult.error);
-    return {};
-  }
-
-  const from = serviceResult.data?.price_from;
-  const to = serviceResult.data?.price_to;
-
-  if (typeof from === 'number' && typeof to === 'number') {
-    if (from === to) {
-      return { price: from };
-    }
-
-    return {
-      priceText: `Q${from.toFixed(2)} - Q${to.toFixed(2)}`,
-      priceLabelOverride: locale.startsWith('en') ? 'Estimated range' : 'Rango estimado',
-    };
-  }
-
-  if (typeof from === 'number') {
-    return { price: from };
-  }
-
-  if (typeof to === 'number') {
-    return { price: to };
-  }
-
-  return {};
-}
-
-
-async function getShuttleRoutePrice(origin: string, destination: string, type: string): Promise<number | undefined> {
-  const routeResult = await supabaseAdmin
-    .from('shuttle_routes')
-    .select('price')
-    .eq('origin', origin)
-    .eq('destination', destination)
-    .eq('type', type)
-    .limit(1)
-    .maybeSingle<{ price: number | null }>();
-
-  if (routeResult.error) {
-    logger.warn('Unable to resolve shuttle route price for manual email:', routeResult.error);
-    return undefined;
-  }
-
-  return typeof routeResult.data?.price === 'number' ? routeResult.data.price : undefined;
 }
 
 function appendAuditNote(previous: string | null, actor: string, template: ManualTemplate): string {
@@ -413,9 +335,13 @@ export async function POST(request: Request) {
       }
 
       const reservation = reservationResult.data;
+      const customerTotal = getReservationExpectedTotal(reservation) ?? undefined;
       if ((template === 'booking_confirmed' || template === 'provider_confirmation') &&
-          (!hasVerifiedPayment(reservation, reservation.total_price) || !['confirmed', 'completed'].includes(reservation.status ?? ''))) {
+          (!hasVerifiedPayment(reservation, customerTotal) || !['confirmed', 'completed'].includes(reservation.status ?? ''))) {
         return NextResponse.json({ error: PAYMENT_REQUIRED_MESSAGE }, { status: 409 });
+      }
+      if (template === 'payment_instructions' && (customerTotal === undefined || reservation.status !== 'processing')) {
+        return NextResponse.json({ error: customerTotal === undefined ? QUOTE_REQUIRED_MESSAGE : 'Inicia la gestión antes de solicitar el pago.' }, { status: 409 });
       }
       if (template === 'payment_instructions' && ['paid', 'refunded'].includes(reservation.payment_status ?? '')) {
         return NextResponse.json({ error: 'Esta solicitud ya tiene un pago registrado.' }, { status: 409 });
@@ -515,11 +441,6 @@ export async function POST(request: Request) {
         });
       }
 
-      const guidePriceDetails =
-        kind === 'guide'
-          ? await getGuidePriceDetails(reservation, locale, metadata.price)
-          : {};
-
       let pickupTime: string | undefined;
       let meetingPoint: string | undefined;
 
@@ -543,12 +464,6 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Esta reserva usa un correo de prueba. Cambia el cliente a un correo real antes de enviar.' }, { status: 400 });
       }
 
-      const customerTotal =
-        kind === 'guide'
-          ? guidePriceDetails.price
-          : typeof reservation.total_price === 'number'
-            ? reservation.total_price
-            : metadata.price;
       const { subject, react } = buildCustomerActionEmail({
         template,
         locale,
@@ -559,8 +474,6 @@ export async function POST(request: Request) {
         date: reservation.date,
         travelers: reservation.number_of_people,
         price: customerTotal,
-        priceText: kind === 'guide' ? guidePriceDetails.priceText : undefined,
-        priceLabelOverride: kind === 'guide' ? guidePriceDetails.priceLabelOverride : undefined,
         requestId: reservation.id,
         paymentOptions: getPaymentOptions(locale, reservation.id, serviceName, customerTotal),
         pickupTime,
@@ -612,7 +525,7 @@ export async function POST(request: Request) {
             }
           : {};
 
-      await supabaseAdmin
+      let emailUpdateQuery = supabaseAdmin
         .from('reservations')
         .update({
           admin_notes: appendAuditNote(reservation.admin_notes, actor, template),
@@ -620,6 +533,15 @@ export async function POST(request: Request) {
           ...paymentUpdate,
         } as Database['public']['Tables']['reservations']['Update'])
         .eq('id', reservation.id);
+      // An email sent concurrently with a received payment must not revert that payment.
+      if (template === 'payment_instructions') {
+        emailUpdateQuery = emailUpdateQuery.eq('payment_status', reservation.payment_status ?? 'unpaid');
+        emailUpdateQuery = reservation.payment_updated_at == null
+          ? emailUpdateQuery.is('payment_updated_at', null)
+          : emailUpdateQuery.eq('payment_updated_at', reservation.payment_updated_at);
+      }
+      const emailUpdate = await emailUpdateQuery;
+      if (emailUpdate.error) logger.warn('Could not update email status after delivery:', emailUpdate.error);
 
       return NextResponse.json({
         success: true,
@@ -639,9 +561,13 @@ export async function POST(request: Request) {
     }
 
     const shuttle = shuttleResult.data;
+    const shuttleTotal = getShuttleExpectedTotal(shuttle) ?? undefined;
     if ((template === 'booking_confirmed' || template === 'provider_confirmation') &&
-        (!hasVerifiedPayment(shuttle, calculateShuttleTotal(shuttle.price, shuttle.passengers, shuttle.type)) || !['confirmed', 'completed'].includes(shuttle.status ?? ''))) {
+        (!hasVerifiedPayment(shuttle, shuttleTotal) || !['confirmed', 'completed'].includes(shuttle.status ?? ''))) {
       return NextResponse.json({ error: PAYMENT_REQUIRED_MESSAGE }, { status: 409 });
+    }
+    if (template === 'payment_instructions' && (shuttleTotal === undefined || shuttle.status !== 'processing')) {
+      return NextResponse.json({ error: shuttleTotal === undefined ? QUOTE_REQUIRED_MESSAGE : 'Inicia la gestión antes de solicitar el pago.' }, { status: 409 });
     }
     if (template === 'payment_instructions' && ['paid', 'refunded'].includes(shuttle.payment_status ?? '')) {
       return NextResponse.json({ error: 'Esta solicitud ya tiene un pago registrado.' }, { status: 409 });
@@ -712,12 +638,9 @@ export async function POST(request: Request) {
     const metadata = parseRequestMetadata(shuttle.admin_notes);
     const locale = normalizeLocale(shuttle.customer_locale ?? metadata.locale);
     const serviceName = `${shuttle.route_origin} → ${shuttle.route_destination}`;
-    const price = typeof shuttle.price === 'number'
-      ? shuttle.price
-      : typeof metadata.price === 'number'
-      ? metadata.price
-      : await getShuttleRoutePrice(shuttle.route_origin, shuttle.route_destination, shuttle.type ?? 'shared');
-    const priceDetails = getShuttleCustomerPriceDetails(price, shuttle.passengers, shuttle.type, locale);
+    const priceDetails: ReturnType<typeof getShuttleCustomerPriceDetails> = positiveTotal(shuttle.price) !== null
+      ? getShuttleCustomerPriceDetails(shuttle.price ?? undefined, shuttle.passengers, shuttle.type, locale)
+      : { price: shuttleTotal };
     const { subject, react } = buildCustomerActionEmail({
       template,
       locale,
@@ -789,7 +712,7 @@ export async function POST(request: Request) {
           }
         : {};
 
-    await supabaseAdmin
+    let emailUpdateQuery = supabaseAdmin
       .from('shuttle_bookings')
       .update({
         admin_notes: appendAuditNote(shuttle.admin_notes, actor, template),
@@ -797,6 +720,15 @@ export async function POST(request: Request) {
         ...paymentUpdate,
       } as Database['public']['Tables']['shuttle_bookings']['Update'])
       .eq('id', shuttle.id);
+    // An email sent concurrently with a received payment must not revert that payment.
+    if (template === 'payment_instructions') {
+      emailUpdateQuery = emailUpdateQuery.eq('payment_status', shuttle.payment_status ?? 'unpaid');
+      emailUpdateQuery = shuttle.payment_updated_at == null
+        ? emailUpdateQuery.is('payment_updated_at', null)
+        : emailUpdateQuery.eq('payment_updated_at', shuttle.payment_updated_at);
+    }
+    const emailUpdate = await emailUpdateQuery;
+    if (emailUpdate.error) logger.warn('Could not update email status after delivery:', emailUpdate.error);
 
     return NextResponse.json({
       success: true,

@@ -195,7 +195,7 @@ async function main() {
 
   const supabase = createClient(supabaseEnv.API_URL, supabaseEnv.SERVICE_ROLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
   const server = startServer(supabaseEnv);
-  const createdIds: { shuttle?: string; tour?: string; agency?: string; tourFixture?: string; authUser?: string; adminEmail?: string; routeFixtures?: string[] } = {};
+  const createdIds: { shuttle?: string; tour?: string; privateShuttle?: string; agency?: string; tourFixture?: string; authUser?: string; adminEmail?: string; routeFixtures?: string[] } = {};
   const testIp = `203.0.113.${Math.floor(Math.random() * 200) + 1}`;
 
   try {
@@ -364,11 +364,11 @@ async function main() {
 
     // Full manual payment flow on both booking types.
     const cases = [
-      { kind: 'shuttle', id: createdIds.shuttle, expected: 425 * 2, table: 'shuttle_bookings' },
-      { kind: 'tour', id: createdIds.tour, expected: 350 * 2, table: 'reservations' },
+      { kind: 'shuttle', id: createdIds.shuttle, expected: 425 * 2, table: 'shuttle_bookings', location: 'mandalas_pueblo' },
+      { kind: 'tour', id: createdIds.tour, expected: 350 * 2, table: 'reservations', location: 'mandalas_hideout' },
     ] as const;
     for (const booking of cases) {
-      const { kind, id, expected, table } = booking;
+      const { kind, id, expected, table, location } = booking;
       await adminRequest(paymentPath, { kind, id, paymentStatus: 'paid', paymentAmount: expected }, 401, 'PATCH', false);
       await adminRequest(statusPath, { kind, id, currentStatus: 'pending', nextStatus: 'processing' }, 200);
       await adminRequest(statusPath, { kind, id, currentStatus: 'processing', nextStatus: 'confirmed' }, 409);
@@ -382,13 +382,14 @@ async function main() {
         throw new Error(`${kind}: unpaid/partial payment unexpectedly changed confirmation state`);
       }
 
-      await adminRequest(paymentPath, { kind, id, paymentStatus: 'paid', paymentMethod: 'cash', paymentAmount: expected }, 200);
+      await adminRequest(paymentPath, { kind, id, paymentStatus: 'paid', paymentMethod: 'cash', paymentAmount: expected }, 400);
+      await adminRequest(paymentPath, { kind, id, paymentStatus: 'paid', paymentMethod: 'cash', paymentAmount: expected, paymentLocation: location }, 200);
       await adminRequest(statusPath, { kind, id, currentStatus: 'processing', nextStatus: 'confirmed' }, 200);
       await adminRequest(emailPath, { kind, id, template: 'booking_confirmed' }, 200, 'POST');
       await adminRequest(paymentPath, { kind, id, paymentStatus: 'unpaid' }, 409);
-      const after = await supabase.from(table).select('status,payment_status,payment_method,payment_amount,payment_confirmed_at').eq('id', id).single();
+      const after = await supabase.from(table).select('status,payment_status,payment_method,payment_location,payment_amount,payment_confirmed_at').eq('id', id).single();
       if (after.error) throw after.error;
-      if (after.data.status !== 'confirmed' || after.data.payment_status !== 'paid' || after.data.payment_method !== 'cash' ||
+      if (after.data.status !== 'confirmed' || after.data.payment_status !== 'paid' || after.data.payment_method !== 'cash' || after.data.payment_location !== location ||
           Number(after.data.payment_amount) !== expected || !after.data.payment_confirmed_at) {
         throw new Error(`${kind}: final confirmed payment state incorrect`);
       }
@@ -400,15 +401,38 @@ async function main() {
       console.log(`PASS: ${kind} verified full payment, rejected unauthenticated/partial/unpaid confirmation and simulated confirmation email`);
     }
 
+    // A custom/private booking is unpriced until reception records the agreed total.
+    const custom = await postJson('/api/shuttles/reserve', {
+      customerName: 'E2E Private Quote', customerEmail: `e2e-private-${runId}@booking-test.invalid`, customerWhatsapp: '50255550003',
+      routeOrigin: `Custom ${origin}`, routeDestination: destination, date: travelDate, time: '09:00',
+      passengers: 2, pickupLocation: 'Hotel E2E San Pedro', type: 'private',
+    }, testIp);
+    if (custom.status !== 200 || !custom.json?.bookingId) throw new Error(`Custom private request failed: ${JSON.stringify(custom.json)}`);
+    createdIds.privateShuttle = custom.json.bookingId;
+    const privateId = createdIds.privateShuttle;
+    await adminRequest(statusPath, { kind: 'shuttle', id: privateId, currentStatus: 'pending', nextStatus: 'processing' }, 200);
+    await adminRequest(emailPath, { kind: 'shuttle', id: privateId, template: 'payment_instructions' }, 409, 'POST');
+    await adminRequest(paymentPath, { kind: 'shuttle', id: privateId, paymentStatus: 'paid', paymentAmount: 1, paymentMethod: 'bank_transfer' }, 409);
+    await adminRequest(paymentPath, { kind: 'shuttle', id: privateId, action: 'quote', quotedTotal: 1250 }, 200);
+    await adminRequest(paymentPath, { kind: 'shuttle', id: privateId, action: 'quote', quotedTotal: 1 }, 409);
+    await adminRequest(emailPath, { kind: 'shuttle', id: privateId, template: 'payment_instructions' }, 200, 'POST');
+    await adminRequest(paymentPath, { kind: 'shuttle', id: privateId, paymentStatus: 'paid', paymentAmount: 1249, paymentMethod: 'bank_transfer' }, 400);
+    await adminRequest(paymentPath, { kind: 'shuttle', id: privateId, paymentStatus: 'paid', paymentAmount: 1250, paymentMethod: 'bank_transfer' }, 200);
+    await adminRequest(statusPath, { kind: 'shuttle', id: privateId, currentStatus: 'processing', nextStatus: 'confirmed' }, 200);
+    const customRow = await supabase.from('shuttle_bookings').select('status,price,quoted_total,payment_status,payment_amount,payment_location').eq('id', privateId).single();
+    if (customRow.error) throw customRow.error;
+    if (customRow.data.status !== 'confirmed' || customRow.data.price !== null || Number(customRow.data.quoted_total) !== 1250 || customRow.data.payment_status !== 'paid' || Number(customRow.data.payment_amount) !== 1250 || customRow.data.payment_location !== null) throw new Error('Custom quote and verified payment not persisted correctly.');
+    console.log('PASS: unpriced private shuttle requires separate quote, verified full transfer, and preserves custom amount');
+
     console.log('Booking E2E passed');
     console.log(`- Shuttle booking: ${createdIds.shuttle}`);
     console.log(`- Tour reservation: ${createdIds.tour}`);
     console.log('- Internal notifications: 6');
     console.log('- Notification jobs: 6');
-    console.log(`- Rate limit bucket: ${testIp} count=3`);
+    console.log(`- Rate limit bucket: ${testIp} count=3 (initial booking checks)`);
   } finally {
     if (!KEEP_RECORDS) {
-      const ids = [createdIds.shuttle, createdIds.tour].filter(Boolean) as string[];
+      const ids = [createdIds.shuttle, createdIds.tour, createdIds.privateShuttle].filter(Boolean) as string[];
       if (ids.length > 0) {
         await supabase.from('internal_request_notifications').delete().in('request_id', ids);
         await supabase.from('notification_jobs').delete().in('request_id', ids);
@@ -417,6 +441,7 @@ async function main() {
       if (createdIds.shuttle) {
         await supabase.from('shuttle_bookings').delete().eq('id', createdIds.shuttle);
       }
+      if (createdIds.privateShuttle) await supabase.from('shuttle_bookings').delete().eq('id', createdIds.privateShuttle);
       if (createdIds.tour) {
         await supabase.from('reservations').delete().eq('id', createdIds.tour);
       }

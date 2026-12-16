@@ -74,11 +74,8 @@ function createMaybeSingleSelectQuery(result: unknown) {
 }
 
 function createUpdateQuery(result: unknown, updateSpy = vi.fn()) {
-  return {
-    update: updateSpy.mockReturnValue({
-      eq: vi.fn().mockResolvedValue(result),
-    }),
-  };
+  const query = { eq: vi.fn().mockReturnThis(), is: vi.fn().mockReturnThis(), then: (resolve: (value: unknown) => unknown) => Promise.resolve(result).then(resolve) };
+  return { update: updateSpy.mockReturnValue(query) };
 }
 
 describe('POST /api/internal/requests/send-email', () => {
@@ -136,6 +133,13 @@ describe('POST /api/internal/requests/send-email', () => {
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
+  it('does not send payment instructions until an unpriced reservation has a quote', async () => {
+    mocks.from.mockReturnValue(createSingleSelectQuery({ data: { id: 'shuttle-1', status: 'processing', price: null, type: 'private', passengers: 2, payment_status: 'unpaid' }, error: null }));
+    const response = await POST(createRequest({ kind: 'shuttle', id: 'shuttle-1', template: 'payment_instructions' }));
+    expect(response.status).toBe(409);
+    expect(mocks.sendManualCustomerEmail).not.toHaveBeenCalled();
+  });
+
   it('sends a shuttle customer email and records delivery status', async () => {
     const updateSpy = vi.fn();
     const shuttle = {
@@ -149,6 +153,9 @@ describe('POST /api/internal/requests/send-email', () => {
       passengers: 2,
       pickup_location: 'Hotel Unit',
       type: 'shared',
+      status: 'processing',
+      payment_status: 'unpaid',
+      payment_updated_at: null,
       price: 150,
       customer_locale: 'es',
       admin_notes: '[[meta:locale=es]]',
@@ -216,6 +223,8 @@ describe('POST /api/internal/requests/send-email', () => {
       status: 'confirmed',
       price: 200,
       payment_status: 'paid',
+      payment_method: 'cash',
+      payment_location: 'mandalas_hideout',
       payment_amount: 400,
       payment_confirmed_at: '2099-05-01T00:00:00Z',
       customer_name: 'Shuttle Customer',
@@ -307,6 +316,8 @@ describe('POST /api/internal/requests/send-email', () => {
       price: 200,
       status: 'confirmed',
       payment_status: 'paid',
+      payment_method: 'cash',
+      payment_location: 'mandalas_hideout',
       payment_amount: 400,
       payment_confirmed_at: '2099-05-01T00:00:00Z',
       customer_locale: 'es',

@@ -13,8 +13,8 @@ import { recordInternalNotification } from '@/app/lib/internal-notifications';
 import { normalizeLocale } from '@/app/lib/locale';
 import logger from '@/app/lib/logger';
 import { parseRequestMetadata } from '@/app/lib/request-metadata';
-import { calculateShuttleTotal, getShuttleCustomerPriceDetails } from '@/app/lib/shuttle-pricing';
-import { hasVerifiedPayment, PAYMENT_REQUIRED_MESSAGE } from '@/app/lib/booking-payment';
+import { getShuttleCustomerPriceDetails } from '@/app/lib/shuttle-pricing';
+import { hasVerifiedPayment, getReservationExpectedTotal, getShuttleExpectedTotal, PAYMENT_REQUIRED_MESSAGE } from '@/app/lib/booking-payment';
 import type { Database } from '@/types/database.types';
 
 type ReservationRow = Database['public']['Tables']['reservations']['Row'];
@@ -244,7 +244,7 @@ async function notifyTourCancellation(
         bookingOptionName: metadata.bookingOptionName,
         date: reservation.date,
         travelers: reservation.number_of_people,
-        price: typeof reservation.total_price === 'number' ? reservation.total_price : metadata.price,
+        price: getReservationExpectedTotal(reservation) ?? undefined,
         requestId: reservation.id,
         cancellationReason: note,
     });
@@ -501,7 +501,9 @@ async function notifyShuttleCancellation(
         : typeof metadata.price === 'number'
             ? metadata.price
             : undefined;
-    const priceDetails = getShuttleCustomerPriceDetails(unitOrTotalPrice, shuttle.passengers, shuttle.type, locale);
+    const priceDetails: ReturnType<typeof getShuttleCustomerPriceDetails> = shuttle.quoted_total != null && shuttle.price == null
+        ? { price: shuttle.quoted_total }
+        : getShuttleCustomerPriceDetails(unitOrTotalPrice, shuttle.passengers, shuttle.type, locale);
     const { subject, react } = buildCustomerActionEmail({
         template: 'booking_cancelled',
         locale,
@@ -700,7 +702,7 @@ export async function PATCH(request: Request) {
                 return NextResponse.json({ error: noteValidationError }, { status: 400 });
             }
 
-            if (nextStatusRaw === 'confirmed' && !hasVerifiedPayment(reservationResult.data, reservationResult.data.total_price)) {
+            if (nextStatusRaw === 'confirmed' && !hasVerifiedPayment(reservationResult.data, getReservationExpectedTotal(reservationResult.data))) {
                 return NextResponse.json({ error: PAYMENT_REQUIRED_MESSAGE }, { status: 409 });
             }
 
@@ -864,7 +866,7 @@ export async function PATCH(request: Request) {
             return NextResponse.json({ error: noteValidationError }, { status: 400 });
         }
 
-        const shuttleTotal = calculateShuttleTotal(shuttleResult.data.price, shuttleResult.data.passengers, shuttleResult.data.type);
+        const shuttleTotal = getShuttleExpectedTotal(shuttleResult.data);
         if (nextStatusRaw === 'confirmed' && !hasVerifiedPayment(shuttleResult.data, shuttleTotal)) {
             return NextResponse.json({ error: PAYMENT_REQUIRED_MESSAGE }, { status: 409 });
         }
