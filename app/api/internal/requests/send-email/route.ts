@@ -12,7 +12,8 @@ import {
 import { recordInternalNotification } from '@/app/lib/internal-notifications';
 import { normalizeLocale } from '@/app/lib/locale';
 import { parseRequestMetadata } from '@/app/lib/request-metadata';
-import { getShuttleCustomerPriceDetails } from '@/app/lib/shuttle-pricing';
+import { calculateShuttleTotal, getShuttleCustomerPriceDetails } from '@/app/lib/shuttle-pricing';
+import { hasVerifiedPayment, PAYMENT_REQUIRED_MESSAGE } from '@/app/lib/booking-payment';
 import type { Database } from '@/types/database.types';
 
 type RequestKind = 'tour' | 'guide' | 'shuttle';
@@ -412,6 +413,13 @@ export async function POST(request: Request) {
       }
 
       const reservation = reservationResult.data;
+      if ((template === 'booking_confirmed' || template === 'provider_confirmation') &&
+          (!hasVerifiedPayment(reservation, reservation.total_price) || !['confirmed', 'completed'].includes(reservation.status ?? ''))) {
+        return NextResponse.json({ error: PAYMENT_REQUIRED_MESSAGE }, { status: 409 });
+      }
+      if (template === 'payment_instructions' && ['paid', 'refunded'].includes(reservation.payment_status ?? '')) {
+        return NextResponse.json({ error: 'Esta solicitud ya tiene un pago registrado.' }, { status: 409 });
+      }
       const metadata = parseRequestMetadata(reservation.admin_notes);
       const locale = normalizeLocale(reservation.customer_locale ?? metadata.locale);
       const fallbackService =
@@ -596,7 +604,7 @@ export async function POST(request: Request) {
       });
 
       const paymentUpdate =
-        template === 'payment_instructions'
+        template === 'payment_instructions' && reservation.payment_status !== 'proof_received'
           ? {
               payment_status: 'payment_requested',
               payment_amount: customerTotal,
@@ -631,6 +639,13 @@ export async function POST(request: Request) {
     }
 
     const shuttle = shuttleResult.data;
+    if ((template === 'booking_confirmed' || template === 'provider_confirmation') &&
+        (!hasVerifiedPayment(shuttle, calculateShuttleTotal(shuttle.price, shuttle.passengers, shuttle.type)) || !['confirmed', 'completed'].includes(shuttle.status ?? ''))) {
+      return NextResponse.json({ error: PAYMENT_REQUIRED_MESSAGE }, { status: 409 });
+    }
+    if (template === 'payment_instructions' && ['paid', 'refunded'].includes(shuttle.payment_status ?? '')) {
+      return NextResponse.json({ error: 'Esta solicitud ya tiene un pago registrado.' }, { status: 409 });
+    }
 
     if (template === 'provider_confirmation') {
       const agencyEmail = await getShuttleAgencyEmail(
@@ -766,7 +781,7 @@ export async function POST(request: Request) {
     });
 
     const paymentUpdate =
-      template === 'payment_instructions'
+      template === 'payment_instructions' && shuttle.payment_status !== 'proof_received'
         ? {
             payment_status: 'payment_requested',
             payment_amount: priceDetails.price,

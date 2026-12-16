@@ -67,25 +67,21 @@ create index if not exists idx_reservations_payment_status
 create index if not exists idx_shuttle_bookings_payment_status
   on public.shuttle_bookings(payment_status);
 
+-- Historical operational states are not evidence of payment. Do not synthesize paid status or confirmation timestamps.
+-- Reception must reconcile legacy bookings against actual payment evidence.
 update public.reservations
 set
   payment_status = case
-    when status in ('confirmed', 'completed') then 'paid'
     when admin_notes ~* 'email:payment_instructions' then 'payment_requested'
     else payment_status
   end,
   payment_amount = coalesce(payment_amount, total_price),
-  payment_confirmed_at = case
-    when status in ('confirmed', 'completed') then coalesce(payment_confirmed_at, confirmed_at, updated_at, created_at)
-    else payment_confirmed_at
-  end,
   payment_updated_at = coalesce(payment_updated_at, updated_at, created_at)
 where payment_status = 'unpaid';
 
 update public.shuttle_bookings
 set
   payment_status = case
-    when status in ('confirmed', 'completed') then 'paid'
     when admin_notes ~* 'email:payment_instructions' then 'payment_requested'
     else payment_status
   end,
@@ -97,10 +93,6 @@ set
       else price * greatest(passengers, 1)
     end
   ),
-  payment_confirmed_at = case
-    when status in ('confirmed', 'completed') then coalesce(payment_confirmed_at, confirmed_at, created_at)
-    else payment_confirmed_at
-  end,
   payment_updated_at = coalesce(payment_updated_at, created_at)
 where payment_status = 'unpaid';
 

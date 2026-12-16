@@ -95,6 +95,7 @@ describe('PATCH /api/internal/requests/payment', () => {
         data: {
           id: 'reservation-1',
           admin_notes: null,
+          status: 'processing',
           payment_amount: null,
           payment_confirmed_at: null,
           total_price: 700,
@@ -136,6 +137,16 @@ describe('PATCH /api/internal/requests/payment', () => {
     }));
   });
 
+  it('does not mark a partial payment as paid', async () => {
+    const query = createSelectThenUpdateQuery({
+      data: { id: 'reservation-1', status: 'processing', total_price: 700, payment_amount: null }, error: null,
+    }, { data: null, error: null });
+    mocks.from.mockReturnValue(query);
+    const response = await PATCH(createRequest({ kind: 'tour', id: 'reservation-1', paymentStatus: 'paid', paymentAmount: 1 }));
+    expect(response.status).toBe(400);
+    expect(query.updateSpy).not.toHaveBeenCalled();
+  });
+
   it('calculates the shared shuttle payment amount from unit price and passengers', async () => {
     const updateSpy = vi.fn();
     const query = createSelectThenUpdateQuery(
@@ -143,6 +154,7 @@ describe('PATCH /api/internal/requests/payment', () => {
         data: {
           id: 'shuttle-1',
           admin_notes: null,
+          status: 'processing',
           payment_amount: null,
           payment_confirmed_at: null,
           price: 200,

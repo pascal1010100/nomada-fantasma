@@ -13,7 +13,8 @@ import { recordInternalNotification } from '@/app/lib/internal-notifications';
 import { normalizeLocale } from '@/app/lib/locale';
 import logger from '@/app/lib/logger';
 import { parseRequestMetadata } from '@/app/lib/request-metadata';
-import { getShuttleCustomerPriceDetails } from '@/app/lib/shuttle-pricing';
+import { calculateShuttleTotal, getShuttleCustomerPriceDetails } from '@/app/lib/shuttle-pricing';
+import { hasVerifiedPayment, PAYMENT_REQUIRED_MESSAGE } from '@/app/lib/booking-payment';
 import type { Database } from '@/types/database.types';
 
 type ReservationRow = Database['public']['Tables']['reservations']['Row'];
@@ -699,6 +700,10 @@ export async function PATCH(request: Request) {
                 return NextResponse.json({ error: noteValidationError }, { status: 400 });
             }
 
+            if (nextStatusRaw === 'confirmed' && !hasVerifiedPayment(reservationResult.data, reservationResult.data.total_price)) {
+                return NextResponse.json({ error: PAYMENT_REQUIRED_MESSAGE }, { status: 409 });
+            }
+
             const updatePayload: Database['public']['Tables']['reservations']['Update'] = {
                 status: nextStatusRaw,
             };
@@ -718,6 +723,11 @@ export async function PATCH(request: Request) {
                 ? updateQuery.is('status', null)
                 : updateQuery.eq('status', persistedCurrentStatusRaw);
 
+            if (nextStatusRaw === 'confirmed') {
+                updateQuery = updateQuery.eq('payment_status', 'paid')
+                    .eq('payment_amount', reservationResult.data.payment_amount!)
+                    .eq('payment_confirmed_at', reservationResult.data.payment_confirmed_at!);
+            }
             const updateResult = await updateQuery
                 .select('id,status')
                 .maybeSingle();
@@ -854,6 +864,11 @@ export async function PATCH(request: Request) {
             return NextResponse.json({ error: noteValidationError }, { status: 400 });
         }
 
+        const shuttleTotal = calculateShuttleTotal(shuttleResult.data.price, shuttleResult.data.passengers, shuttleResult.data.type);
+        if (nextStatusRaw === 'confirmed' && !hasVerifiedPayment(shuttleResult.data, shuttleTotal)) {
+            return NextResponse.json({ error: PAYMENT_REQUIRED_MESSAGE }, { status: 409 });
+        }
+
         const updatePayload: Database['public']['Tables']['shuttle_bookings']['Update'] = {
             status: nextStatusRaw,
         };
@@ -873,6 +888,11 @@ export async function PATCH(request: Request) {
             ? updateQuery.is('status', null)
             : updateQuery.eq('status', persistedCurrentStatusRaw);
 
+        if (nextStatusRaw === 'confirmed') {
+            updateQuery = updateQuery.eq('payment_status', 'paid')
+                .eq('payment_amount', shuttleResult.data.payment_amount!)
+                .eq('payment_confirmed_at', shuttleResult.data.payment_confirmed_at!);
+        }
         const updateResult = await updateQuery
             .select('id,status')
             .maybeSingle();

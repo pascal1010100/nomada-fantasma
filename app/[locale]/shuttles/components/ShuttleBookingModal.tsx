@@ -192,6 +192,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                     customerName: name,
                     customerEmail: email,
                     customerWhatsapp: whatsapp,
+                    routeId: isCustom ? undefined : shuttle.id,
                     routeOrigin: isCustom ? customOrigin : shuttle.origin,
                     routeDestination: isCustom ? customDestination : shuttle.destination,
                     date,

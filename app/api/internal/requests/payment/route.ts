@@ -39,9 +39,10 @@ function normalizePaymentMethod(value: unknown): PaymentMethod | null {
 
 function normalizePaymentAmount(value: unknown): number | null | undefined {
   if (value === null || value === undefined || value === '') return undefined;
-  const amount = typeof value === 'number' ? value : Number(value);
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  const amount = Number(Number(value).toFixed(2));
   if (!Number.isFinite(amount) || amount <= 0) return null;
-  return Number(amount.toFixed(2));
+  return amount;
 }
 
 function resolveReservationAmount(row: ReservationRow, requestedAmount: number | undefined): number | null {
@@ -100,6 +101,15 @@ export async function PATCH(request: Request) {
     const paymentAmount = kind === 'shuttle'
       ? resolveShuttleAmount(existing as ShuttleBookingRow, normalizedAmount)
       : resolveReservationAmount(existing as ReservationRow, normalizedAmount);
+    const expectedAmount = kind === 'shuttle'
+      ? calculateShuttleTotal((existing as ShuttleBookingRow).price, (existing as ShuttleBookingRow).passengers, (existing as ShuttleBookingRow).type)
+      : (existing as ReservationRow).total_price;
+    if (paymentStatus === 'paid' && (paymentAmount === null || paymentAmount <= 0 || (typeof expectedAmount === 'number' && expectedAmount > paymentAmount))) {
+      return NextResponse.json({ error: 'Para marcar pagado se requiere un importe positivo que cubra el total de la reserva.' }, { status: 400 });
+    }
+    if (existing.status === 'confirmed' && existing.payment_status === 'paid' && paymentStatus !== 'paid') {
+      return NextResponse.json({ error: 'Cancela la reserva confirmada antes de revertir su pago.' }, { status: 409 });
+    }
     const confirmedAt = paymentStatus === 'paid'
       ? ('payment_confirmed_at' in existing && existing.payment_confirmed_at ? existing.payment_confirmed_at : now)
       : paymentStatus === 'refunded' || paymentStatus === 'failed' || paymentStatus === 'unpaid'
@@ -110,7 +120,7 @@ export async function PATCH(request: Request) {
 
     const updatePayload = {
       payment_status: paymentStatus,
-      payment_method: paymentMethod,
+      payment_method: paymentMethod ?? existing.payment_method,
       payment_amount: paymentAmount,
       payment_confirmed_at: confirmedAt,
       payment_updated_at: now,
@@ -120,10 +130,11 @@ export async function PATCH(request: Request) {
       ),
     };
 
-    const updateResult = await supabaseAdmin
-      .from(table)
-      .update(updatePayload)
-      .eq('id', id)
+    let updateQuery = supabaseAdmin.from(table).update(updatePayload).eq('id', id);
+    updateQuery = existing.status === null
+      ? updateQuery.is('status', null)
+      : updateQuery.eq('status', existing.status);
+    const updateResult = await updateQuery
       .select('id,payment_status,payment_method,payment_amount,payment_confirmed_at,payment_updated_at')
       .single();
 

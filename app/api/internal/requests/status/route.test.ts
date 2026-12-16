@@ -231,7 +231,7 @@ describe('PATCH /api/internal/requests/status', () => {
     expect(json.error).toBe('Nota requerida para mover a cancelled.');
   });
 
-  it('confirms a shuttle without marking it as paid', async () => {
+  it('confirms a shuttle with verified payment without rewriting payment fields', async () => {
     const updateSpy = vi.fn();
     const transitionInsert = createInsertQuery({ error: null });
     const statusUpdate = createStatusUpdateQuery({
@@ -257,9 +257,9 @@ describe('PATCH /api/internal/requests/status', () => {
       pickup_location: 'Hotel Unit',
       type: 'shared',
       price: 200,
-      payment_status: 'payment_requested',
+      payment_status: 'paid',
       payment_amount: 400,
-      payment_confirmed_at: null,
+      payment_confirmed_at: '2099-05-01T00:00:00Z',
     };
     let shuttleCalls = 0;
 
@@ -300,6 +300,16 @@ describe('PATCH /api/internal/requests/status', () => {
       to: 'agency@example.com',
       bookingId: 'shuttle-1',
     }));
+  });
+
+  it('rejects confirmation of an unpaid shuttle before notifying its provider', async () => {
+    mocks.from.mockImplementation((table: string) => {
+      if (table === 'shuttle_bookings') return createSingleSelectQuery({ data: { id: 'shuttle-1', status: 'processing', price: 200, passengers: 2, type: 'shared', payment_status: 'payment_requested', payment_amount: 400 }, error: null });
+      throw new Error(`Unexpected table ${table}`);
+    });
+    const response = await PATCH(createRequest({ kind: 'shuttle', id: 'shuttle-1', currentStatus: 'processing', nextStatus: 'confirmed' }));
+    expect(response.status).toBe(409);
+    expect(mocks.sendShuttleProviderConfirmationEmail).not.toHaveBeenCalled();
   });
 
   it('uses the full shared shuttle total when sending cancellation email', async () => {
