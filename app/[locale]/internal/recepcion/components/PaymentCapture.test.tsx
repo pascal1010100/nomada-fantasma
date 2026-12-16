@@ -12,7 +12,8 @@ describe('PaymentCapture', () => {
         const button = screen.getByRole('button', { name: 'Guardar cotización' }) as HTMLButtonElement;
         expect(button.disabled).toBe(true);
         fireEvent.change(screen.getByLabelText('Cotización total (Q)'), { target: { value: '1250' } });
-        fireEvent.click(button);
+        expect(button.disabled).toBe(false);
+        fireEvent.submit(button.form!);
         expect(onQuote).toHaveBeenCalledWith({ quotedTotal: 1250 });
         expect(onPaid).not.toHaveBeenCalled();
     });
@@ -27,12 +28,14 @@ describe('PaymentCapture', () => {
         fireEvent.change(screen.getByLabelText('Método de pago'), { target: { value: 'cash' } });
         fireEvent.change(screen.getByLabelText('Sede (obligatoria)'), { target: { value: 'mandalas_pueblo' } });
         expect(button.disabled).toBe(true);
+        fireEvent.submit(button.form!);
+        expect(onPaid).not.toHaveBeenCalled();
         fireEvent.change(amount, { target: { value: '850' } });
         fireEvent.change(screen.getByLabelText('Sede (obligatoria)'), { target: { value: '' } });
         expect(button.disabled).toBe(true);
         fireEvent.change(screen.getByLabelText('Sede (obligatoria)'), { target: { value: 'mandalas_hideout' } });
         expect(button.disabled).toBe(false);
-        fireEvent.click(button);
+        fireEvent.submit(button.form!);
         expect(onPaid).toHaveBeenCalledWith({ paymentAmount: 850, paymentMethod: 'cash', paymentLocation: 'mandalas_hideout' });
     });
 });
