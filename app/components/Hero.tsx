@@ -2,6 +2,7 @@
 
 import { motion, type MotionProps, useInView, useReducedMotion } from "framer-motion";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowUpRight, Compass, Bus, Pause, Play } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
@@ -62,7 +63,11 @@ export default function Hero() {
   return (
     <section ref={sectionRef} aria-labelledby="nf-home-title" className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
       <div className="hero-halo relative isolate flex min-h-[540px] flex-col justify-center overflow-hidden rounded-[28px] border border-border/80 bg-card/70 sm:min-h-[600px] lg:min-h-[650px]">
-        <div aria-hidden="true" className="nf-grid pointer-events-none absolute inset-0 z-0 opacity-70" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <Image src="/images/rutas/atitlan.jpg" alt="" fill sizes="(max-width: 768px) 100vw, 1440px" className="object-cover object-center opacity-[0.16] dark:opacity-[0.32]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/65 via-background/20 to-background/95" />
+        </div>
+        <div aria-hidden="true" className="nf-grid pointer-events-none absolute inset-0 z-0 opacity-30" />
         <div aria-hidden="true" className="nf-vignette pointer-events-none absolute inset-0 z-10" />
         <motion.div
           className="theme--carto map-surface pointer-events-none inset-0"
