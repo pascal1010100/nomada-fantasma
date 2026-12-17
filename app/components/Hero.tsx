@@ -62,7 +62,13 @@ export default function Hero() {
   return (
     <section ref={sectionRef} aria-labelledby="nf-home-title" className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
       <div className="hero-halo relative isolate flex min-h-[540px] flex-col justify-center overflow-hidden rounded-[28px] border border-border/80 bg-card/70 sm:min-h-[600px] lg:min-h-[650px]">
-        <div aria-hidden="true" className="nf-grid pointer-events-none absolute inset-0 z-0 opacity-70" />
+        <svg aria-hidden="true" viewBox="0 0 1400 700" preserveAspectRatio="xMidYMid slice" className="pointer-events-none absolute inset-0 h-full w-full opacity-60 dark:opacity-90">
+          <defs><linearGradient id={`${terrainId}-relief`} x1="0" y1="0" x2="0.3" y2="1"><stop stopColor="hsl(var(--primary))" stopOpacity=".22"/><stop offset="1" stopColor="hsl(var(--background))" stopOpacity=".05"/></linearGradient></defs>
+          {[0,1].map(side => <g key={side} transform={side ? "translate(1400 0) scale(-1 1)" : undefined}>
+            {Array.from({length:24},(_,i)=>{const y=180+i*24;const d=`M-80 ${y} C 70 ${y-100-i*2}, 155 ${y-155+i*3}, 245 ${y-65} S 355 ${y+45}, 440 ${y+12} S 530 ${y-35}, 610 ${y+65}`;return <g key={i}><path d={`${d} L610 900 H-80 Z`} fill={`url(#${terrainId}-relief)`} opacity=".12"/><path d={d} fill="none" stroke="hsl(var(--primary))" strokeOpacity={.08+i*.005} strokeWidth=".85" vectorEffect="non-scaling-stroke"/><path d={d} transform="translate(0 2)" fill="none" stroke="hsl(var(--background))" strokeOpacity=".55" strokeWidth="1.5"/></g>})}
+          </g>)}
+        </svg>
+        <div aria-hidden="true" className="nf-grid pointer-events-none absolute inset-0 z-0 opacity-25" />
         <div aria-hidden="true" className="nf-vignette pointer-events-none absolute inset-0 z-10" />
         <motion.div
           className="theme--carto map-surface pointer-events-none inset-0"
