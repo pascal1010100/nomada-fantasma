@@ -57,7 +57,7 @@ export default function FilteredRoutes({ routes, region, searchQuery = "", onCle
           )}
         </div>
       ) : (
-        <div className={filteredRoutes.length === 3 && filteredRoutes[0].isRecommended && !filteredRoutes[0].isComingSoon ? "grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-[1.45fr_1fr_1fr] lg:gap-6" : "grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6"}>
+        <div className={filteredRoutes.length === 3 && filteredRoutes[0].isRecommended && !filteredRoutes[0].isComingSoon ? "grid grid-cols-1 gap-3 sm:gap-5 md:grid-cols-2 lg:grid-cols-[1.45fr_1fr_1fr] lg:gap-6" : "grid grid-cols-1 gap-3 sm:gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6"}>
           {filteredRoutes.map((route) => {
             const featured = route.isRecommended && !route.isComingSoon && filteredRoutes.length >= 3
             return (

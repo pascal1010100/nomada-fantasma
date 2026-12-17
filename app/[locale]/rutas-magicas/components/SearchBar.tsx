@@ -26,13 +26,14 @@ export default function SearchBar({
         <input
           ref={inputRef}
           type="search"
+          enterKeyHint="search"
           value={value}
           onChange={event => onSearch(event.target.value)}
           placeholder={locale === "es" ? "Busca tu próximo destino…" : "Find your next destination…"}
           aria-label={placeholder}
           autoComplete="off"
           onKeyDown={event => { if (event.key === "Escape") event.currentTarget.blur(); }}
-          className="min-h-[56px] min-w-0 w-full rounded-full bg-transparent pl-12 pr-12 text-sm sm:text-base text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none"
+          className="min-h-[56px] min-w-0 w-full rounded-full bg-transparent pl-12 pr-12 text-base text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none"
         />
         {value && (
           <button type="button" onClick={() => { onSearch(""); inputRef.current?.focus(); }}
