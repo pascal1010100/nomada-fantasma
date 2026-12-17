@@ -43,7 +43,7 @@ export default function Navbar() {
   const isActive = (href: string) => {
     // Standardize href and pathname to compare without locale prefix
     const cleanPath = pathname === `/${locale}` ? "/" : pathname.replace(`/${locale}`, "") || "/";
-    return href === "/" ? cleanPath === "/" : cleanPath.startsWith(href);
+    return href === "/" ? cleanPath === "/" : (cleanPath === href || cleanPath.startsWith(`${href}/`));
   };
 
   useEffect(() => {
@@ -124,12 +124,12 @@ export default function Navbar() {
 
       <div
         suppressHydrationWarning
-        className={`fixed left-0 right-0 top-0 z-[90] transition-colors duration-300 motion-reduce:transition-none ${scrolled || !hasHero
-          ? "bg-background/95 backdrop-blur-md border-b border-border/70"
+        className={`fixed left-0 right-0 top-0 z-[90] border-b transition-colors duration-200 motion-reduce:transition-none ${scrolled || !hasHero
+          ? "bg-background/95 backdrop-blur-md border-border/70"
           : "bg-transparent border-transparent"
           }`}
       >
-        <nav aria-label="Principal" className="mx-auto flex min-h-[var(--nf-navbar-height)] max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+        <nav aria-label={locale === "es" ? "Principal" : "Main navigation"} className="mx-auto flex min-h-[var(--nf-navbar-height)] max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
           <Link href={`/${locale}`} className="group inline-flex min-w-0 items-center gap-2">
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-card/70 transition-colors group-hover:border-primary/50">
               <Ghost aria-hidden="true" className="h-4 w-4 text-primary" />
@@ -185,7 +185,7 @@ export default function Navbar() {
               tabIndex={-1}
               onClick={() => setOpen(false)}
               initial={{ opacity: 0 }}
-              animate={{ opacity: 0.5 }}
+              animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: prefersReduced ? 0 : 0.18 }}
               className="xl:hidden fixed inset-0 z-[95] bg-black/50"
@@ -201,7 +201,7 @@ export default function Navbar() {
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
-              transition={{ type: "tween", duration: prefersReduced ? 0 : 0.22 }}
+              transition={{ type: "tween", duration: prefersReduced ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
               className="xl:hidden fixed right-0 top-0 z-[100] h-dvh w-[min(88vw,420px)] bg-background/95 backdrop-blur-md border-l border-border shadow-xl"
             >
               <nav className="flex h-full flex-col">
