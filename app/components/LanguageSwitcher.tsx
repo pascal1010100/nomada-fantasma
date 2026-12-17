@@ -9,7 +9,7 @@ import { motion } from 'framer-motion';
  * LanguageSwitcher component that allows users to toggle between Spanish and English.
  * Features a "文" symbol as requested, representing language/translation.
  */
-export default function LanguageSwitcher() {
+export default function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
     const locale = useLocale();
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -21,6 +21,10 @@ export default function LanguageSwitcher() {
     const pathWithoutLocale = pathname.replace(`/${locale}`, '') || '/';
     const queryString = searchParams.toString();
     const href = `/${nextLocale}${pathWithoutLocale}${queryString ? `?${queryString}` : ''}`;
+
+    if (compact) return (
+        <Link href={href} scroll={false} aria-label={t("switch")} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-card/50 text-xs font-semibold text-foreground transition-colors hover:bg-muted motion-reduce:transition-none">{nextLocale.toUpperCase()}</Link>
+    );
 
     return (
         <Link
