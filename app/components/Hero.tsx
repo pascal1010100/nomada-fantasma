@@ -61,7 +61,7 @@ export default function Hero() {
 
   return (
     <section ref={sectionRef} aria-labelledby="nf-home-title" className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-      <div className="hero-halo relative isolate flex min-h-[540px] flex-col justify-center overflow-hidden rounded-[28px] border border-border/80 bg-card/70 sm:min-h-[600px] lg:min-h-[650px]">
+      <div className="hero-halo relative isolate flex min-h-[min(540px,calc(100svh-96px))] flex-col justify-center overflow-hidden rounded-[22px] sm:rounded-[28px] border border-border/80 bg-card/70 sm:min-h-[600px] lg:min-h-[650px]">
         <div aria-hidden="true" className="nf-grid pointer-events-none absolute inset-0 z-0 opacity-70" />
         <div aria-hidden="true" className="nf-vignette pointer-events-none absolute inset-0 z-10" />
         <motion.div
@@ -159,14 +159,14 @@ export default function Hero() {
           <span className="absolute left-0 top-0 h-5 w-5 rounded-tl-[19px] border-l border-t border-primary/25" />
           <span className="absolute bottom-0 right-0 h-5 w-5 rounded-br-[19px] border-b border-r border-primary/25" />
         </div>
-        <div className="relative z-40 mx-auto w-full max-w-5xl px-5 pb-24 pt-16 text-center sm:px-10 sm:pb-28 sm:pt-24">
+        <div className="relative z-40 mx-auto w-full max-w-5xl px-4 pb-20 pt-12 text-center sm:px-10 sm:pb-28 sm:pt-24">
           <div className="mx-auto max-w-4xl">
-            <div className="mb-7 inline-flex max-w-full items-center gap-2.5 rounded-full border border-primary/20 bg-background/80 px-4 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-foreground sm:mb-8 sm:text-xs">
+            <div className="mb-5 inline-flex max-w-full items-center gap-2.5 rounded-full border border-primary/20 bg-background/80 px-4 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-foreground sm:mb-8 sm:text-xs">
               <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary shadow-[0_0_8px_hsl(var(--primary)/0.6)]" />
               {t("badge")}
             </div>
 
-            <h1 id="nf-home-title" className="text-[clamp(2.75rem,8.4vw,7.5rem)] font-semibold leading-[0.98] tracking-[-0.06em]">
+            <h1 id="nf-home-title" className="text-[clamp(2.25rem,8.4vw,7.5rem)] font-semibold leading-[0.98] tracking-[-0.06em]">
               <span className="block text-foreground">{t("title1")}</span>
               <span className="mt-1 block bg-gradient-to-r from-[#7928a1] via-[#6946be] to-[#087c95] bg-clip-text pb-[0.09em] text-transparent dark:from-[#d6a3fa] dark:via-[#b4b3fa] dark:to-[#6ce0ee]">
                 {t("title2")}
@@ -186,7 +186,7 @@ export default function Hero() {
               initial={reduce ? false : { y: 10 }}
               animate={{ y: 0 }}
               transition={{ duration: reduce ? 0 : 0.65, delay: reduce ? 0 : 0.08, ease: EASE }}
-              className="mx-auto mt-8 flex max-w-sm flex-col items-stretch justify-center gap-3 sm:mt-10 sm:max-w-none sm:flex-row sm:items-center"
+              className="mx-auto mt-6 flex max-w-sm flex-col items-stretch justify-center gap-2.5 sm:mt-10 sm:max-w-none sm:flex-row sm:items-center"
             >
               <Link
                 href={`/${locale}/rutas-magicas`}
