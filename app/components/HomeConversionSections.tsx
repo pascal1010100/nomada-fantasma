@@ -57,7 +57,7 @@ export default async function HomeConversionSections({ locale }: { locale: strin
             <Link
               key={card.key}
               href={card.href}
-              className={`group relative isolate flex min-h-[240px] flex-col overflow-hidden rounded-[24px] border p-5 transition-colors duration-300 hover:border-primary/60 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none sm:min-h-[270px] sm:p-8 lg:min-h-[350px] ${featured ? "md:col-span-2 lg:col-span-1 border-white/15 bg-[#091221] text-[#f0f5fa]" : "border-border/80 bg-card text-foreground"}`}
+              className={`group relative isolate flex min-h-[240px] flex-col overflow-hidden rounded-[24px] border p-5 transition-[border-color,box-shadow] duration-200 hover:border-primary/60 hover:shadow-[0_8px_28px_-20px_hsl(var(--primary)/0.45)] hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none sm:min-h-[270px] sm:p-8 lg:min-h-[350px] ${featured ? "md:col-span-2 lg:col-span-1 border-white/15 bg-[#091221] text-[#f0f5fa]" : "border-border/80 bg-card text-foreground"}`}
             >
               {featured ? (
                 <>
@@ -66,7 +66,7 @@ export default async function HomeConversionSections({ locale }: { locale: strin
                     alt=""
                     fill
                     sizes="(min-width: 1440px) 544px, (min-width: 1024px) 40vw, 100vw"
-                    className="object-cover transition-transform duration-700 group-hover:scale-[1.04] group-focus-visible:scale-[1.04] motion-reduce:transform-none motion-reduce:transition-none"
+                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.025] group-focus-visible:scale-[1.025] motion-reduce:transform-none motion-reduce:transition-none"
                   />
                   <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(9,18,33,0.58),rgba(9,18,33,0.38)_25%,#091221_100%)]" />
                 </>
@@ -101,7 +101,7 @@ export default async function HomeConversionSections({ locale }: { locale: strin
                   <span className={`grid h-9 w-9 place-items-center rounded-full border ${featured ? "border-white/20 bg-black/20 text-[#97e5ec]" : "border-primary/20 bg-background/80 text-primary"}`}><Icon aria-hidden="true" className="h-4 w-4" /></span>
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                <ArrowUpRight aria-hidden="true" className={`h-5 w-5 ${featured ? "text-[#97e5ec]" : "text-primary"} transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-focus-visible:-translate-y-0.5 group-focus-visible:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none`} />
+                <ArrowUpRight aria-hidden="true" className={`h-5 w-5 ${featured ? "text-[#97e5ec]" : "text-primary"} transition-transform duration-200 ease-out group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-focus-visible:-translate-y-0.5 group-focus-visible:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none`} />
               </div>
 
               <div className="relative mt-auto">
@@ -113,7 +113,7 @@ export default async function HomeConversionSections({ locale }: { locale: strin
                 </p>
                 <span className={`mt-5 inline-flex items-center gap-2 text-sm font-semibold ${featured ? "text-[#97e5ec]" : "text-foreground"}`}>
                   {card.cta}
-                  <span aria-hidden="true" className="h-px w-5 origin-left bg-current transition-transform duration-300 group-hover:scale-x-150 group-focus-visible:scale-x-150 motion-reduce:transform-none motion-reduce:transition-none" />
+                  <span aria-hidden="true" className="h-px w-5 origin-left bg-current transition-transform duration-200 group-hover:scale-x-150 group-focus-visible:scale-x-150 motion-reduce:transform-none motion-reduce:transition-none" />
                 </span>
               </div>
             </Link>
