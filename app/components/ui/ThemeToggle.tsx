@@ -32,11 +32,17 @@ function selectTheme(next: Theme) {
   window.dispatchEvent(new Event(THEME_EVENT));
 }
 
-export default function ThemeToggle() {
+export default function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const theme = useSyncExternalStore(subscribe, getTheme, getServerTheme);
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
+
+  if (compact) return (
+    <button type="button" aria-label={theme === "dark" ? "Light mode / Tema claro" : "Dark mode / Tema oscuro"} onClick={() => selectTheme(theme === "dark" ? "light" : "dark")} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-card/50 text-foreground transition-colors hover:bg-muted motion-reduce:transition-none">
+      {theme === "dark" ? <Sun aria-hidden="true" className="h-4 w-4" /> : <Moon aria-hidden="true" className="h-4 w-4" />}
+    </button>
+  );
 
   return (
     <div className="inline-flex items-center gap-1 rounded-2xl border border-border bg-card/50 px-1 py-1">
