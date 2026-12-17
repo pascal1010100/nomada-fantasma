@@ -204,18 +204,18 @@ export default function Navbar() {
               transition={{ type: "tween", duration: prefersReduced ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
               className="xl:hidden fixed right-0 top-0 z-[100] h-dvh w-[min(88vw,420px)] bg-background/95 backdrop-blur-md border-l border-border shadow-xl"
             >
-              <nav className="flex h-full flex-col">
-                <div className="flex items-center justify-between p-4 border-b border-border">
+              <nav className="flex h-full min-h-0 flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+                <div className="flex items-center justify-between p-4 border-b border-border shrink-0">
                   <span id="mobile-menu-title" className="font-semibold">{t("menu")}</span>
                   <button
                     onClick={() => setOpen(false)}
                     aria-label={t("closeMenu")}
-                    className={cn(buttonClassNames("ghost", "sm"), "rounded-2xl")}
+                    className={cn(buttonClassNames("ghost", "sm"), "rounded-2xl min-h-[44px] min-w-[44px]")}
                   >
                     <X className="h-5 w-5" />
                   </button>
                 </div>
-                <ul className="grid min-h-0 gap-1 overflow-y-auto p-3">
+                <ul className="grid min-h-0 gap-1 overflow-y-auto overscroll-contain p-3">
                   {getLinks(t).map(({ href, label, icon: Icon }) => {
                     const active = isActive(href);
                     const localizedHref = href === "/" ? `/${locale}` : `/${locale}${href}`;
@@ -237,13 +237,13 @@ export default function Navbar() {
                     );
                   })}
                 </ul>
-                <div className="mt-auto border-t border-border/70 px-4 py-3 min-[480px]:hidden">
+                <div className="mt-auto shrink-0 border-t border-border/70 px-4 py-3 min-[480px]:hidden">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <LanguageSwitcher />
                     <ThemeToggle />
                   </div>
                 </div>
-                <div className="p-4 text-xs text-muted-foreground min-[480px]:mt-auto">
+                <div className="shrink-0 p-4 text-xs text-muted-foreground min-[480px]:mt-auto">
                   © {new Date().getFullYear()} {t("brandName")}
                 </div>
               </nav>
