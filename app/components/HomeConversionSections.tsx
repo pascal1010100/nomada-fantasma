@@ -35,12 +35,12 @@ export default async function HomeConversionSections({ locale }: { locale: strin
 
   return (
     <section aria-labelledby="nf-discovery-title" className="mx-auto mb-24 mt-12 max-w-[1440px] px-4 sm:mt-20 sm:px-6 lg:px-8">
-      <div aria-hidden="true" className="mb-8 flex items-center gap-3 sm:mb-12">
+      <div aria-hidden="true" className="mb-6 flex items-center gap-3 sm:mb-10">
         <span className="h-px flex-1 bg-gradient-to-r from-transparent via-primary/20 to-primary/40" />
         <span className="grid h-6 w-6 place-items-center rounded-full border border-primary/30"><span className="h-1.5 w-1.5 rounded-full bg-primary" /></span>
         <span className="h-px flex-1 bg-gradient-to-r from-primary/40 via-primary/20 to-transparent" />
       </div>
-      <div className="mb-8 grid gap-4 px-1 sm:px-2 lg:grid-cols-2 lg:items-end">
+      <div className="mb-6 grid gap-3 px-1 sm:mb-8 sm:gap-4 sm:px-2 lg:grid-cols-2 lg:items-end">
         <h2 id="nf-discovery-title" className="max-w-2xl text-[clamp(2rem,4vw,3.5rem)] font-semibold leading-[1.08] tracking-[-0.045em] text-foreground">
           {t("quick.title")}
         </h2>
@@ -57,7 +57,7 @@ export default async function HomeConversionSections({ locale }: { locale: strin
             <Link
               key={card.key}
               href={card.href}
-              className={`group relative isolate flex min-h-[270px] flex-col overflow-hidden rounded-[24px] border p-6 transition-colors duration-300 hover:border-primary/60 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none sm:p-8 lg:min-h-[350px] ${featured ? "md:col-span-2 lg:col-span-1 border-white/15 bg-[#091221] text-[#f0f5fa]" : "border-border/80 bg-card text-foreground"}`}
+              className={`group relative isolate flex min-h-[240px] flex-col overflow-hidden rounded-[24px] border p-5 transition-colors duration-300 hover:border-primary/60 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none sm:min-h-[270px] sm:p-8 lg:min-h-[350px] ${featured ? "md:col-span-2 lg:col-span-1 border-white/15 bg-[#091221] text-[#f0f5fa]" : "border-border/80 bg-card text-foreground"}`}
             >
               {featured ? (
                 <>
@@ -96,7 +96,7 @@ export default async function HomeConversionSections({ locale }: { locale: strin
               )}
 
               <div aria-hidden="true" className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent opacity-60 transition-opacity group-hover:opacity-100 motion-reduce:transition-none" />
-              <div className="relative mb-14 flex items-center justify-between gap-3 lg:mb-auto">
+              <div className="relative mb-8 flex items-center justify-between gap-3 sm:mb-12 lg:mb-auto">
                 <span className={`inline-flex items-center gap-2.5 text-xs font-medium uppercase tracking-[0.16em] ${featured ? "text-[#c7dbe8]" : "text-muted-foreground"}`}>
                   <span className={`grid h-9 w-9 place-items-center rounded-full border ${featured ? "border-white/20 bg-black/20 text-[#97e5ec]" : "border-primary/20 bg-background/80 text-primary"}`}><Icon aria-hidden="true" className="h-4 w-4" /></span>
                   {String(index + 1).padStart(2, "0")}
@@ -111,7 +111,7 @@ export default async function HomeConversionSections({ locale }: { locale: strin
                 <p className={`mt-3 max-w-md text-sm leading-relaxed sm:text-base ${featured ? "text-[#d5e2ec]" : "text-muted-foreground"}`}>
                   {card.desc}
                 </p>
-                <span className={`mt-6 inline-flex items-center gap-2 text-sm font-semibold ${featured ? "text-[#97e5ec]" : "text-foreground"}`}>
+                <span className={`mt-5 inline-flex items-center gap-2 text-sm font-semibold ${featured ? "text-[#97e5ec]" : "text-foreground"}`}>
                   {card.cta}
                   <span aria-hidden="true" className="h-px w-5 origin-left bg-current transition-transform duration-300 group-hover:scale-x-150 group-focus-visible:scale-x-150 motion-reduce:transform-none motion-reduce:transition-none" />
                 </span>
