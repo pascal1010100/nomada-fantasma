@@ -129,12 +129,12 @@ export default function Navbar() {
           : "bg-transparent border-transparent"
           }`}
       >
-        <nav aria-label={locale === "es" ? "Principal" : "Main navigation"} className="mx-auto flex min-h-[var(--nf-navbar-height)] max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+        <nav aria-label={locale === "es" ? "Principal" : "Main navigation"} className="mx-auto flex min-h-[var(--nf-navbar-height)] max-w-[1440px] items-center justify-between gap-2 px-3 py-2.5 sm:px-6 lg:px-8">
           <Link href={`/${locale}`} className="group inline-flex min-w-0 items-center gap-2">
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-card/70 transition-colors group-hover:border-primary/50">
               <Ghost aria-hidden="true" className="h-4 w-4 text-primary" />
             </span>
-            <span className="text-sm font-semibold leading-tight tracking-[-0.035em] [overflow-wrap:normal]">{t("brandName")}</span>
+            <span className="min-w-0 text-xs sm:text-sm font-semibold leading-tight tracking-[-0.035em] [overflow-wrap:normal]">{t("brandName")}</span>
           </Link>
 
           <ul className="hidden items-center gap-1 xl:flex">
@@ -159,9 +159,9 @@ export default function Navbar() {
           </ul>
 
           <div className="flex shrink-0 items-center gap-1.5 xl:hidden">
-            <div className="hidden items-center gap-1.5 min-[480px]:flex">
-              <LanguageSwitcher />
-              <ThemeToggle />
+            <div className="flex items-center gap-1">
+              <LanguageSwitcher compact />
+              <ThemeToggle compact />
             </div>
             <button
               aria-label={open ? t("closeMenu") : t("openMenu")}
@@ -237,13 +237,7 @@ export default function Navbar() {
                     );
                   })}
                 </ul>
-                <div className="mt-auto shrink-0 border-t border-border/70 px-4 py-3 min-[480px]:hidden">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <LanguageSwitcher />
-                    <ThemeToggle />
-                  </div>
-                </div>
-                <div className="shrink-0 p-4 text-xs text-muted-foreground min-[480px]:mt-auto">
+                <div className="mt-auto shrink-0 border-t border-border/70 p-4 text-xs text-muted-foreground">
                   © {new Date().getFullYear()} {t("brandName")}
                 </div>
               </nav>
