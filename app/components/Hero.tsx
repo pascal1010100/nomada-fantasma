@@ -62,8 +62,9 @@ export default function Hero() {
   return (
     <section ref={sectionRef} aria-labelledby="nf-home-title" className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
       <div className="hero-halo relative isolate flex min-h-[540px] flex-col justify-center overflow-hidden rounded-[28px] border border-border/80 bg-card/70 sm:min-h-[600px] lg:min-h-[650px]">
-        <div aria-hidden="true" className="nf-grid pointer-events-none absolute inset-0 z-0 opacity-70" />
+        <div aria-hidden="true" className="nf-grid pointer-events-none absolute inset-0 z-0 opacity-35" />
         <div aria-hidden="true" className="nf-vignette pointer-events-none absolute inset-0 z-10" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[11]" style={{ background: "radial-gradient(ellipse at 76% 22%, hsl(var(--accent) / .13), transparent 48%), radial-gradient(ellipse at 18% 80%, hsl(var(--primary) / .11), transparent 52%)", boxShadow: "inset 0 1px 0 hsl(var(--foreground) / .09), inset 0 -32px 70px hsl(var(--background) / .28)" }} />
         <motion.div
           className="theme--carto map-surface pointer-events-none inset-0"
           style={{ position: "absolute", zIndex: 18 }}
@@ -80,7 +81,7 @@ export default function Hero() {
                 <stop offset="100%" stopColor="hsl(var(--accent))" stopOpacity="0.28" />
               </linearGradient>
             </defs>
-            <g fill="none" stroke={`url(#${terrainId})`} strokeWidth="1" opacity="0.65">
+            <g fill="none" stroke={`url(#${terrainId})`} strokeWidth="0.8" opacity="0.85">
               {[0, 1, 2, 3, 4, 5, 6].map((index) => (
                 <path
                   key={index}
@@ -155,7 +156,7 @@ export default function Hero() {
         {/* A quiet central scrim protects text contrast without replacing the map. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[35] bg-[radial-gradient(ellipse_at_center,hsl(var(--background)/0.64)_0%,hsl(var(--background)/0.24)_48%,transparent_76%)]" />
 
-        <div aria-hidden="true" className="pointer-events-none absolute inset-4 z-[36] hidden rounded-[19px] border border-foreground/5 sm:block">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-4 z-[36] hidden rounded-[19px] border border-foreground/10 sm:block">
           <span className="absolute left-0 top-0 h-5 w-5 rounded-tl-[19px] border-l border-t border-primary/25" />
           <span className="absolute bottom-0 right-0 h-5 w-5 rounded-br-[19px] border-b border-r border-primary/25" />
         </div>
