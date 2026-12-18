@@ -8,6 +8,7 @@ vi.mock('resend', () => ({ Resend: class { emails = { send: mocks.send }; } }));
 afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     vi.resetModules();
     vi.clearAllMocks();
 });
@@ -22,6 +23,17 @@ describe('email delivery safety', () => {
         expect(getEmailDeliveryMode({ VERCEL_ENV: 'production', RESEND_API_KEY: 'fake-key' })).toBe('live');
         expect(getUnavailableEmailResult('disabled').success).toBe(false);
         expect(getUnavailableEmailResult('simulated').id).toMatch(/^simulated_/);
+    });
+
+    it('requires explicit Plunk production config and never silently falls back to Resend', () => {
+        const valid = { EMAIL_PROVIDER: 'plunk', PLUNK_SECRET_KEY: 'sk_test', PLUNK_FROM: 'reservas@nomadafantasma.com', RESEND_API_KEY: 'fake-key' };
+        expect(getEmailDeliveryMode({ ...valid, VERCEL_ENV: 'production' })).toBe('live');
+        expect(getEmailDeliveryMode({ ...valid, VERCEL_ENV: 'preview' })).toBe('disabled');
+        expect(getEmailDeliveryMode({ ...valid, NODE_ENV: 'development' })).toBe('disabled');
+        expect(getEmailDeliveryMode({ ...valid, VERCEL_ENV: 'production', PLUNK_SECRET_KEY: 'pk_test' })).toBe('disabled');
+        expect(getEmailDeliveryMode({ ...valid, VERCEL_ENV: 'production', PLUNK_FROM: '' })).toBe('disabled');
+        expect(getEmailDeliveryMode({ ...valid, VERCEL_ENV: 'production', PLUNK_FROM: 'Invalid address' })).toBe('disabled');
+        expect(getEmailDeliveryMode({ ...valid, VERCEL_ENV: 'production', EMAIL_PROVIDER: 'unknown' })).toBe('disabled');
     });
 
     it('has a stable key for the same event, booking and normalized recipient, but separates distinct events', () => {
@@ -76,6 +88,47 @@ describe('email delivery safety', () => {
         expect(ambiguous.success).toBe(false);
         expect(ambiguous.retryable).toBeUndefined();
         expect(mocks.send).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not send Plunk email from a preview even with a valid-looking key', async () => {
+        vi.stubEnv('VERCEL_ENV', 'preview');
+        vi.stubEnv('EMAIL_PROVIDER', 'plunk');
+        vi.stubEnv('PLUNK_SECRET_KEY', 'sk_test');
+        vi.stubEnv('PLUNK_FROM', 'reservas@nomadafantasma.com');
+        const fetchMock = vi.fn();
+        vi.stubGlobal('fetch', fetchMock);
+        const { sendManualCustomerEmail } = await import('./email');
+        expect((await sendManualCustomerEmail(sample)).success).toBe(false);
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(mocks.send).not.toHaveBeenCalled();
+    });
+
+    it('selects Plunk in production, preserves the existing React Email content and does not fall back to Resend', async () => {
+        vi.stubEnv('VERCEL_ENV', 'production');
+        vi.stubEnv('EMAIL_PROVIDER', 'plunk');
+        vi.stubEnv('PLUNK_SECRET_KEY', 'sk_test');
+        vi.stubEnv('PLUNK_FROM', 'reservas@nomadafantasma.com');
+        vi.stubEnv('RESEND_API_KEY', 'fake-key');
+        const fetchMock = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({
+            success: true,
+            data: { emails: [{ contact: { email: sample.to }, email: 'plunk-id', status: 'queued' }] },
+        }))).mockResolvedValueOnce(new Response('{}', { status: 409 }));
+        vi.stubGlobal('fetch', fetchMock);
+        const { sendManualCustomerEmail } = await import('./email');
+        expect(await sendManualCustomerEmail(sample)).toEqual({ success: true, id: 'plunk-id' });
+        const [url, request] = fetchMock.mock.calls[0];
+        expect(url).toBe('https://next-api.useplunk.com/v1/send');
+        expect(request.headers).toMatchObject({
+            Authorization: 'Bearer sk_test',
+            'Idempotency-Key': emailIdempotencyOptions(sample.label, sample.requestId, sample.to)?.idempotencyKey,
+        });
+        const payload = JSON.parse(request.body);
+        expect(payload).toMatchObject({ to: sample.to, from: 'reservas@nomadafantasma.com', subject: sample.subject });
+        expect(payload.body).toContain('Test');
+        expect(payload.subscribed).toBeUndefined();
+        expect((await sendManualCustomerEmail(sample)).success).toBe(false);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(mocks.send).not.toHaveBeenCalled();
     });
 
 });

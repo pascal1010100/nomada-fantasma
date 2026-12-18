@@ -1,4 +1,3 @@
-import { Resend } from 'resend';
 import type { ReactElement } from 'react';
 import ReservationTemplate from '../components/emails/ReservationTemplate';
 import ShuttleRequestTemplate from '../components/emails/ShuttleRequestTemplate';
@@ -14,11 +13,11 @@ import TourProviderConfirmationEmail from '../components/emails/TourProviderConf
 import logger from './logger';
 import { emailIdempotencyOptions, getEmailDeliveryMode, getUnavailableEmailResult } from './email-delivery';
 import { isExplicitRateLimitRejection } from './notification-retry';
+import { createEmailTransport, getEmailFrom } from './email-transport';
 
 const emailMode = getEmailDeliveryMode(process.env);
-const resendApiKey = process.env.RESEND_API_KEY?.trim();
-const resend = emailMode === 'live' && resendApiKey ? new Resend(resendApiKey) : null;
-const RESEND_FROM = (process.env.RESEND_FROM || process.env.FROM_EMAIL || 'onboarding@resend.dev').trim();
+const transport = createEmailTransport(process.env);
+const EMAIL_FROM = getEmailFrom(process.env);
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://nomadafantasma.com';
 const EMAIL_SEND_SPACING_MS = 650;
 const EMAIL_RATE_LIMIT_RETRY_MS = 1200;
@@ -142,11 +141,11 @@ async function sendEmailWithRetry(
 export async function sendShuttleRequestEmail(data: SendShuttleRequestEmailProps) {
     const adminEmail = process.env.ADMIN_EMAIL || 'operaciones@nomadafantasma.com';
 
-    if (!resend) return getUnavailableEmailResult(emailMode);
+    if (!transport) return getUnavailableEmailResult(emailMode);
 
     try {
-        const { data: emailData, error } = await resend.emails.send({
-            from: RESEND_FROM,
+        const { data: emailData, error } = await transport.emails.send({
+            from: EMAIL_FROM,
             to: [adminEmail],
             replyTo: data.customerEmail,
             subject: `🚐 Solicitud de Shuttle: ${data.routeOrigin} ➡️ ${data.routeDestination}`,
@@ -166,12 +165,12 @@ export async function sendShuttleRequestEmail(data: SendShuttleRequestEmailProps
 }
 
 export async function sendConfirmationEmail(data: SendConfirmationEmailProps) {
-    if (!resend) return getUnavailableEmailResult(emailMode);
+    if (!transport) return getUnavailableEmailResult(emailMode);
 
     try {
         return await sendEmailWithRetry('generic_confirmation', () =>
-            resend.emails.send({
-                from: RESEND_FROM,
+            transport.emails.send({
+                from: EMAIL_FROM,
                 to: [data.to],
                 subject: data.t('preview', { tourName: data.tourName }),
                 react: ReservationTemplate(data),
@@ -184,12 +183,12 @@ export async function sendConfirmationEmail(data: SendConfirmationEmailProps) {
 }
 
 export async function sendManualCustomerEmail(data: ManualCustomerEmailProps): Promise<SendEmailResult> {
-    if (!resend) return getUnavailableEmailResult(emailMode);
+    if (!transport) return getUnavailableEmailResult(emailMode);
 
     try {
         return await sendEmailWithRetry(data.label, () =>
-            resend.emails.send({
-                from: RESEND_FROM,
+            transport.emails.send({
+                from: EMAIL_FROM,
                 to: [data.to],
                 subject: data.subject,
                 react: data.react,
@@ -557,12 +556,12 @@ export async function sendTourCancellationAgencyEmail(data: TourCancellationAgen
     const subjectPrefix = serviceKind === 'guide' ? 'Reserva de guía cancelada' : 'Reserva de tour cancelada';
     const retryLabel = serviceKind === 'guide' ? 'guide_provider_cancellation' : 'tour_agency_cancellation';
 
-    if (!resend) return getUnavailableEmailResult(emailMode);
+    if (!transport) return getUnavailableEmailResult(emailMode);
 
     try {
         return await sendEmailWithRetry(retryLabel, () =>
-            resend.emails.send({
-                from: RESEND_FROM,
+            transport.emails.send({
+                from: EMAIL_FROM,
                 to: [data.to],
                 subject: `${subjectPrefix}: ${data.tourName}`,
                 react: TourCancellationNotice(data),
@@ -579,12 +578,12 @@ export async function sendTourProviderConfirmationEmail(data: TourProviderConfir
     const subjectPrefix = serviceKind === 'guide' ? 'Reserva confirmada para guía' : 'Reserva confirmada para tour';
     const retryLabel = serviceKind === 'guide' ? 'guide_provider_booking_confirmed' : 'tour_agency_booking_confirmed';
 
-    if (!resend) return getUnavailableEmailResult(emailMode);
+    if (!transport) return getUnavailableEmailResult(emailMode);
 
     try {
         return await sendEmailWithRetry(retryLabel, () =>
-            resend.emails.send({
-                from: RESEND_FROM,
+            transport.emails.send({
+                from: EMAIL_FROM,
                 to: [data.to],
                 subject: `${subjectPrefix}: ${data.tourName}`,
                 react: TourProviderConfirmationEmail(data),
@@ -597,12 +596,12 @@ export async function sendTourProviderConfirmationEmail(data: TourProviderConfir
 }
 
 export async function sendShuttleProviderConfirmationEmail(data: ShuttleProviderConfirmationEmailProps): Promise<SendEmailResult> {
-    if (!resend) return getUnavailableEmailResult(emailMode);
+    if (!transport) return getUnavailableEmailResult(emailMode);
 
     try {
         return await sendEmailWithRetry('shuttle_agency_booking_confirmed', () =>
-            resend.emails.send({
-                from: RESEND_FROM,
+            transport.emails.send({
+                from: EMAIL_FROM,
                 to: [data.to],
                 subject: `Reserva de shuttle confirmada: ${data.origin} -> ${data.destination}`,
                 react: ShuttleProviderConfirmationEmail(data),
@@ -615,12 +614,12 @@ export async function sendShuttleProviderConfirmationEmail(data: ShuttleProvider
 }
 
 export async function sendShuttleCancellationAgencyEmail(data: ShuttleCancellationAgencyEmailProps): Promise<SendEmailResult> {
-    if (!resend) return getUnavailableEmailResult(emailMode);
+    if (!transport) return getUnavailableEmailResult(emailMode);
 
     try {
         return await sendEmailWithRetry('shuttle_agency_cancellation', () =>
-            resend.emails.send({
-                from: RESEND_FROM,
+            transport.emails.send({
+                from: EMAIL_FROM,
                 to: [data.to],
                 subject: `Reserva de shuttle cancelada: ${data.origin} -> ${data.destination}`,
                 react: ShuttleCancellationNotice(data),
@@ -675,7 +674,7 @@ export async function sendTourInitialNotificationEmail(
             ? agencySubject
             : adminSubject;
 
-    if (!resend) return { label: data.label, to: data.recipientEmail, subject, ...getUnavailableEmailResult(emailMode) };
+    if (!transport) return { label: data.label, to: data.recipientEmail, subject, ...getUnavailableEmailResult(emailMode) };
 
     const roleLabel =
         data.label === adminLabel
@@ -707,8 +706,8 @@ export async function sendTourInitialNotificationEmail(
         });
 
     const result = await sendEmailWithRetry(data.label, () =>
-        resend.emails.send({
-            from: RESEND_FROM,
+        transport.emails.send({
+            from: EMAIL_FROM,
             to: [data.recipientEmail],
             subject,
             react: reactComponent,
@@ -740,7 +739,7 @@ export async function sendShuttleInitialNotificationEmail(
             ? buildShuttleOpsSubject('Nueva reserva de shuttle', data.origin, data.destination, data.travelDate)
             : buildShuttleOpsSubject('¿Puedes operar este shuttle?', data.origin, data.destination, data.travelDate);
 
-    if (!resend) return { label: data.label, to: data.recipientEmail, subject, ...getUnavailableEmailResult(emailMode) };
+    if (!transport) return { label: data.label, to: data.recipientEmail, subject, ...getUnavailableEmailResult(emailMode) };
 
     const reactComponent =
         data.label === 'shuttle_customer'
@@ -792,8 +791,8 @@ export async function sendShuttleInitialNotificationEmail(
                 });
 
     const result = await sendEmailWithRetry(data.label, () =>
-        resend.emails.send({
-            from: RESEND_FROM,
+        transport.emails.send({
+            from: EMAIL_FROM,
             to: [data.recipientEmail],
             subject,
             react: reactComponent,
@@ -823,7 +822,7 @@ export async function sendTourConfirmationEmails(data: SendConfirmationEmailProp
     const adminSubject = `Nueva reserva de ${requestLabel}: ${data.tourName}`;
     const agencySubject = `¿Puedes operar esta reserva de ${requestLabel}?: ${data.tourName}`;
 
-    if (!resend) {
+    if (!transport) {
         const recipients: RecipientDeliveryResult[] = [
             { label: customerLabel, to: data.to, subject: data.t('preview', { tourName: data.tourName }), ...getUnavailableEmailResult(emailMode) },
             { label: adminLabel, to: adminEmail, subject: adminSubject, ...getUnavailableEmailResult(emailMode) },
@@ -904,8 +903,8 @@ export async function sendTourConfirmationEmails(data: SendConfirmationEmailProp
                     });
 
             const result = await sendEmailWithRetry(item.label, () =>
-                resend.emails.send({
-                    from: RESEND_FROM,
+                transport.emails.send({
+                    from: EMAIL_FROM,
                     to: [item.to],
                     subject: item.subject,
                     react: reactComponent,
@@ -942,7 +941,7 @@ export async function sendShuttleConfirmationEmails(data: SendShuttleConfirmatio
     const adminEmail = process.env.ADMIN_EMAIL || 'operaciones@nomadafantasma.com';
     const agencyEmail = data.agencyEmail?.trim() || null;
 
-    if (!resend) {
+    if (!transport) {
         const recipients: RecipientDeliveryResult[] = [
             { label: 'shuttle_customer', to: data.customerEmail, subject: data.t('subject', { origin: data.origin, destination: data.destination }), ...getUnavailableEmailResult(emailMode) },
             { label: 'shuttle_admin', to: adminEmail, subject: buildShuttleOpsSubject('Nueva reserva de shuttle', data.origin, data.destination, data.travelDate), ...getUnavailableEmailResult(emailMode) },
@@ -1038,8 +1037,8 @@ export async function sendShuttleConfirmationEmails(data: SendShuttleConfirmatio
                         });
 
             const result = await sendEmailWithRetry(item.label, () =>
-                resend.emails.send({
-                    from: RESEND_FROM,
+                transport.emails.send({
+                    from: EMAIL_FROM,
                     to: [item.to],
                     subject: item.subject,
                     react: reactComponent,

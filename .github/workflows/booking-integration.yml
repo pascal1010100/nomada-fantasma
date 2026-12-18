@@ -26,7 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
+      EMAIL_PROVIDER: resend
       RESEND_API_KEY: ''
+      PLUNK_SECRET_KEY: ''
       OPENAI_API_KEY: ''
     steps:
       - uses: actions/checkout@v4

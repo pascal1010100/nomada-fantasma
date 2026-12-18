@@ -55,3 +55,27 @@ Do not remove these while Resend is used to send transactional emails.
 6. Only after those tests pass, update `ADMIN_EMAIL` in Vercel to `operaciones@nomadafantasma.com`.
 
 If GoDaddy offers automatic DNS setup for its email product, prefer that over manually guessing MX records.
+
+## Optional Plunk transactional transport
+
+The application defaults to Resend unless explicitly configured otherwise. The Plunk transport is production-only and does not send email in preview or local environments. Provider switching is manual, never an automatic failover.
+
+Before activating Plunk:
+1. Review the Resend account restriction and check for compromised keys, spam or abusive booking traffic. Revoke any compromised credentials. Do not replay historical failed notifications.
+2. Create a Plunk project at https://useplunk.com and verify the sending domain in its dashboard using the exact DNS records provided there.
+3. Preserve existing DNS: check record names, merge SPF mechanisms if the same name already has SPF, and do not replace inbound MX or DMARC to activate an outbound provider.
+4. Store the new secret key in Vercel **Production** only, not in source control or the browser client. Set the following variables after testing DNS:
+
+```env
+EMAIL_PROVIDER=plunk
+PLUNK_SECRET_KEY=<secret key from the project>
+PLUNK_FROM=reservas@nomadafantasma.com
+```
+
+Keep ADMIN_EMAIL pointed at the existing working inbox until a branded receiving mailbox is verified. Confirm the reply address can receive email.
+
+5. With authorized test recipients and a controlled booking, verify the persisted booking, provider message ID, Plunk delivery status and inbox receipt. Provider acceptance is not proof of inbox delivery.
+6. Review pending or failed notification jobs individually. Do not automatically retry cross-provider or ambiguous outcomes. Plunk 409 or throttled responses are not newly accepted sends.
+
+API: https://docs.useplunk.com/api-reference/public-api/sendEmail
+DNS: https://docs.useplunk.com/quickstart
