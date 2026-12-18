@@ -7,7 +7,7 @@
         "description": "A unique experience at Lake Atitlán"
     },
     "Navigation": {
-        "brandName": "Nomada Fantasma",
+        "brandName": "Nómada Fantasma",
         "home": "Home",
         "map": "Map",
         "routes": "Magic Routes",
@@ -297,7 +297,7 @@
     "Map": {
         "badge": "Explore with useful data",
         "titleTop": "Interactive Map",
-        "titleGradient": "Ghost Nomad",
+        "titleGradient": "Nómada Fantasma",
         "description": "Find useful places in Guatemala: WiFi, stays, transport, banks, docks, and local experiences.",
         "stats": {
             "places": "Places",
