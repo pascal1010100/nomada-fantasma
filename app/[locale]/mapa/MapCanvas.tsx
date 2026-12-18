@@ -72,9 +72,9 @@ const getMarkerIcon = (color: string, dark: boolean) => {
   if (existing) return existing;
   const icon = L.divIcon({
     className: "nf-map-point",
-    html: `<span aria-hidden="true" style="display:grid;width:30px;height:30px;place-items:center;border-radius:50%;background:transparent;"><span style="display:block;width:14px;height:14px;border-radius:50%;background:${color};border:2px solid ${dark ? '#111827' : '#ffffff'};box-shadow:0 0 0 1px ${dark ? '#ffffff55' : '#11182755'},0 2px 7px #0005;"></span></span>`,
-    iconSize: [30, 30],
-    iconAnchor: [15, 15],
+    html: `<span aria-hidden="true" style="display:grid;width:44px;height:44px;place-items:center;border-radius:50%;background:transparent;"><span style="display:block;width:14px;height:14px;border-radius:50%;background:${color};border:2px solid ${dark ? '#111827' : '#ffffff'};box-shadow:0 0 0 1px ${dark ? '#ffffff55' : '#11182755'},0 2px 7px #0005;"></span></span>`,
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
     popupAnchor: [0, -12],
   });
   markerIcons.set(key, icon);
@@ -100,6 +100,22 @@ export default function MapCanvas({
   const tr = useTranslations('Routes');
   const tm = useTranslations('Data.points');
   const locale = useLocale();
+  const [touchDevice, setTouchDevice] = React.useState(false);
+  const [exploring, setExploring] = React.useState(false);
+  React.useEffect(() => {
+    const mq = window.matchMedia('(pointer: coarse)');
+    const sync = () => { setTouchDevice(mq.matches); setExploring(false); };
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+  React.useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const enabled = !touchDevice || exploring;
+    if (enabled) { map.dragging.enable(); map.touchZoom.enable(); }
+    else { map.dragging.disable(); map.touchZoom.disable(); map.closePopup(); }
+  }, [touchDevice, exploring]);
   const getPointName = React.useCallback((point: Point) => {
     const key = `${point.id}.name`;
     if (typeof tm.has === 'function' && tm.has(key)) {
@@ -181,7 +197,7 @@ export default function MapCanvas({
   }, [points, isGhostMode]);
 
   return (
-    <div className={`relative overflow-hidden z-0 ${compact ? 'h-[300px]' : 'h-[62vh] min-h-[420px]'}`}>
+    <div className={`relative overflow-hidden z-0 ${compact ? 'h-[300px]' : 'h-[65svh] min-h-[360px] sm:h-[62vh] sm:min-h-[420px]'}`}>
       {/* MAP */}
       <div className="absolute inset-0 z-0">
         <MapContainer
@@ -247,6 +263,18 @@ export default function MapCanvas({
         </MapContainer>
       </div>
 
+      {touchDevice && !exploring && (
+        <div className="absolute inset-0 z-[25] grid place-items-center bg-background/15" style={{ touchAction: "pan-y" }}>
+          <button type="button" onClick={() => setExploring(true)} className="min-h-[48px] touch-manipulation rounded-full border border-primary/40 bg-card px-5 text-sm font-semibold text-foreground shadow-lg active:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            {locale === "es" ? "Explorar mapa" : "Explore map"}
+          </button>
+        </div>
+      )}
+      {touchDevice && exploring && (
+        <button type="button" onClick={() => setExploring(false)} className="absolute bottom-8 right-3 z-[40] min-h-[44px] touch-manipulation rounded-full border border-border bg-card px-4 text-sm font-semibold text-foreground shadow-lg active:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          {locale === "es" ? "Salir del mapa" : "Exit map"}
+        </button>
+      )}
       {/* Atmosphere Effects */}
       {!hideAtmosphere && <Atmosphere active={isGhostMode} />}
 
