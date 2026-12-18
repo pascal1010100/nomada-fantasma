@@ -3,7 +3,9 @@
 import { useState, useEffect, useRef, useId, FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { ShuttleRoute } from '@/types/shuttle';
-import { X, CheckCircle2, Loader2, ArrowRight } from 'lucide-react';
+import { X, CheckCircle2, Loader2, ArrowRight, Link2 } from 'lucide-react';
+import { buildShuttleQuotePath, tomorrowInGuatemala, type ShuttleQuoteDraft } from '@/app/lib/shuttle-quote-link';
+import { calculateShuttleTotal } from '@/app/lib/shuttle-pricing';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useLocale, useTranslations } from 'next-intl';
 import { trackEvent } from '../../../lib/analytics';
@@ -12,9 +14,10 @@ interface ShuttleBookingModalProps {
     isOpen: boolean;
     onClose: () => void;
     shuttle: ShuttleRoute | null;
+    initialDraft?: ShuttleQuoteDraft;
 }
 
-export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: ShuttleBookingModalProps) {
+export default function ShuttleBookingModal({ isOpen, onClose, shuttle, initialDraft }: ShuttleBookingModalProps) {
     const t = useTranslations('Shuttles.modal');
     const locale = useLocale();
     const fieldId = useId();
@@ -25,9 +28,10 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [whatsapp, setWhatsapp] = useState('');
-    const [date, setDate] = useState('');
-    const [time, setTime] = useState('');
-    const [passengers, setPassengers] = useState(1);
+    const [date, setDate] = useState(initialDraft?.date ?? '');
+    const [time, setTime] = useState(initialDraft?.time ?? '');
+    const [passengers, setPassengers] = useState(initialDraft?.passengers ?? 1);
+    const [shareState, setShareState] = useState<{ path: string; copied: boolean; url: string } | null>(null);
     const [pickup, setPickup] = useState('');
     const [customOrigin, setCustomOrigin] = useState('');
     const [customDestination, setCustomDestination] = useState('');
@@ -35,9 +39,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
     const [isSuccess, setIsSuccess] = useState(false);
     const [error, setError] = useState('');
     const [emailStatus, setEmailStatus] = useState<'sent' | 'failed' | 'not_requested' | 'unknown'>('unknown');
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const minDate = tomorrow.toISOString().split('T')[0];
+    const minDate = tomorrowInGuatemala();
 
     useEffect(() => { closeRef.current = onClose; }, [onClose]);
     useEffect(() => { submittingRef.current = isSubmitting; }, [isSubmitting]);
@@ -135,6 +137,22 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
 
     if (!isOpen || !shuttle) return null;
 
+    const isEnglish = locale.startsWith('en');
+    const estimatedTotal = isCustom ? null : calculateShuttleTotal(shuttle.price, passengers, shuttle.type);
+    const quotePath = buildShuttleQuotePath(locale, shuttle, { date, time, passengers }, minDate);
+    const shareQuote = async () => {
+        if (!quotePath) return;
+        const url = new URL(quotePath, window.location.origin).toString();
+        let copied = false;
+        try {
+            if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(url);
+                copied = true;
+            }
+        } catch { /* Show a selectable link when clipboard permission is unavailable. */ }
+        setShareState({ path: quotePath, copied, url });
+    };
+
     
 
     const validateEmail = (val: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
@@ -192,6 +210,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                     customerName: name,
                     customerEmail: email,
                     customerWhatsapp: whatsapp,
+                    routeId: isCustom ? undefined : shuttle.id,
                     routeOrigin: isCustom ? customOrigin : shuttle.origin,
                     routeDestination: isCustom ? customDestination : shuttle.destination,
                     date,
@@ -245,6 +264,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
         setDate('');
         setTime('');
         setPassengers(1);
+        setShareState(null);
         setPickup('');
         setCustomOrigin('');
         setCustomDestination('');
@@ -340,54 +360,6 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
 
                                 {/* Form */}
                                 <form onSubmit={handleSubmit} aria-busy={isSubmitting} className="min-h-0 space-y-6 overflow-y-auto overscroll-contain p-5 sm:p-7">
-                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                        <div className="space-y-2">
-                                            <label htmlFor={fieldId + '-name'} className="block text-sm font-medium text-foreground/90">
-                                                {t('nameLabel')}
-                                            </label>
-                                            <input
-                                                required
-                                                type="text"
-                                                placeholder="John Doe"
-                                                className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors placeholder:text-muted-foreground focus:border-primary/40"
-                                                id={fieldId + '-name'}
-                                                autoComplete="name"
-                                                value={name}
-                                                onChange={(e) => setName(e.target.value)}
-                                            />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <label htmlFor={fieldId + '-email'} className="block text-sm font-medium text-foreground/90">
-                                                {t('emailLabel')}
-                                            </label>
-                                            <input
-                                                required
-                                                type="email"
-                                                placeholder="john@example.com"
-                                                className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors placeholder:text-muted-foreground focus:border-primary/40"
-                                                id={fieldId + '-email'}
-                                                autoComplete="email"
-                                                value={email}
-                                                onChange={(e) => setEmail(e.target.value)}
-                                            />
-                                        </div>
-                                        <div className="space-y-2 sm:col-span-2">
-                                            <label htmlFor={fieldId + '-whatsapp'} className="block text-sm font-medium text-foreground/90">
-                                                {t('whatsappLabel')}
-                                            </label>
-                                            <input
-                                                required
-                                                type="tel"
-                                                placeholder={t('whatsappPlaceholder')}
-                                                className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors placeholder:text-muted-foreground focus:border-primary/40"
-                                                id={fieldId + '-whatsapp'}
-                                                autoComplete="tel"
-                                                value={whatsapp}
-                                                onChange={(e) => setWhatsapp(e.target.value)}
-                                            />
-                                        </div>
-                                    </div>
-
                                     {isCustom && (
                                         <div className="grid grid-cols-1 gap-5 border-t border-border pt-6 md:grid-cols-2 md:gap-6">
                                             <div className="space-y-2">
@@ -523,6 +495,41 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                         )}
                                     </div>
 
+                                    {!isCustom && (
+                                        <div className="space-y-3 rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-5">
+                                            <div className="flex items-start justify-between gap-3">
+                                                <div>
+                                                    <p className="text-sm font-medium text-foreground">
+                                                        {isEnglish ? 'Estimated total' : 'Total estimado'}
+                                                    </p>
+                                                    {shuttle.type === 'shared' && shuttle.price > 0 && (
+                                                        <p className="mt-1 text-xs text-muted-foreground">
+                                                            Q{shuttle.price.toLocaleString(locale)} × {passengers} {isEnglish ? 'passengers' : 'pasajeros'}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                <p className="text-xl font-semibold tabular-nums text-primary">
+                                                    {estimatedTotal === null ? (isEnglish ? 'On request' : 'Por cotizar') : `Q${estimatedTotal.toLocaleString(locale, { maximumFractionDigits: 2 })}`}
+                                                </p>
+                                            </div>
+                                            <p className="text-xs leading-relaxed text-muted-foreground">
+                                                {isEnglish ? 'We confirm availability and the final price before requesting payment. No seats are held by this link.' : 'Confirmamos disponibilidad y precio final antes de solicitar el pago. Este enlace no aparta plazas.'}
+                                            </p>
+                                            <button type="button" disabled={!quotePath || isSubmitting} onClick={shareQuote}
+                                                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium text-foreground hover:border-primary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50">
+                                                <Link2 aria-hidden="true" className="h-4 w-4" />
+                                                {isEnglish ? 'Copy quote link' : 'Copiar enlace de cotización'}
+                                            </button>
+                                            {!quotePath && <p className="text-xs text-muted-foreground">{isEnglish ? 'Select a date and departure to create a link.' : 'Selecciona la fecha y el horario para crear el enlace.'}</p>}
+                                            {shareState && shareState.path === quotePath && (
+                                                <div role="status" className="space-y-1">
+                                                    <p className="text-xs text-foreground">{shareState.copied ? (isEnglish ? 'Link copied.' : 'Enlace copiado.') : (isEnglish ? 'Select and copy this link.' : 'Selecciona y copia este enlace.')}</p>
+                                                    <input type="text" readOnly aria-label={isEnglish ? 'Quote link' : 'Enlace de cotización'} value={shareState.url} onFocus={event => event.target.select()} className="min-h-[44px] w-full rounded-lg border border-border bg-background px-3 text-xs text-foreground" />
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
                                     {hasScale && (
                                         <div className="mt-6 rounded-2xl border border-yellow-500/20 bg-yellow-500/10 p-4 text-[11px] font-bold text-yellow-200/90">
                                             {locale.startsWith('en')
@@ -530,6 +537,54 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                                 : 'Este trayecto incluye una escala. Revisa los horarios completos antes de reservar.'}
                                         </div>
                                     )}
+
+                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                        <div className="space-y-2">
+                                            <label htmlFor={fieldId + '-name'} className="block text-sm font-medium text-foreground/90">
+                                                {t('nameLabel')}
+                                            </label>
+                                            <input
+                                                required
+                                                type="text"
+                                                placeholder="John Doe"
+                                                className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors placeholder:text-muted-foreground focus:border-primary/40"
+                                                id={fieldId + '-name'}
+                                                autoComplete="name"
+                                                value={name}
+                                                onChange={(e) => setName(e.target.value)}
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <label htmlFor={fieldId + '-email'} className="block text-sm font-medium text-foreground/90">
+                                                {t('emailLabel')}
+                                            </label>
+                                            <input
+                                                required
+                                                type="email"
+                                                placeholder="john@example.com"
+                                                className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors placeholder:text-muted-foreground focus:border-primary/40"
+                                                id={fieldId + '-email'}
+                                                autoComplete="email"
+                                                value={email}
+                                                onChange={(e) => setEmail(e.target.value)}
+                                            />
+                                        </div>
+                                        <div className="space-y-2 sm:col-span-2">
+                                            <label htmlFor={fieldId + '-whatsapp'} className="block text-sm font-medium text-foreground/90">
+                                                {t('whatsappLabel')}
+                                            </label>
+                                            <input
+                                                required
+                                                type="tel"
+                                                placeholder={t('whatsappPlaceholder')}
+                                                className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors placeholder:text-muted-foreground focus:border-primary/40"
+                                                id={fieldId + '-whatsapp'}
+                                                autoComplete="tel"
+                                                value={whatsapp}
+                                                onChange={(e) => setWhatsapp(e.target.value)}
+                                            />
+                                        </div>
+                                    </div>
 
                                     <div className="space-y-2">
                                         <label htmlFor={fieldId + '-pickup'} className="block text-sm font-medium text-foreground/90">
@@ -544,6 +599,12 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                                 value={pickup}
                                             onChange={(e) => setPickup(e.target.value)}
                                         />
+                                        {!isCustom && (
+                                            <button type="button" onClick={() => setPickup(isEnglish ? 'To be confirmed' : 'Por confirmar')}
+                                                className="min-h-[44px] text-left text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                                                {isEnglish ? 'I have not selected my accommodation yet' : 'Aún no he elegido mi hospedaje'}
+                                            </button>
+                                        )}
                                     </div>
 
                                     {error && (

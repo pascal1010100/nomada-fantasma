@@ -32,7 +32,10 @@ if (RUN_E2E) {
     command: 'pnpm',
     args: ['test:e2e:booking'],
     env: {
+      EMAIL_PROVIDER: 'resend',
       RESEND_API_KEY: '',
+      PLUNK_SECRET_KEY: '',
+      VERCEL_ENV: '',
     },
   });
 }

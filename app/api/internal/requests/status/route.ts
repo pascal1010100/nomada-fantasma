@@ -14,6 +14,7 @@ import { normalizeLocale } from '@/app/lib/locale';
 import logger from '@/app/lib/logger';
 import { parseRequestMetadata } from '@/app/lib/request-metadata';
 import { getShuttleCustomerPriceDetails } from '@/app/lib/shuttle-pricing';
+import { hasVerifiedPayment, getReservationExpectedTotal, getShuttleExpectedTotal, PAYMENT_REQUIRED_MESSAGE } from '@/app/lib/booking-payment';
 import type { Database } from '@/types/database.types';
 
 type ReservationRow = Database['public']['Tables']['reservations']['Row'];
@@ -243,7 +244,7 @@ async function notifyTourCancellation(
         bookingOptionName: metadata.bookingOptionName,
         date: reservation.date,
         travelers: reservation.number_of_people,
-        price: typeof reservation.total_price === 'number' ? reservation.total_price : metadata.price,
+        price: getReservationExpectedTotal(reservation) ?? undefined,
         requestId: reservation.id,
         cancellationReason: note,
     });
@@ -253,6 +254,7 @@ async function notifyTourCancellation(
     const emailLastAttemptAt = new Date().toISOString();
 
     const customerResult = await sendManualCustomerEmail({
+        requestId: reservation.id,
         to: reservation.email,
         subject,
         react,
@@ -500,7 +502,9 @@ async function notifyShuttleCancellation(
         : typeof metadata.price === 'number'
             ? metadata.price
             : undefined;
-    const priceDetails = getShuttleCustomerPriceDetails(unitOrTotalPrice, shuttle.passengers, shuttle.type, locale);
+    const priceDetails: ReturnType<typeof getShuttleCustomerPriceDetails> = shuttle.quoted_total != null && shuttle.price == null
+        ? { price: shuttle.quoted_total }
+        : getShuttleCustomerPriceDetails(unitOrTotalPrice, shuttle.passengers, shuttle.type, locale);
     const { subject, react } = buildCustomerActionEmail({
         template: 'booking_cancelled',
         locale,
@@ -522,6 +526,7 @@ async function notifyShuttleCancellation(
     const emailLastAttemptAt = new Date().toISOString();
 
     const customerResult = await sendManualCustomerEmail({
+        requestId: shuttle.id,
         to: shuttle.customer_email,
         subject,
         react,
@@ -699,6 +704,10 @@ export async function PATCH(request: Request) {
                 return NextResponse.json({ error: noteValidationError }, { status: 400 });
             }
 
+            if (nextStatusRaw === 'confirmed' && !hasVerifiedPayment(reservationResult.data, getReservationExpectedTotal(reservationResult.data))) {
+                return NextResponse.json({ error: PAYMENT_REQUIRED_MESSAGE }, { status: 409 });
+            }
+
             const updatePayload: Database['public']['Tables']['reservations']['Update'] = {
                 status: nextStatusRaw,
             };
@@ -718,6 +727,11 @@ export async function PATCH(request: Request) {
                 ? updateQuery.is('status', null)
                 : updateQuery.eq('status', persistedCurrentStatusRaw);
 
+            if (nextStatusRaw === 'confirmed') {
+                updateQuery = updateQuery.eq('payment_status', 'paid')
+                    .eq('payment_amount', reservationResult.data.payment_amount!)
+                    .eq('payment_confirmed_at', reservationResult.data.payment_confirmed_at!);
+            }
             const updateResult = await updateQuery
                 .select('id,status')
                 .maybeSingle();
@@ -854,6 +868,11 @@ export async function PATCH(request: Request) {
             return NextResponse.json({ error: noteValidationError }, { status: 400 });
         }
 
+        const shuttleTotal = getShuttleExpectedTotal(shuttleResult.data);
+        if (nextStatusRaw === 'confirmed' && !hasVerifiedPayment(shuttleResult.data, shuttleTotal)) {
+            return NextResponse.json({ error: PAYMENT_REQUIRED_MESSAGE }, { status: 409 });
+        }
+
         const updatePayload: Database['public']['Tables']['shuttle_bookings']['Update'] = {
             status: nextStatusRaw,
         };
@@ -873,6 +892,11 @@ export async function PATCH(request: Request) {
             ? updateQuery.is('status', null)
             : updateQuery.eq('status', persistedCurrentStatusRaw);
 
+        if (nextStatusRaw === 'confirmed') {
+            updateQuery = updateQuery.eq('payment_status', 'paid')
+                .eq('payment_amount', shuttleResult.data.payment_amount!)
+                .eq('payment_confirmed_at', shuttleResult.data.payment_confirmed_at!);
+        }
         const updateResult = await updateQuery
             .select('id,status')
             .maybeSingle();

@@ -125,6 +125,9 @@ function createTourLookupQuery() {
     }),
     eq: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn(async () => {
+      if (selectedColumns.includes('price_min')) {
+        return { data: { id: validBody.tourId, slug: 'unit-tour', title: 'Free Riders Horseback Volcano View Trail Adventure', price_min: 350, min_guests: 1, max_guests: 10, is_active: true }, error: null };
+      }
       if (selectedColumns.includes('meeting_point')) {
         return {
           data: {
@@ -150,7 +153,7 @@ describe('POST /api/reservations', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    mocks.getTranslations.mockResolvedValue((key: string) => key);
+    mocks.getTranslations.mockResolvedValue(Object.assign((key: string) => key, { has: () => false, raw: () => [] }));
     mocks.getClientIP.mockReturnValue('203.0.113.20');
     mocks.checkRateLimitShared.mockResolvedValue({
       allowed: true,
@@ -183,7 +186,7 @@ describe('POST /api/reservations', () => {
       throw new Error(`Unexpected table ${table}`);
     });
 
-    const response = await POST(createRequest(validBody));
+    const response = await POST(createRequest({ ...validBody, totalPrice: 1 }));
     const json = await response.json();
 
     expect(response.status).toBe(201);
@@ -202,6 +205,7 @@ describe('POST /api/reservations', () => {
     expect(insertSpy).toHaveBeenCalledWith([expect.objectContaining({
       full_name: 'E2E Tour Unit',
       tour_id: validBody.tourId,
+      total_price: 700,
       customer_locale: 'es',
       admin_notes: expect.stringContaining('[[meta:price=700.00]]'),
     })]);

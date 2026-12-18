@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
+import type { ShuttleQuote } from '@/app/lib/shuttle-quote-link';
 import type { ShuttleRoute } from '@/types/shuttle';
 import ShuttleCard from './components/ShuttleCard';
 import ShuttleBookingModal from './components/ShuttleBookingModal';
@@ -9,21 +10,29 @@ import { useLocale, useTranslations } from 'next-intl';
 
 type ShuttlesClientProps = {
     initialShuttles: ShuttleRoute[];
+    initialQuote?: ShuttleQuote | null;
 };
+
+const subscribeHydration = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const controlClass = 'min-h-[52px] w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 const primaryClass = 'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#a9eaf0] bg-[#97e5ec] px-6 text-sm font-semibold text-[#080f13] hover:bg-[#b4eef0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary';
 
-export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps) {
+export default function ShuttlesClient({ initialShuttles, initialQuote }: ShuttlesClientProps) {
     const t = useTranslations('Shuttles');
     const locale = useLocale();
     const isEnglish = locale.startsWith('en');
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedOrigin, setSelectedOrigin] = useState('');
     const [selectedDestination, setSelectedDestination] = useState('');
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [selectedShuttle, setSelectedShuttle] = useState<ShuttleRoute | null>(null);
+    const mounted = useSyncExternalStore(subscribeHydration, getClientSnapshot, getServerSnapshot);
+    const [selectedShuttle, setSelectedShuttle] = useState<ShuttleRoute | null>(() =>
+        initialShuttles.find(route => route.id === initialQuote?.routeId) ?? null);
+    const [isModalOpen, setIsModalOpen] = useState(Boolean(selectedShuttle));
+    const [quoteDraft, setQuoteDraft] = useState(initialQuote?.draft);
     const searchRef = useRef<HTMLInputElement>(null);
 
     const origins = Array.from(new Set(initialShuttles.map(s => s.origin))).sort((a, b) => a.localeCompare(b, locale));
@@ -47,6 +56,7 @@ export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps)
         }
     };
     const handleBook = (shuttle: ShuttleRoute) => {
+        setQuoteDraft(undefined);
         setSelectedShuttle(shuttle);
         setIsModalOpen(true);
     };
@@ -137,7 +147,7 @@ export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps)
                     </div>
                 </div>
             </section>
-            <ShuttleBookingModal key={selectedShuttle?.id ?? 'no-route'} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} shuttle={selectedShuttle} />
+            <ShuttleBookingModal key={(selectedShuttle?.id ?? 'no-route') + (quoteDraft ? ':quote' : ':manual')} isOpen={mounted && isModalOpen} onClose={() => setIsModalOpen(false)} shuttle={selectedShuttle} initialDraft={quoteDraft} />
         </div>
     );
 }

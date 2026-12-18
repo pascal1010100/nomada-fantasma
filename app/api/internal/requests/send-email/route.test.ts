@@ -74,11 +74,8 @@ function createMaybeSingleSelectQuery(result: unknown) {
 }
 
 function createUpdateQuery(result: unknown, updateSpy = vi.fn()) {
-  return {
-    update: updateSpy.mockReturnValue({
-      eq: vi.fn().mockResolvedValue(result),
-    }),
-  };
+  const query = { eq: vi.fn().mockReturnThis(), is: vi.fn().mockReturnThis(), then: (resolve: (value: unknown) => unknown) => Promise.resolve(result).then(resolve) };
+  return { update: updateSpy.mockReturnValue(query) };
 }
 
 describe('POST /api/internal/requests/send-email', () => {
@@ -136,6 +133,13 @@ describe('POST /api/internal/requests/send-email', () => {
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
+  it('does not send payment instructions until an unpriced reservation has a quote', async () => {
+    mocks.from.mockReturnValue(createSingleSelectQuery({ data: { id: 'shuttle-1', status: 'processing', price: null, type: 'private', passengers: 2, payment_status: 'unpaid' }, error: null }));
+    const response = await POST(createRequest({ kind: 'shuttle', id: 'shuttle-1', template: 'payment_instructions' }));
+    expect(response.status).toBe(409);
+    expect(mocks.sendManualCustomerEmail).not.toHaveBeenCalled();
+  });
+
   it('sends a shuttle customer email and records delivery status', async () => {
     const updateSpy = vi.fn();
     const shuttle = {
@@ -149,6 +153,9 @@ describe('POST /api/internal/requests/send-email', () => {
       passengers: 2,
       pickup_location: 'Hotel Unit',
       type: 'shared',
+      status: 'processing',
+      payment_status: 'unpaid',
+      payment_updated_at: null,
       price: 150,
       customer_locale: 'es',
       admin_notes: '[[meta:locale=es]]',
@@ -213,6 +220,13 @@ describe('POST /api/internal/requests/send-email', () => {
     const shuttle = {
       id: 'shuttle-1',
       agency_id: 'agency-1',
+      status: 'confirmed',
+      price: 200,
+      payment_status: 'paid',
+      payment_method: 'cash',
+      payment_location: 'mandalas_hideout',
+      payment_amount: 400,
+      payment_confirmed_at: '2099-05-01T00:00:00Z',
       customer_name: 'Shuttle Customer',
       customer_email: 'customer@example.com',
       customer_whatsapp: '50255550000',
@@ -276,7 +290,17 @@ describe('POST /api/internal/requests/send-email', () => {
     }));
   });
 
-  it('sends a booking confirmation without marking the shuttle as paid', async () => {
+  it('rejects a booking confirmation email when payment is not verified', async () => {
+    mocks.from.mockImplementation((table: string) => {
+      if (table === 'shuttle_bookings') return createSingleSelectQuery({ data: { id: 'shuttle-1', status: 'processing', price: 200, passengers: 2, type: 'shared', payment_status: 'unpaid' }, error: null });
+      throw new Error(`Unexpected table ${table}`);
+    });
+    const response = await POST(createRequest({ kind: 'shuttle', id: 'shuttle-1', template: 'booking_confirmed' }));
+    expect(response.status).toBe(409);
+    expect(mocks.sendManualCustomerEmail).not.toHaveBeenCalled();
+  });
+
+  it('sends a confirmed and paid booking email without rewriting payment fields', async () => {
     const updateSpy = vi.fn();
     const shuttle = {
       id: 'shuttle-1',
@@ -290,9 +314,12 @@ describe('POST /api/internal/requests/send-email', () => {
       pickup_location: 'Hotel Unit',
       type: 'shared',
       price: 200,
-      payment_status: 'payment_requested',
+      status: 'confirmed',
+      payment_status: 'paid',
+      payment_method: 'cash',
+      payment_location: 'mandalas_hideout',
       payment_amount: 400,
-      payment_confirmed_at: null,
+      payment_confirmed_at: '2099-05-01T00:00:00Z',
       customer_locale: 'es',
       admin_notes: null,
     };

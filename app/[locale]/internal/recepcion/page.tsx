@@ -5,6 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { stripRequestMetadata } from '@/app/lib/request-metadata';
 import { supabase } from '@/app/lib/supabase/client';
 import TransitionModal, { ModalStatus } from './components/TransitionModal';
+import PaymentCapture, { type PaymentCaptureDetails } from './components/PaymentCapture';
+import { isPaymentLocation, PAYMENT_LOCATION_LABELS } from '@/app/lib/booking-payment';
 
 type InternalRequestItem = {
     id: string;
@@ -22,6 +24,8 @@ type InternalRequestItem = {
     totalPrice: number | null;
     paymentStatus: PaymentStatus;
     paymentMethod: PaymentMethod | null;
+    paymentLocation: string | null;
+    quotedTotal: number | null;
     paymentAmount: number | null;
     paymentConfirmedAt: string | null;
     details: string;
@@ -918,7 +922,9 @@ export default function RecepcionRequestsPage() {
     const getEmailActions = (item: InternalRequestItem, status: RequestStatus): Array<{ label: string; template: ManualEmailTemplate }> => {
         if (status === 'processing') {
             return [
-                { label: 'Enviar pago', template: 'payment_instructions' },
+                ...(item.totalPrice != null && item.totalPrice > 0 && !['paid', 'refunded'].includes(item.paymentStatus)
+                    ? [{ label: 'Enviar pago', template: 'payment_instructions' as const }]
+                    : []),
                 { label: 'No disponible', template: 'not_available' },
             ];
         }
@@ -1145,8 +1151,8 @@ export default function RecepcionRequestsPage() {
 
     const updatePaymentStatus = async (
         item: InternalRequestItem,
-        paymentStatus: PaymentStatus,
-        paymentMethod?: PaymentMethod
+        paymentStatus: PaymentStatus | 'quote',
+        details?: PaymentCaptureDetails
     ) => {
         const loadingKey = `${item.kind}-${item.id}-${paymentStatus}`;
         setPaymentActionLoadingId(loadingKey);
@@ -1162,9 +1168,8 @@ export default function RecepcionRequestsPage() {
                 body: JSON.stringify({
                     kind: item.kind,
                     id: item.id,
-                    paymentStatus,
-                    paymentMethod: paymentMethod ?? item.paymentMethod ?? undefined,
-                    paymentAmount: item.paymentAmount ?? item.totalPrice ?? undefined,
+                    ...(paymentStatus === 'quote' ? { action: 'quote' } : { paymentStatus }),
+                    ...details,
                 }),
             });
 
@@ -1181,7 +1186,8 @@ export default function RecepcionRequestsPage() {
                 return;
             }
 
-            pushToast('success', 'Pago actualizado', getPaymentStatusLabel(paymentStatus));
+            pushToast('success', paymentStatus === 'quote' ? 'Cotización guardada' : 'Pago actualizado',
+                paymentStatus === 'quote' ? 'El total acordado ya está registrado.' : getPaymentStatusLabel(paymentStatus));
             await fetchRequests();
         } catch (requestError) {
             const message = requestError instanceof Error ? requestError.message : 'Error de red';
@@ -1593,7 +1599,7 @@ export default function RecepcionRequestsPage() {
                     const timingLabel = getTimingLabel(item);
                     const showTiming = shouldShowTiming(item);
                     const locationSummary = summarizeLocationLabel(item.locationLabel, item.kind);
-                    const primaryActions = getActions(normalizedStatus);
+                    const primaryActions = getActions(normalizedStatus).filter(action => action.to !== 'confirmed' || item.paymentStatus === 'paid');
                     const manualEmailActions = getEmailActions(item, normalizedStatus);
                     const providerNotification = getLatestProviderNotification(item);
                     const providerEmailKey = `${item.kind}-${item.id}-provider_confirmation`;
@@ -1604,7 +1610,7 @@ export default function RecepcionRequestsPage() {
                     const canSendProviderConfirmation =
                         Boolean(item.provider?.email) &&
                         item.provider?.isActive !== false &&
-                        (normalizedStatus === 'confirmed' || normalizedStatus === 'completed');
+                        (normalizedStatus === 'confirmed' || normalizedStatus === 'completed') && item.paymentStatus === 'paid';
 
                     return (
                         <article key={itemKey} className={`relative overflow-hidden rounded-2xl border bg-card shadow-sm transition ${hasCriticalAlerts ? 'border-rose-400/45 shadow-rose-500/10 dark:border-rose-400/35' : kindTheme.card}`}>
@@ -1709,6 +1715,7 @@ export default function RecepcionRequestsPage() {
                                             </p>
                                             <p className="mt-1 text-sm font-medium">{statusTheme.label}</p>
                                         </div>
+                                        {normalizedStatus === 'processing' && item.paymentStatus !== 'paid' ? <p className="text-xs text-muted-foreground">Confirma después de verificar el pago completo.</p> : null}
                                         <div className="flex flex-wrap gap-2">
                                             {primaryActions.map((action) => {
                                                 const actionKey = `${item.kind}-${item.id}-${action.to}`;
@@ -1777,9 +1784,9 @@ export default function RecepcionRequestsPage() {
                                             </div>
                                             <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
                                                 <div className="rounded-xl border border-border bg-background/70 px-3 py-2 dark:border-white/10 dark:bg-white/5">
-                                                    <p className="text-muted-foreground">Monto</p>
+                                                    <p className="text-muted-foreground">{item.paymentStatus === 'paid' ? 'Recibido' : 'Total acordado'}</p>
                                                     <p className="mt-1 font-medium text-foreground">
-                                                        {formatMoney(item.paymentAmount ?? item.totalPrice) ?? 'Por confirmar'}
+                                                        {formatMoney(item.paymentStatus === 'paid' ? item.paymentAmount : item.totalPrice) ?? 'Por cotizar'}
                                                     </p>
                                                 </div>
                                                 <div className="rounded-xl border border-border bg-background/70 px-3 py-2 dark:border-white/10 dark:bg-white/5">
@@ -1787,33 +1794,33 @@ export default function RecepcionRequestsPage() {
                                                     <p className="mt-1 font-medium text-foreground">{getPaymentMethodLabel(item.paymentMethod)}</p>
                                                 </div>
                                             </div>
+                                            {item.quotedTotal != null ? <p className="mt-2 text-xs text-muted-foreground">Cotización de recepción: {formatMoney(item.quotedTotal)}</p> : null}
+                                            {isPaymentLocation(item.paymentLocation) ? <p className="mt-1 text-xs text-muted-foreground">Sede: {PAYMENT_LOCATION_LABELS[item.paymentLocation]}</p> : null}
                                             {item.paymentConfirmedAt ? (
                                                 <p className="mt-2 text-[11px] text-muted-foreground">
                                                     Confirmado: {formatTimestamp(item.paymentConfirmedAt)}
                                                 </p>
                                             ) : null}
-                                            <div className="mt-3 flex flex-wrap gap-2">
-                                                {item.paymentStatus !== 'paid' && item.paymentStatus !== 'proof_received' ? (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => updatePaymentStatus(item, 'proof_received')}
-                                                        disabled={Boolean(paymentActionLoadingId) || authLoading}
-                                                        className="rounded-xl border border-violet-400/25 bg-violet-500/10 px-3 py-2 text-left text-sm leading-snug text-violet-800 transition hover:border-violet-400/40 disabled:opacity-50 dark:text-violet-100"
-                                                    >
-                                                        {paymentActionLoadingId === `${item.kind}-${item.id}-proof_received` ? 'Guardando...' : 'Comprobante recibido'}
-                                                    </button>
-                                                ) : null}
-                                                {item.paymentStatus !== 'paid' ? (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => updatePaymentStatus(item, 'paid')}
-                                                        disabled={Boolean(paymentActionLoadingId) || authLoading}
-                                                        className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-left text-sm leading-snug text-emerald-800 transition hover:border-emerald-400/40 disabled:opacity-50 dark:text-emerald-100"
-                                                    >
-                                                        {paymentActionLoadingId === `${item.kind}-${item.id}-paid` ? 'Guardando...' : 'Marcar pagado'}
-                                                    </button>
-                                                ) : null}
-                                            </div>
+                                            {item.paymentStatus !== 'paid' && normalizedStatus !== 'cancelled' ? (
+                                                <PaymentCapture
+                                                    key={`${item.kind}-${item.id}-${item.totalPrice ?? 'quote'}`}
+                                                    total={item.totalPrice}
+                                                    busy={Boolean(paymentActionLoadingId) || authLoading}
+                                                    canQuote={normalizedStatus === 'pending' || normalizedStatus === 'processing'}
+                                                    onQuote={details => updatePaymentStatus(item, 'quote', details)}
+                                                    onPaid={details => updatePaymentStatus(item, 'paid', details)}
+                                                />
+                                            ) : null}
+                                            {item.totalPrice != null && normalizedStatus !== 'cancelled' && !['paid', 'proof_received', 'refunded'].includes(item.paymentStatus) ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => updatePaymentStatus(item, 'proof_received')}
+                                                    disabled={Boolean(paymentActionLoadingId) || authLoading}
+                                                    className="mt-3 rounded-xl border border-violet-400/25 bg-violet-500/10 px-3 py-2 text-sm text-violet-800 transition disabled:opacity-50 dark:text-violet-100"
+                                                >
+                                                    {paymentActionLoadingId === `${item.kind}-${item.id}-proof_received` ? 'Guardando...' : 'Comprobante recibido'}
+                                                </button>
+                                            ) : null}
                                         </div>
 
                                         <div className="rounded-2xl border border-cyan-400/10 bg-cyan-500/[0.04] p-3">
