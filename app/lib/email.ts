@@ -13,6 +13,7 @@ import TourCancellationNotice from '../components/emails/TourCancellationNotice'
 import TourProviderConfirmationEmail from '../components/emails/TourProviderConfirmationEmail';
 import logger from './logger';
 import { emailIdempotencyOptions, getEmailDeliveryMode, getUnavailableEmailResult } from './email-delivery';
+import { isExplicitRateLimitRejection } from './notification-retry';
 
 const emailMode = getEmailDeliveryMode(process.env);
 const resendApiKey = process.env.RESEND_API_KEY?.trim();
@@ -60,6 +61,7 @@ type SendEmailResult = {
     success: boolean;
     error?: unknown;
     id?: string;
+    retryable?: boolean;
 };
 
 type RecipientDeliveryResult = {
@@ -69,6 +71,7 @@ type RecipientDeliveryResult = {
     success: boolean;
     id?: string;
     error?: unknown;
+    retryable?: boolean;
 };
 
 type MultiRecipientSendResult = {
@@ -101,16 +104,6 @@ function sleep(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function isRateLimitError(error: unknown): boolean {
-    if (!error || typeof error !== 'object') return false;
-    const typed = error as { statusCode?: number; name?: string; message?: string };
-    return (
-        typed.statusCode === 429 ||
-        typed.name === 'rate_limit_exceeded' ||
-        (typeof typed.message === 'string' && typed.message.toLowerCase().includes('rate limit'))
-    );
-}
-
 async function sendEmailWithRetry(
     label: string,
     send: () => Promise<{ data?: { id?: string } | null; error?: unknown | null }>
@@ -131,8 +124,10 @@ async function sendEmailWithRetry(
                 : { success: false, error: new Error('Email provider did not return a message ID.') };
         }
 
-        if (!isRateLimitError(error) || attempt === EMAIL_RATE_LIMIT_MAX_RETRIES) {
-            return { success: false, error };
+        const retryable = isExplicitRateLimitRejection(error);
+        if (!retryable || attempt === EMAIL_RATE_LIMIT_MAX_RETRIES) {
+            // Only returned provider rate-limit responses prove that the email was not accepted.
+            return retryable ? { success: false, error, retryable: true } : { success: false, error };
         }
 
         attempt += 1;
@@ -727,6 +722,7 @@ export async function sendTourInitialNotificationEmail(
         success: result.success,
         id: result.id,
         error: result.error,
+        retryable: result.retryable,
     };
 }
 
@@ -811,6 +807,7 @@ export async function sendShuttleInitialNotificationEmail(
         success: result.success,
         id: result.id,
         error: result.error,
+        retryable: result.retryable,
     };
 }
 
@@ -921,6 +918,7 @@ export async function sendTourConfirmationEmails(data: SendConfirmationEmailProp
                 success: result.success,
                 id: result.id,
                 error: result.error,
+                retryable: result.retryable,
             });
 
             if (i < queue.length - 1) {
@@ -1054,6 +1052,7 @@ export async function sendShuttleConfirmationEmails(data: SendShuttleConfirmatio
                 success: result.success,
                 id: result.id,
                 error: result.error,
+                retryable: result.retryable,
             });
 
             if (i < queue.length - 1) {

@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock('resend', () => ({ Resend: class { emails = { send: mocks.send }; } }));
 
 afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllEnvs();
     vi.resetModules();
     vi.clearAllMocks();
@@ -59,4 +60,22 @@ describe('email delivery safety', () => {
         expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ to: [sample.to] }), emailIdempotencyOptions(sample.label, sample.requestId, sample.to));
         expect((await sendManualCustomerEmail(sample)).success).toBe(false);
     });
+    it('marks only an explicit provider rate-limit response as eligible for a later retry', async () => {
+        vi.stubEnv('VERCEL_ENV', 'production');
+        vi.stubEnv('RESEND_API_KEY', 'fake-key');
+        const { sendManualCustomerEmail } = await import('./email');
+        vi.useFakeTimers();
+        mocks.send.mockReset().mockResolvedValue({ data: null, error: { statusCode: 429, name: 'rate_limit_exceeded' } });
+        const sending = sendManualCustomerEmail(sample);
+        await vi.runAllTimersAsync();
+        const result = await sending;
+        expect(result).toMatchObject({ success: false, retryable: true });
+        expect(mocks.send).toHaveBeenCalledTimes(3);
+        mocks.send.mockReset().mockRejectedValue({ statusCode: 429, name: 'rate_limit_exceeded' });
+        const ambiguous = await sendManualCustomerEmail(sample);
+        expect(ambiguous.success).toBe(false);
+        expect(ambiguous.retryable).toBeUndefined();
+        expect(mocks.send).toHaveBeenCalledTimes(1);
+    });
+
 });

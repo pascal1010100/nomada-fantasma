@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   from: vi.fn(),
@@ -65,6 +65,7 @@ function createUpdateQuery(updateSpy: ReturnType<typeof vi.fn>, row: { id: strin
 }
 
 describe('processDueNotificationJobs', () => {
+  afterEach(() => { vi.unstubAllEnvs(); });
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getTranslations.mockResolvedValue((key: string) => key);
@@ -194,4 +195,55 @@ describe('processDueNotificationJobs', () => {
     expect(mocks.recordInternalNotification).not.toHaveBeenCalled();
     expect(mocks.from).toHaveBeenCalledTimes(2);
   });
+  it.each([
+    { previousAttempts: 1, retryable: true, expectedStatus: 'pending' },
+    { previousAttempts: 2, retryable: true, expectedStatus: 'failed' },
+    { previousAttempts: 1, retryable: undefined, expectedStatus: 'failed' },
+  ])('handles current admin failures: $expectedStatus after $previousAttempts past attempts', async ({ previousAttempts, retryable, expectedStatus }) => {
+    vi.stubEnv('ADMIN_EMAIL', 'admin@example.com');
+    const jobs = [{
+      id: 'job-1', request_kind: 'shuttle', request_id: 'booking-1',
+      recipient_type: 'admin', recipient_email: 'admin@example.com',
+      template: 'booking_received_ops', status: 'pending', attempts: previousAttempts,
+      max_attempts: 3, payload: {},
+    }];
+    const update = vi.fn();
+    mocks.from
+      .mockReturnValueOnce(createJobSelectQuery(jobs))
+      .mockReturnValueOnce(createUpdateQuery(vi.fn()))
+      .mockReturnValueOnce(createSingleSelectQuery({
+        data: { status: 'pending', travel_date: '2099-05-05', customer_email: 'customer@example.com' },
+        error: null,
+      }))
+      .mockReturnValueOnce(createUpdateQuery(update));
+    mocks.sendShuttleInitialNotificationEmail.mockResolvedValue({
+      label: 'shuttle_admin', to: 'admin@example.com', subject: 'Nueva reserva',
+      success: false, retryable, error: retryable ? { name: 'rate_limit_exceeded' } : new Error('Unknown timeout'),
+    });
+    expect(await processDueNotificationJobs(5)).toEqual({ processed: 1, sent: 0, failed: 1, skipped: 0 });
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({
+      status: expectedStatus, locked_at: null, scheduled_at: expect.any(String), last_error: expect.any(String),
+    }));
+    expect(mocks.recordInternalNotification).toHaveBeenCalledWith(expect.objectContaining({ deliveryStatus: 'failed' }));
+  });
+
+  it('does not send a pending admin alert to an obsolete configured address', async () => {
+    vi.stubEnv('ADMIN_EMAIL', 'current@example.com');
+    const jobs = [{
+      id: 'job-1', request_kind: 'shuttle', request_id: 'booking-1',
+      recipient_type: 'admin', recipient_email: 'obsolete@example.com',
+      template: 'booking_received_ops', status: 'pending', attempts: 1,
+      max_attempts: 3, payload: {},
+    }];
+    const update = vi.fn();
+    mocks.from.mockReturnValueOnce(createJobSelectQuery(jobs))
+      .mockReturnValueOnce(createUpdateQuery(vi.fn()))
+      .mockReturnValueOnce(createUpdateQuery(update));
+    expect(await processDueNotificationJobs(5)).toEqual({ processed: 1, sent: 0, failed: 1, skipped: 0 });
+    expect(mocks.sendShuttleInitialNotificationEmail).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({
+      status: 'failed', last_error: expect.stringContaining('configured address'),
+    }));
+  });
+
 });

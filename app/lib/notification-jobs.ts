@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/app/lib/supabase/server';
 import logger from '@/app/lib/logger';
+import { ADMIN_NOTIFICATION_RETRY_LIMIT, nextNotificationRetryAt, shouldRetryAdminNotification } from './notification-retry';
 
 export type NotificationRequestKind = 'tour' | 'guide' | 'shuttle';
 export type NotificationRecipientType = 'customer' | 'agency' | 'admin';
@@ -12,6 +13,7 @@ export type NotificationRecipientResult = {
   success: boolean;
   id?: string | null;
   error?: unknown;
+  retryable?: boolean;
 };
 
 type RecordNotificationJobInput = {
@@ -21,6 +23,7 @@ type RecordNotificationJobInput = {
   recipientEmail: string;
   template: string;
   status: Extract<NotificationJobStatus, 'sent' | 'failed'>;
+  retryable?: boolean;
   subject?: string | null;
   providerMessageId?: string | null;
   errorMessage?: string | null;
@@ -67,7 +70,15 @@ function buildIdempotencyKey(input: Pick<RecordNotificationJobInput, 'requestKin
 export async function recordNotificationJob(input: RecordNotificationJobInput): Promise<void> {
   const now = new Date().toISOString();
   const normalizedEmail = normalizeEmail(input.recipientEmail);
-  const status = input.status;
+  const retry = shouldRetryAdminNotification({
+    recipientType: input.recipientType,
+    template: input.template,
+    success: input.status === 'sent',
+    retryable: input.retryable,
+    attempts: 1,
+    maxAttempts: ADMIN_NOTIFICATION_RETRY_LIMIT,
+  });
+  const status = retry ? 'pending' : input.status;
   const result = await supabaseAdmin
     .from('notification_jobs' as never)
     .upsert({
@@ -82,10 +93,11 @@ export async function recordNotificationJob(input: RecordNotificationJobInput): 
       idempotency_key: buildIdempotencyKey({ ...input, recipientEmail: normalizedEmail }),
       status,
       attempts: 1,
-      processed_at: now,
+      ...(retry ? { scheduled_at: nextNotificationRetryAt(new Date(now)), max_attempts: ADMIN_NOTIFICATION_RETRY_LIMIT } : {}),
+      processed_at: retry ? null : now,
       updated_at: now,
       provider_message_id: input.providerMessageId ?? null,
-      last_error: status === 'failed' ? input.errorMessage ?? 'Unknown email error' : null,
+      last_error: input.status === 'failed' ? input.errorMessage ?? 'Unknown email error' : null,
     } as never, { onConflict: 'idempotency_key' });
 
   if (result.error) {
@@ -101,6 +113,7 @@ export async function recordNotificationJobsForRecipients(input: RecordRecipient
     recipientEmail: recipient.to,
     template: input.templateForRecipient(recipient),
     status: recipient.success ? 'sent' : 'failed',
+    retryable: recipient.retryable,
     subject: recipient.subject ?? null,
     providerMessageId: recipient.id ?? null,
     errorMessage: getErrorMessage(recipient.error),

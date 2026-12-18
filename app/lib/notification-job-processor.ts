@@ -6,6 +6,7 @@ import {
 import { recordInternalNotification } from '@/app/lib/internal-notifications';
 import { normalizeLocale } from '@/app/lib/locale';
 import { notificationBlockReason } from '@/app/lib/notification-eligibility';
+import { nextNotificationRetryAt, shouldRetryAdminNotification } from '@/app/lib/notification-retry';
 import logger from '@/app/lib/logger';
 import { parseRequestMetadata } from '@/app/lib/request-metadata';
 import { supabaseAdmin } from '@/app/lib/supabase/server';
@@ -157,6 +158,12 @@ async function sendShuttleJob(job: NotificationJobRow) {
 
 async function dispatchNotificationJob(job: NotificationJobRow) {
   assertSupportedTemplate(job);
+  if (job.recipient_type === 'admin') {
+    const currentAdmin = (process.env.ADMIN_EMAIL || 'operaciones@nomadafantasma.com').trim().toLowerCase();
+    if (job.recipient_email.trim().toLowerCase() !== currentAdmin) {
+      throw new Error('Admin notification recipient no longer matches the configured address.');
+    }
+  }
   if (job.request_kind === 'shuttle') return sendShuttleJob(job);
   return sendTourOrGuideJob(job);
 }
@@ -187,7 +194,15 @@ async function markResult(
 ): Promise<void> {
   const now = new Date().toISOString();
   const errorMessage = result.success ? null : getErrorMessage(result.error, 'No se pudo enviar el email.');
-  const nextStatus = result.success ? 'sent' : 'failed';
+  const retry = shouldRetryAdminNotification({
+    recipientType: job.recipient_type,
+    template: job.template,
+    success: result.success,
+    retryable: result.retryable,
+    attempts,
+    maxAttempts: job.max_attempts,
+  });
+  const nextStatus = result.success ? 'sent' : retry ? 'pending' : 'failed';
   const updateResult = await supabaseAdmin
     .from('notification_jobs' as never)
     .update({
@@ -196,7 +211,7 @@ async function markResult(
       provider_message_id: result.id ?? null,
       last_error: errorMessage,
       processed_at: result.success ? now : null,
-      scheduled_at: now,
+      scheduled_at: retry ? nextNotificationRetryAt(new Date(now)) : now,
       locked_at: null,
       updated_at: now,
     } as never)
