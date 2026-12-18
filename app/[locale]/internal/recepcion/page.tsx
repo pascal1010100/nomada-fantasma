@@ -1307,7 +1307,7 @@ export default function RecepcionRequestsPage() {
     };
 
     return (
-        <div className="relative mx-auto max-w-7xl px-4 pb-8 nf-page-safe-loose">
+        <div className="relative mx-auto max-w-7xl px-4 py-6 sm:px-6">
             <div className="pointer-events-none fixed left-1/2 top-24 z-[120] flex w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 flex-col gap-2">
                 {toasts.map((toast) => (
                     <div
@@ -1325,7 +1325,7 @@ export default function RecepcionRequestsPage() {
                     </div>
                 ))}
             </div>
-            <h1 className="text-2xl font-bold mb-2">Panel de reservas Nómada</h1>
+            <h1 className="text-2xl font-bold mb-2">Nómada Operations</h1>
             <p className="text-sm text-muted-foreground mb-6">
                 Gestiona reservas, correos y seguimiento de tours, guías y shuttles.
             </p>
