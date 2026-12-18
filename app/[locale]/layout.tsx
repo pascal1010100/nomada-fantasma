@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "@/app/providers/theme-provider";
 import ChatButton from "../components/ChatButton";
 import Navbar from "../components/layout/Navbar";
+import LocaleShell from "../components/layout/LocaleShell";
 import Footer from "../components/layout/Footer";
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
@@ -100,14 +101,9 @@ export default async function LocaleLayout({
       >
         <NextIntlClientProvider locale={locale} messages={clientMessages}>
           <ThemeProvider>
-            <div className="relative z-0 flex-1">
-              <Navbar />
-              <main id="main" className="relative z-0">
-                {children}
-              </main>
-              <Footer locale={locale} />
-            </div>
-            <ChatButton />
+            <LocaleShell navbar={<Navbar />} footer={<Footer locale={locale} />} chat={<ChatButton />}>
+              {children}
+            </LocaleShell>
           </ThemeProvider>
         </NextIntlClientProvider>
         {process.env.VERCEL_ENV === "production" && <Analytics />}
