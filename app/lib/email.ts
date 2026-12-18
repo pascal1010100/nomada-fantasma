@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { render } from '@react-email/render';
 import type { ReactElement } from 'react';
 import ReservationTemplate from '../components/emails/ReservationTemplate';
 import ShuttleRequestTemplate from '../components/emails/ShuttleRequestTemplate';
@@ -15,7 +16,38 @@ import logger from './logger';
 
 // Initialize Resend only if API key is present
 const resendApiKey = process.env.RESEND_API_KEY;
-const resend = resendApiKey ? new Resend(resendApiKey) : null;
+const plunkKey = process.env.PLUNK_SECRET_KEY;
+type TransactionalMessage = { from: string; to: string[]; subject: string; react: ReactElement; replyTo?: string };
+const plunk = plunkKey ? {
+    emails: {
+        async send(message: TransactionalMessage): Promise<{ data: { id: string } | null; error: unknown }> {
+            try {
+                const response = await fetch('https://next-api.useplunk.com/v1/send', {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${plunkKey}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        from: { name: 'Nómada Fantasma', email: process.env.PLUNK_FROM_EMAIL || 'reservas@nomadafantasma.com' },
+                        to: message.to,
+                        subject: message.subject,
+                        body: await render(message.react),
+                        reply: message.replyTo,
+                    }),
+                    signal: AbortSignal.timeout(15000),
+                });
+                if (!response.ok) return { data: null, error: { statusCode: response.status, message: 'Plunk rejected email' } };
+                const result = await response.json() as { success?: boolean; data?: { emails?: { email: string; status: string }[] } };
+                const emails = result.data?.emails;
+                if (!result.success || !emails || emails.length !== message.to.length || !emails.every(email => email.status === 'queued' && email.email)) {
+                    return { data: null, error: new Error('Plunk did not acknowledge all recipients') };
+                }
+                return { data: { id: emails[0].email }, error: null };
+            } catch {
+                return { data: null, error: new Error('Plunk send failed') };
+            }
+        },
+    },
+} : null;
+const resend = plunk || (resendApiKey ? new Resend(resendApiKey) : null);
 const RESEND_FROM = (process.env.RESEND_FROM || process.env.FROM_EMAIL || 'onboarding@resend.dev').trim();
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://nomadafantasma.com';
 const EMAIL_SEND_SPACING_MS = 650;
