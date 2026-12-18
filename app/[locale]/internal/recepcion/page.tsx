@@ -373,6 +373,10 @@ function isTestEmail(email: string | null | undefined): boolean {
     return normalized.endsWith('@example.com') || normalized.endsWith('@example.org') || normalized.endsWith('@example.net');
 }
 
+function isLikelyTest(item: InternalRequestItem): boolean {
+    return isTestEmail(item.customerEmail) || /^(E2E|TEST)(?:\s|[-_:]|$)/i.test(item.customerName.trim());
+}
+
 function getProviderStatusClasses(item: InternalRequestItem): string {
     const latest = getLatestProviderNotification(item);
     if (!item.provider?.email || !item.provider.isActive) {
@@ -641,6 +645,7 @@ export default function RecepcionRequestsPage() {
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | RequestStatus>('all');
     const [kindFilter, setKindFilter] = useState<'all' | InternalRequestItem['kind']>('all');
+    const [showTests, setShowTests] = useState(false);
     const [dateFrom, setDateFrom] = useState('');
     const [dateTo, setDateTo] = useState('');
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -740,6 +745,7 @@ export default function RecepcionRequestsPage() {
         const items = data?.items ?? [];
         const normalizedQuery = searchQuery.trim().toLowerCase();
         return items.filter((item) => {
+            if (!showTests && isLikelyTest(item)) return false;
             const normalizedStatus = normalizeStatus(item.status);
             if (statusFilter !== 'all' && normalizedStatus !== statusFilter) return false;
             if (kindFilter !== 'all' && item.kind !== kindFilter) return false;
@@ -779,7 +785,20 @@ export default function RecepcionRequestsPage() {
 
             return true;
         });
-    }, [data, searchQuery, statusFilter, kindFilter, dateFrom, dateTo]);
+    }, [data, searchQuery, statusFilter, kindFilter, dateFrom, dateTo, showTests]);
+
+    const commercial = useMemo(() => {
+        const items = filteredItems.filter((item) => !isLikelyTest(item));
+        const open = items.filter((item) => ['pending', 'processing'].includes(normalizeStatus(item.status)) && item.paymentStatus !== 'paid' && item.paymentStatus !== 'refunded');
+        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+        const upcoming = open.filter((item) => item.date.slice(0, 10) >= today);
+        return {
+            open: open.reduce((sum, item) => sum + (item.totalPrice ?? 0), 0),
+            upcoming: upcoming.reduce((sum, item) => sum + (item.totalPrice ?? 0), 0),
+            count: upcoming.length,
+            paid: items.filter((item) => item.paymentStatus === 'paid').reduce((sum, item) => sum + (item.paymentAmount ?? 0), 0),
+        };
+    }, [filteredItems]);
 
     const summary = useMemo(
         () => ({
@@ -1425,6 +1444,24 @@ export default function RecepcionRequestsPage() {
                         </div>
                     </div>
 
+                    <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        {[
+                            ['Solicitudes abiertas (bruto)', 'Q' + commercial.open.toFixed(2)],
+                            ['Viajes próximos sin pago (bruto)', 'Q' + commercial.upcoming.toFixed(2)],
+                            ['Solicitudes próximas', String(commercial.count)],
+                            ['Pagos registrados', 'Q' + commercial.paid.toFixed(2)],
+                        ].map(([label, value]) => (
+                            <div key={label} className="rounded-xl border border-border bg-background p-3">
+                                <p className="text-xs text-muted-foreground">{label}</p>
+                                <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">{value}</p>
+                            </div>
+                        ))}
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">Importes de las reservas filtradas, no beneficios. Se excluyen pruebas identificables por nombre o dominio de correo.</p>
+                    <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+                        <input type="checkbox" checked={showTests} onChange={(event) => setShowTests(event.target.checked)} />
+                        Mostrar reservas de prueba identificables
+                    </label>
                     <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_160px_160px_170px_170px_auto] lg:items-end">
                         <label className="text-sm">
                             <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted-foreground">Buscar</span>
@@ -1642,7 +1679,10 @@ export default function RecepcionRequestsPage() {
                                                     ID #{item.id.slice(0, 8)}
                                                 </span>
                                                 <span className="rounded-full border border-border bg-background/70 px-2.5 py-1">
-                                                    {formatServiceDate(item.date)}
+                                                    Viaje: {formatServiceDate(item.date)}
+                                                </span>
+                                                <span className="rounded-full border border-border bg-background/70 px-2.5 py-1">
+                                                    Solicitud: {formatTimestamp(item.createdAt)}
                                                 </span>
                                                 {item.partySize ? (
                                                     <span className="rounded-full border border-border bg-background/70 px-2.5 py-1">
