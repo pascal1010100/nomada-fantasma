@@ -285,7 +285,6 @@ export async function GET(request: Request) {
         const shuttleResult = await supabaseAdmin
             .from('shuttle_bookings')
             .select('*')
-            .or('route_origin.ilike.%san%pedro%,route_destination.ilike.%san%pedro%')
             .order('created_at', { ascending: false })
             .limit(limit);
 
@@ -294,21 +293,19 @@ export async function GET(request: Request) {
             return NextResponse.json({ error: 'Error fetching shuttles' }, { status: 500 });
         }
 
-        const sanPedroToursResult = await supabaseAdmin
+        const allToursResult = await supabaseAdmin
             .from('tours')
-            .select('id, title, slug, meeting_point, pickup_time, agency_id')
-            .eq('pueblo_slug', 'san-pedro');
+            .select('id, title, slug, meeting_point, pickup_time, agency_id');
 
-        if (sanPedroToursResult.error) {
-            logger.error('Error fetching San Pedro tours for internal requests:', sanPedroToursResult.error);
+        if (allToursResult.error) {
+            logger.error('Error fetching tours for internal requests:', allToursResult.error);
             return NextResponse.json({ error: 'Error fetching tours' }, { status: 500 });
         }
 
-        const sanPedroTours = (sanPedroToursResult.data ?? []) as Array<
+        const allTours = (allToursResult.data ?? []) as Array<
             Pick<TourRow, 'id' | 'title' | 'slug' | 'meeting_point' | 'pickup_time' | 'agency_id'>
         >;
-        const sanPedroTourIds = new Set(sanPedroTours.map((tour) => tour.id));
-        const toursById = new Map(sanPedroTours.map((tour) => [tour.id, tour]));
+        const toursById = new Map(allTours.map((tour) => [tour.id, tour]));
         const agenciesResult = await supabaseAdmin
             .from('agencies')
             .select('id, name, email, is_active');
@@ -326,7 +323,7 @@ export async function GET(request: Request) {
             .select('*')
             .in('reservation_type', ['tour', 'guide'])
             .order('created_at', { ascending: false })
-            .limit(Math.min(Math.max(limit * 6, 120), 500));
+            .limit(limit);
 
         let reservationItems: InternalRequestItem[] = [];
         if (reservationsResult.error) {
@@ -334,7 +331,6 @@ export async function GET(request: Request) {
             const legacyResult = await supabaseAdmin
                 .from('reservations')
                 .select('*')
-                .or('tour_name.ilike.%san%pedro%,notes.ilike.%san%pedro%')
                 .order('created_at', { ascending: false })
                 .limit(limit);
 
@@ -347,17 +343,7 @@ export async function GET(request: Request) {
                 .map((row) => mapReservation(row as LegacyReservationRow))
                 .slice(0, limit);
         } else {
-            const scopedReservations = (reservationsResult.data ?? [])
-                .filter((row) => {
-                    const typedRow = row as ReservationRow;
-                    if (typedRow.reservation_type === 'guide') return true;
-                    const matchesTourId = typedRow.tour_id ? sanPedroTourIds.has(typedRow.tour_id) : false;
-                    const tourName = typedRow.tour_name?.toLowerCase() ?? '';
-                    const customerNotes = typedRow.notes?.toLowerCase() ?? '';
-                    const matchesText = tourName.includes('san pedro') || customerNotes.includes('san pedro');
-                    return matchesTourId || matchesText;
-                })
-                .slice(0, limit);
+            const scopedReservations = reservationsResult.data ?? [];
 
             const guideIds = Array.from(new Set(
                 scopedReservations

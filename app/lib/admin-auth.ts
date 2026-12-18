@@ -84,7 +84,7 @@ function isEmailAllowed(email: string | null | undefined): email is string {
     return getAllowedAdminEmails().includes(normalized);
 }
 
-export async function getAdminAccessResult(request?: Request): Promise<AdminAccessResult> {
+export async function getAdminAccessResult(_request?: Request): Promise<AdminAccessResult> {
     let user: User | null = null;
 
     try {
@@ -110,7 +110,7 @@ export async function getAdminAccessResult(request?: Request): Promise<AdminAcce
     const role: InternalAdminRole | null =
         internalProfile?.is_active
             ? internalProfile.role
-            : isEmailAllowed(email)
+            : !internalProfile && isEmailAllowed(email)
               ? 'admin'
               : null;
     const source: AuthorizedAdminContext['source'] | null =
@@ -126,7 +126,6 @@ export async function getAdminAccessResult(request?: Request): Promise<AdminAcce
     }
 
     const displayName = internalProfile?.display_name?.trim() || getDisplayName(user) || email || 'Operador';
-    const requestedActor = request?.headers.get('x-admin-actor');
     const actorFallback = email?.split('@')[0] ?? displayName;
 
     return {
@@ -135,7 +134,7 @@ export async function getAdminAccessResult(request?: Request): Promise<AdminAcce
             user,
             email: email!,
             displayName,
-            actor: normalizeActor(requestedActor ?? displayName ?? actorFallback),
+            actor: normalizeActor(email ?? actorFallback),
             role,
             source: source!,
         },
