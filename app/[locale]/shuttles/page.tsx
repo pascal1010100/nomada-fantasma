@@ -3,10 +3,50 @@ import { createClient } from '@supabase/supabase-js';
 import { ShuttleRoute } from '@/types/shuttle';
 import type { Database } from '@/types/database.types';
 
-export const metadata = {
-    title: 'Transporte y Shuttles - Nómada Fantasma',
-    description: 'Reserva transporte compartido y privado entre los mejores destinos de Guatemala.',
-};
+import type { Metadata } from 'next';
+
+export async function generateMetadata({
+    params,
+}: {
+    params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+    const { locale } = await params;
+    const isEnglish = locale === 'en';
+    const language = isEnglish ? 'en' : 'es';
+    const title = isEnglish
+        ? 'Shuttles from Atitlán | Nómada Fantasma'
+        : 'Shuttles desde Atitlán | Nómada Fantasma';
+    const description = isEnglish
+        ? 'Explore shuttle routes, schedules and fares from San Pedro La Laguna, and request your booking.'
+        : 'Consulta las rutas, horarios y tarifas de shuttles desde San Pedro La Laguna y solicita tu reserva.';
+    const image = {
+        url: '/og-image.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'Nómada Fantasma · Atitlán',
+    };
+
+    return {
+        title,
+        description,
+        openGraph: {
+            type: 'website',
+            siteName: 'Nómada Fantasma',
+            locale: isEnglish ? 'en_US' : 'es_GT',
+            url: `https://nomadafantasma.com/${language}/shuttles`,
+            title,
+            description,
+            images: [image],
+        },
+        twitter: {
+            card: 'summary_large_image',
+            title,
+            description,
+            images: [image],
+            creator: '@nomadafantasma',
+        },
+    };
+}
 
 function getSupabaseConfig() {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || '';
