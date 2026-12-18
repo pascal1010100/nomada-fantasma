@@ -211,7 +211,7 @@ async function main() {
     const password = randomUUID() + 'A!9';
     const origin = `E2E Origin ${suffix}`;
     const destination = `E2E Destination ${suffix}`;
-    const route: ShuttleRoute = { id: randomUUID(), agency_id: agencyId, origin, destination, price: 425, type: 'shared', schedule: ['09:00'] };
+    const route: ShuttleRoute = { id: `e2e-shuttle-${suffix}`, agency_id: agencyId, origin, destination, price: 425, type: 'shared', schedule: ['09:00'] };
     const tour: Tour = { id: randomUUID(), title: 'E2E Test Tour', start_times: ['10:00'], price_min: 350 };
 
     const agency = await supabase.from('agencies').insert({ id: agencyId, slug: `e2e-${suffix}`, name: 'E2E Agency', email: 'e2e-agency@example.com', is_active: true });

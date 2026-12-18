@@ -128,7 +128,7 @@ describe('POST /api/shuttles/reserve', () => {
     const updateSpy = vi.fn();
     const routeQuery = createSelectQuery({
       data: {
-        id: '550e8400-e29b-41d4-a716-446655440001',
+        id: 'san-pedro-antigua',
         agency_id: null,
         price: 200,
         schedule: ['5:00 AM → 8:30 AM', '7:00 AM → 10:30 AM'],
@@ -153,8 +153,8 @@ describe('POST /api/shuttles/reserve', () => {
       throw new Error(`Unexpected table ${table}`);
     });
 
-    const response = await POST(createRequest({ ...validBody, routeId: '550e8400-e29b-41d4-a716-446655440001' }));
-    expect(routeQuery.eq).toHaveBeenCalledWith('id', '550e8400-e29b-41d4-a716-446655440001');
+    const response = await POST(createRequest({ ...validBody, routeId: 'san-pedro-antigua' }));
+    expect(routeQuery.eq).toHaveBeenCalledWith('id', 'san-pedro-antigua');
     const json = await response.json();
 
     expect(response.status).toBe(200);
@@ -167,7 +167,7 @@ describe('POST /api/shuttles/reserve', () => {
       },
     });
     expect(insertSpy).toHaveBeenCalledWith(expect.objectContaining({
-      route_id: '550e8400-e29b-41d4-a716-446655440001',
+      route_id: 'san-pedro-antigua',
       price: 200,
       customer_locale: 'es',
       admin_notes: expect.stringContaining('[[meta:price=200.00]]'),
@@ -186,7 +186,7 @@ describe('POST /api/shuttles/reserve', () => {
       triggeredBy: 'system',
       payload: expect.objectContaining({
         locale: 'es',
-        route_id: '550e8400-e29b-41d4-a716-446655440001',
+        route_id: 'san-pedro-antigua',
       }),
     }));
     expect(updateSpy).toHaveBeenCalledWith(expect.objectContaining({

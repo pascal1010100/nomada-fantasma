@@ -136,6 +136,12 @@ export async function POST(request: Request) {
         if (!validation.success) {
             // Map Zod error to translation key
             const firstIssue = validation.error.issues[0];
+            if (firstIssue.path[0] === 'routeId') {
+                return NextResponse.json(
+                    { error: locale.startsWith('en') ? 'This shuttle route is not available.' : 'Esta ruta de shuttle no está disponible.' },
+                    { status: 400 }
+                );
+            }
             const translationKey = mapZodErrorToTranslationKey(firstIssue);
             const tValidation = await getTranslations({ locale, namespace: 'ValidationErrors' });
             
