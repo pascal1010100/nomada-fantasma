@@ -21,13 +21,6 @@ export const metadata: Metadata = {
   keywords: ["Atitlan", "San Pedro", "tours", "guias locales", "shuttles", "experiencias"],
   manifest: "/site.webmanifest",
   icons: {
-    icon: [
-      { url: "/favicon.ico?v=20260323", sizes: "32x32" },
-      { url: "/icon-192x192.png?v=20260323", sizes: "192x192", type: "image/png" },
-      { url: "/icon-256x256.png?v=20260323", sizes: "256x256", type: "image/png" },
-      { url: "/icon-384x384.png?v=20260323", sizes: "384x384", type: "image/png" },
-      { url: "/icon-512x512.png?v=20260323", sizes: "512x512", type: "image/png" },
-    ],
     apple: [
       { url: "/apple-touch-icon.png?v=20260323", sizes: "180x180", type: "image/png" },
     ],
