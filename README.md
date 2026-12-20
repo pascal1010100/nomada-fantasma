@@ -136,9 +136,11 @@ Open http://localhost:3000/es.
 
 ### Map basemap
 
-The main map and town maps share the same Leaflet basemap. Set `NEXT_PUBLIC_MAPTILER_API_KEY` in the build environment to enable MapTiler Streets (light/dark). Use a separate origin-restricted key for each environment and a MapTiler license that permits commercial production use. Do not commit the key. Next.js inlines this browser key at build time; changing it requires a new deployment.
+The main map and town maps share one Leaflet interface. The default basemap is [OpenFreeMap](https://openfreemap.org/) rendered via MapLibre GL, with Liberty (light) and Dark styles. OpenFreeMap permits commercial use without an API key; its public service has no SLA. The adapter is lazy-loaded so only the map pages download the vector renderer.
 
-Without a key, or if MapTiler tile requests fail, the map uses standard OpenStreetMap raster tiles as a temporary low-traffic fallback. The fallback is light in both themes, has visible attribution, and uses normal browser caching. It must comply with the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/) (no bulk downloads or offline prefetch; best-effort availability). For sustained production traffic use a suitable hosted commercial basemap.
+Set `NEXT_PUBLIC_MAPTILER_API_KEY` in the build environment if you prefer a licensed MapTiler Streets basemap. Use a separate origin-restricted browser key for each environment, do not commit it, and obtain a commercial license for production. Next.js inlines this key at build time; changing it requires a new deployment.
+
+If the selected primary provider fails (including unsupported WebGL2, a load timeout, or a lost context), the map uses standard OpenStreetMap raster tiles as a temporary low-traffic fallback. The fallback is light in both themes, has visible attribution, and uses normal browser caching. Follow the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/); no bulk downloads or offline prefetch.
 
 ### Verification
 

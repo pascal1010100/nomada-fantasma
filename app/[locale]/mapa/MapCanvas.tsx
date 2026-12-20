@@ -12,7 +12,8 @@ import { MapControls } from "./components/MapControls";
 import { CategoryFilter } from "./components/CategoryFilter";
 import { useMapControls } from "./hooks/useMapControls";
 import { Atmosphere } from "../../components/Atmosphere";
-import { getMapTileSource } from "./tileSource";
+import { getMapBasemap } from "./tileSource";
+import { OpenFreeMapLayer } from "./components/OpenFreeMapLayer";
 import {
   CATEGORIES,
   HOME_CENTER,
@@ -32,7 +33,7 @@ interface MapCanvasProps {
 }
 
 function useThemeDark(): boolean {
-  const [isDark, setIsDark] = React.useState(false);
+  const [isDark, setIsDark] = React.useState(() => typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
 
   React.useEffect(() => {
     const root = document.documentElement;
@@ -92,9 +93,11 @@ export default function MapCanvas({
   hideAtmosphere = false
 }: MapCanvasProps) {
   const isDark = useThemeDark();
-  const [mapTilerFailed, setMapTilerFailed] = React.useState(false);
-  const tileSource = getMapTileSource(isDark, process.env.NEXT_PUBLIC_MAPTILER_API_KEY, mapTilerFailed);
-  const onMapTilerError = React.useCallback(() => setMapTilerFailed(true), []);
+  const [basemapFailed, setBasemapFailed] = React.useState(false);
+  const [readyStyle, setReadyStyle] = React.useState<string | null>(null);
+  const tileSource = getMapBasemap(isDark, process.env.NEXT_PUBLIC_MAPTILER_API_KEY, basemapFailed);
+  const onBasemapFailure = React.useCallback(() => setBasemapFailed(true), []);
+  const onBasemapReady = React.useCallback((style: string) => setReadyStyle(style), []);
   const mapRef = useRef<L.Map | null>(null);
   const { activeCats, toggleCat } = useMapControls();
   const [locationError, setLocationError] = React.useState<string | null>(null);
@@ -203,12 +206,22 @@ export default function MapCanvas({
           attributionControl
           className="h-full w-full"
         >
-          <TileLayer
-            key={tileSource.id}
-            url={tileSource.url}
-            attribution={tileSource.attribution}
-            eventHandlers={tileSource.provider === "maptiler" ? { tileerror: onMapTilerError } : undefined}
-          />
+          {tileSource.provider === "openfreemap" ? (
+            <OpenFreeMapLayer
+              key={tileSource.id}
+              style={tileSource.style}
+              attribution={tileSource.attribution}
+              onFailure={onBasemapFailure}
+              onReady={onBasemapReady}
+            />
+          ) : (
+            <TileLayer
+              key={tileSource.id}
+              url={tileSource.url}
+              attribution={tileSource.attribution}
+              eventHandlers={tileSource.provider === "maptiler" ? { tileerror: onBasemapFailure } : undefined}
+            />
+          )}
 
           {filteredPoints.map((p, i) => {
             const category = p.category;
@@ -250,6 +263,12 @@ export default function MapCanvas({
           })}
         </MapContainer>
       </div>
+
+      {tileSource.provider === "openfreemap" && readyStyle !== tileSource.style && (
+        <div role="status" className="pointer-events-none absolute inset-x-0 top-1/2 z-20 mx-auto w-fit -translate-y-1/2 rounded-full border border-border bg-card/95 px-3 py-2 text-xs text-foreground shadow-sm">
+          {t("locating")}
+        </div>
+      )}
 
       {tileSource.provider === "maptiler" && (
         <a href="https://www.maptiler.com/" className="absolute bottom-1 left-2 z-20 rounded bg-white px-1.5 py-1" aria-label="MapTiler">

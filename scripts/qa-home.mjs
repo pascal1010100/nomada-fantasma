@@ -281,7 +281,7 @@ try {
                 body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/fgZAAVBAqW3sas2AAAAAElFTkSuQmCC", "base64"),
               });
             }
-            // MapTiler and all other external requests are deliberately blocked.
+            // OpenFreeMap, MapTiler and other external requests are deliberately blocked.
             return route.abort();
           });
           const p = await ctx.newPage();
@@ -341,7 +341,7 @@ try {
           const waitFallbackTile = () => p.waitForFunction(() =>
             Array.from(document.querySelectorAll(".leaflet-tile")).some(el =>
               new URL(el.src).hostname === "tile.openstreetmap.org" && el.complete && el.naturalWidth > 0
-            ), undefined, { timeout: 10000 });
+            ), undefined, { timeout: 15000 });
           await p.waitForFunction(() => document.documentElement.classList.contains("dark"));
           await waitFallbackTile();
           assert(await map.getByRole("link", { name: "OpenStreetMap contributors", exact: true }).isVisible(), "Missing fallback attribution");
@@ -360,6 +360,61 @@ try {
       });
     }
   }
+
+
+  // Exercise the WebGL basemap with a local deterministic style. Do not fetch
+  // real tiles, glyphs, or sprites in CI. Fallback is already checked above.
+  await check("vector map renders both theme styles when WebGL2 is available", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark", reducedMotion: "reduce" });
+    try {
+      await ctx.addInitScript(() => localStorage.setItem("nf-theme", "dark"));
+      await ctx.route("**/*", async route => {
+        const req = route.request();
+        const url = new URL(req.url());
+        if (url.origin === base.origin && ["GET", "HEAD"].includes(req.method())) return route.continue();
+        if (url.hostname === "tiles.openfreemap.org" && ["/styles/dark", "/styles/liberty"].includes(url.pathname)) {
+          const dark = url.pathname.endsWith("/dark");
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            headers: { "access-control-allow-origin": "*" },
+            body: JSON.stringify({
+              version: 8,
+              sources: {},
+              layers: [{ id: "background", type: "background", paint: { "background-color": dark ? "#0f172a" : "#e2e8f0" } }],
+            }),
+          });
+        }
+        return route.abort();
+      });
+      const p = await ctx.newPage();
+      const supported = await p.evaluate(() => {
+        const context = document.createElement("canvas").getContext("webgl2");
+        context?.getExtension("WEBGL_lose_context")?.loseContext();
+        return Boolean(context);
+      });
+      if (!supported) {
+        console.log("SKIP vector rendering: test browser has no WebGL2; raster fallback checked separately");
+        return;
+      }
+      await p.goto(new URL("/es/mapa?town=san-pedro", base).href, { waitUntil: "domcontentloaded" });
+      const map = p.locator(".leaflet-container").first();
+      const ready = style => map.locator(`[data-nf-basemap-style="https://tiles.openfreemap.org/styles/${style}"][data-nf-basemap-ready="true"]`);
+      await ready("dark").waitFor({ timeout: 15000 });
+      assert(await ready("dark").locator("canvas.maplibregl-canvas").isVisible());
+      assert(await map.getByRole("link", { name: "OpenFreeMap", exact: true }).isVisible());
+      await p.evaluate(() => {
+        localStorage.setItem("nf-theme", "light");
+        document.documentElement.classList.remove("dark");
+      });
+      await ready("liberty").waitFor({ timeout: 15000 });
+      assert(await ready("liberty").locator("canvas.maplibregl-canvas").isVisible());
+      assert.equal(await map.locator("[data-nf-basemap-ready]").count(), 1);
+      assert(await map.getByRole("link", { name: "OpenStreetMap contributors", exact: true }).isVisible());
+    } finally {
+      await ctx.close();
+    }
+  });
 
   // Shuttles shell and private inquiry: no production inventory or writes.
   for (const width of [375, 1440]) {
