@@ -134,6 +134,12 @@ pnpm dev
 
 Open http://localhost:3000/es.
 
+### Map basemap
+
+The main map and town maps share the same Leaflet basemap. Set `NEXT_PUBLIC_MAPTILER_API_KEY` in the build environment to enable MapTiler Streets (light/dark). Use a separate origin-restricted key for each environment and a MapTiler license that permits commercial production use. Do not commit the key. Next.js inlines this browser key at build time; changing it requires a new deployment.
+
+Without a key, or if MapTiler tile requests fail, the map uses standard OpenStreetMap raster tiles as a temporary low-traffic fallback. The fallback is light in both themes, has visible attribution, and uses normal browser caching. It must comply with the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/) (no bulk downloads or offline prefetch; best-effort availability). For sustained production traffic use a suitable hosted commercial basemap.
+
 ### Verification
 
 ~~~bash

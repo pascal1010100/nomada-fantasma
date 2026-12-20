@@ -12,12 +12,11 @@ import { MapControls } from "./components/MapControls";
 import { CategoryFilter } from "./components/CategoryFilter";
 import { useMapControls } from "./hooks/useMapControls";
 import { Atmosphere } from "../../components/Atmosphere";
+import { getMapTileSource } from "./tileSource";
 import {
   CATEGORIES,
   HOME_CENTER,
   HOME_ZOOM,
-  TILE_URLS,
-  TILE_ATTRIBUTION,
   WORLD_BOUNDS,
   type CategoryKey
 } from "./constants";
@@ -93,6 +92,9 @@ export default function MapCanvas({
   hideAtmosphere = false
 }: MapCanvasProps) {
   const isDark = useThemeDark();
+  const [mapTilerFailed, setMapTilerFailed] = React.useState(false);
+  const tileSource = getMapTileSource(isDark, process.env.NEXT_PUBLIC_MAPTILER_API_KEY, mapTilerFailed);
+  const onMapTilerError = React.useCallback(() => setMapTilerFailed(true), []);
   const mapRef = useRef<L.Map | null>(null);
   const { activeCats, toggleCat } = useMapControls();
   const [locationError, setLocationError] = React.useState<string | null>(null);
@@ -202,8 +204,10 @@ export default function MapCanvas({
           className="h-full w-full"
         >
           <TileLayer
-            url={isDark ? TILE_URLS.dark : TILE_URLS.light}
-            attribution={TILE_ATTRIBUTION}
+            key={tileSource.id}
+            url={tileSource.url}
+            attribution={tileSource.attribution}
+            eventHandlers={tileSource.provider === "maptiler" ? { tileerror: onMapTilerError } : undefined}
           />
 
           {filteredPoints.map((p, i) => {
@@ -246,6 +250,14 @@ export default function MapCanvas({
           })}
         </MapContainer>
       </div>
+
+      {tileSource.provider === "maptiler" && (
+        <a href="https://www.maptiler.com/" className="absolute bottom-1 left-2 z-20 rounded bg-white px-1.5 py-1" aria-label="MapTiler">
+          {/* Use the provider’s official logo; no image optimization or credential required. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="https://api.maptiler.com/resources/logo.svg" alt="MapTiler" className="h-4 w-auto" />
+        </a>
+      )}
 
       {/* Atmosphere Effects */}
       {!hideAtmosphere && <Atmosphere active={isGhostMode} />}
