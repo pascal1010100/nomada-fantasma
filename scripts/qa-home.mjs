@@ -273,7 +273,15 @@ try {
                 "access-control-allow-methods": "GET, OPTIONS"
               }, body: JSON.stringify(mapPlaces) });
             }
-            // Map tiles and all remaining external requests deliberately blocked.
+            // Use a local PNG fixture for standard fallback tiles, never hit a public tile service in CI.
+            if (url.hostname === "tile.openstreetmap.org" && request.method() === "GET" && /^\/\d+\/\d+\/\d+\.png$/.test(url.pathname)) {
+              return route.fulfill({
+                status: 200,
+                contentType: "image/png",
+                body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/fgZAAVBAqW3sas2AAAAAElFTkSuQmCC", "base64"),
+              });
+            }
+            // MapTiler and all other external requests are deliberately blocked.
             return route.abort();
           });
           const p = await ctx.newPage();
@@ -330,15 +338,21 @@ try {
           await p.getByRole("button", { name: locale === "es" ? "Volver al inicio" : "Back to start", exact: true }).click();
           const map = p.locator(".leaflet-container").first();
           await map.scrollIntoViewIfNeeded();
+          const waitFallbackTile = () => p.waitForFunction(() =>
+            Array.from(document.querySelectorAll(".leaflet-tile")).some(el =>
+              new URL(el.src).hostname === "tile.openstreetmap.org" && el.complete && el.naturalWidth > 0
+            ), undefined, { timeout: 10000 });
+          await p.waitForFunction(() => document.documentElement.classList.contains("dark"));
+          await waitFallbackTile();
+          assert(await map.getByRole("link", { name: "OpenStreetMap contributors", exact: true }).isVisible(), "Missing fallback attribution");
           await p.screenshot({ path: join(output, `map-fixture-${locale}-${width}-dark.png`), animations: "disabled" });
-          const tile = p.locator(".leaflet-tile").first();
-          await tile.waitFor({ state: "attached" });
-          assert((await tile.getAttribute("src"))?.includes("dark_all"), "Expected dark tiles");
           await p.evaluate(() => {
             localStorage.setItem("nf-theme", "light");
             document.documentElement.classList.remove("dark");
           });
-          await p.waitForFunction(() => Array.from(document.querySelectorAll(".leaflet-tile")).some(el => el.src.includes("light_all")));
+          await p.waitForFunction(() => !document.documentElement.classList.contains("dark"));
+          await waitFallbackTile();
+          await waitMarkers(2);
           await p.screenshot({ path: join(output, `map-fixture-${locale}-${width}-light.png`), animations: "disabled" });
         } finally {
           await ctx.close();
