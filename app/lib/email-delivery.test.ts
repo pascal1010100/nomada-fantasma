@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
-import { emailIdempotencyOptions, getEmailDeliveryMode, getUnavailableEmailResult } from './email-delivery';
+import { emailIdempotencyOptions, getEmailDeliveryMode, getEmailProvider, getPlunkFrom, getUnavailableEmailResult } from './email-delivery';
 
 const mocks = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock('resend', () => ({ Resend: class { emails = { send: mocks.send }; } }));
@@ -34,6 +34,18 @@ describe('email delivery safety', () => {
         expect(getEmailDeliveryMode({ ...valid, VERCEL_ENV: 'production', PLUNK_FROM: '' })).toBe('disabled');
         expect(getEmailDeliveryMode({ ...valid, VERCEL_ENV: 'production', PLUNK_FROM: 'Invalid address' })).toBe('disabled');
         expect(getEmailDeliveryMode({ ...valid, VERCEL_ENV: 'production', EMAIL_PROVIDER: 'unknown' })).toBe('disabled');
+    });
+
+    it('preserves deployed production Plunk configuration without sending from preview', () => {
+        const legacy = { VERCEL_ENV: 'production', PLUNK_SECRET_KEY: 'sk_test', RESEND_API_KEY: 'fake-key' };
+        expect(getEmailProvider(legacy)).toBe('plunk');
+        expect(getPlunkFrom(legacy)).toBe('reservas@nomadafantasma.com');
+        expect(getEmailDeliveryMode(legacy)).toBe('live');
+        expect(getPlunkFrom({ ...legacy, PLUNK_FROM_EMAIL: 'hola@nomadafantasma.com' })).toBe('hola@nomadafantasma.com');
+        expect(getPlunkFrom({ ...legacy, PLUNK_FROM: 'new@example.com', PLUNK_FROM_EMAIL: 'old@example.com' })).toBe('new@example.com');
+        expect(getEmailDeliveryMode({ ...legacy, VERCEL_ENV: 'preview' })).toBe('disabled');
+        expect(getEmailDeliveryMode({ ...legacy, PLUNK_SECRET_KEY: 'pk_test' })).toBe('disabled');
+        expect(getEmailProvider({ ...legacy, EMAIL_PROVIDER: 'resend' })).toBe('resend');
     });
 
     it('has a stable key for the same event, booking and normalized recipient, but separates distinct events', () => {

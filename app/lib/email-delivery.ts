@@ -11,11 +11,24 @@ type EmailEnvironment = {
     RESEND_API_KEY?: string;
     PLUNK_SECRET_KEY?: string;
     PLUNK_FROM?: string;
+    PLUNK_FROM_EMAIL?: string;
 };
 
 export function getEmailProvider(env: EmailEnvironment): EmailProvider | null {
-    const provider = env.EMAIL_PROVIDER?.trim().toLowerCase() || 'resend';
+    const configuredProvider = env.EMAIL_PROVIDER?.trim().toLowerCase();
+    // Preserve the deployed legacy configuration (Plunk key in production only).
+    // An explicit provider always wins. Never fail over between providers.
+    const provider = configuredProvider || (env.VERCEL_ENV === 'production' && env.PLUNK_SECRET_KEY?.trim() ? 'plunk' : 'resend');
     return provider === 'resend' || provider === 'plunk' ? provider : null;
+}
+
+export function getPlunkFrom(env: EmailEnvironment): string {
+    const configuredFrom = env.PLUNK_FROM?.trim() || env.PLUNK_FROM_EMAIL?.trim();
+    if (configuredFrom) return configuredFrom;
+    // Only the legacy production configuration used this already-deployed default.
+    return !env.EMAIL_PROVIDER?.trim() && env.VERCEL_ENV === 'production' && env.PLUNK_SECRET_KEY?.trim()
+        ? 'reservas@nomadafantasma.com'
+        : '';
 }
 
 export function getEmailDeliveryMode(env: EmailEnvironment): EmailDeliveryMode {
@@ -24,10 +37,10 @@ export function getEmailDeliveryMode(env: EmailEnvironment): EmailDeliveryMode {
     const provider = getEmailProvider(env);
     if (!provider) return 'disabled';
     if (provider === 'plunk') {
-        // Explicit opt-in: never send from local or remote test environments.
+        // Production-only, including backwards-compatible legacy configuration.
         if (env.VERCEL_ENV !== 'production') return 'disabled';
         const key = env.PLUNK_SECRET_KEY?.trim();
-        const from = env.PLUNK_FROM?.trim();
+        const from = getPlunkFrom(env);
         return key?.startsWith('sk_') && key.length > 3 &&
             from && /^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(from) ? 'live' : 'disabled';
     }

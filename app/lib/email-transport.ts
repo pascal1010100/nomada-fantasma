@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { render } from '@react-email/render';
 import { Resend } from 'resend';
-import { getEmailDeliveryMode, getEmailProvider } from './email-delivery';
+import { getEmailDeliveryMode, getEmailProvider, getPlunkFrom } from './email-delivery';
 
 type EmailMessage = {
     from: string;
@@ -102,6 +102,6 @@ export function createEmailTransport(env: NodeJS.ProcessEnv): EmailTransport | n
 
 export function getEmailFrom(env: NodeJS.ProcessEnv): string {
     return getEmailProvider(env) === 'plunk'
-        ? (env.PLUNK_FROM || '').trim()
+        ? getPlunkFrom(env)
         : (env.RESEND_FROM || env.FROM_EMAIL || 'onboarding@resend.dev').trim();
 }

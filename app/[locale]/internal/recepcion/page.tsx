@@ -377,6 +377,10 @@ function isTestEmail(email: string | null | undefined): boolean {
     return normalized.endsWith('@example.com') || normalized.endsWith('@example.org') || normalized.endsWith('@example.net');
 }
 
+function isLikelyTest(item: InternalRequestItem): boolean {
+    return isTestEmail(item.customerEmail) || /^(E2E|TEST)(?:\s|[-_:]|$)/i.test(item.customerName.trim());
+}
+
 function getProviderStatusClasses(item: InternalRequestItem): string {
     const latest = getLatestProviderNotification(item);
     if (!item.provider?.email || !item.provider.isActive) {
@@ -645,6 +649,7 @@ export default function RecepcionRequestsPage() {
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | RequestStatus>('all');
     const [kindFilter, setKindFilter] = useState<'all' | InternalRequestItem['kind']>('all');
+    const [showTests, setShowTests] = useState(false);
     const [dateFrom, setDateFrom] = useState('');
     const [dateTo, setDateTo] = useState('');
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -744,6 +749,7 @@ export default function RecepcionRequestsPage() {
         const items = data?.items ?? [];
         const normalizedQuery = searchQuery.trim().toLowerCase();
         return items.filter((item) => {
+            if (!showTests && isLikelyTest(item)) return false;
             const normalizedStatus = normalizeStatus(item.status);
             if (statusFilter !== 'all' && normalizedStatus !== statusFilter) return false;
             if (kindFilter !== 'all' && item.kind !== kindFilter) return false;
@@ -783,7 +789,20 @@ export default function RecepcionRequestsPage() {
 
             return true;
         });
-    }, [data, searchQuery, statusFilter, kindFilter, dateFrom, dateTo]);
+    }, [data, searchQuery, statusFilter, kindFilter, dateFrom, dateTo, showTests]);
+
+    const commercial = useMemo(() => {
+        const items = filteredItems.filter((item) => !isLikelyTest(item));
+        const open = items.filter((item) => ['pending', 'processing'].includes(normalizeStatus(item.status)) && item.paymentStatus !== 'paid' && item.paymentStatus !== 'refunded');
+        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+        const upcoming = open.filter((item) => item.date.slice(0, 10) >= today);
+        return {
+            open: open.reduce((sum, item) => sum + (item.totalPrice ?? 0), 0),
+            upcoming: upcoming.reduce((sum, item) => sum + (item.totalPrice ?? 0), 0),
+            count: upcoming.length,
+            paid: items.filter((item) => item.paymentStatus === 'paid').reduce((sum, item) => sum + (item.paymentAmount ?? 0), 0),
+        };
+    }, [filteredItems]);
 
     const summary = useMemo(
         () => ({
@@ -1294,7 +1313,7 @@ export default function RecepcionRequestsPage() {
     };
 
     return (
-        <div className="relative mx-auto max-w-7xl px-4 pb-8 nf-page-safe-loose">
+        <div className="relative mx-auto max-w-7xl px-4 py-6 sm:px-6">
             <div className="pointer-events-none fixed left-1/2 top-24 z-[120] flex w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 flex-col gap-2">
                 {toasts.map((toast) => (
                     <div
@@ -1312,7 +1331,7 @@ export default function RecepcionRequestsPage() {
                     </div>
                 ))}
             </div>
-            <h1 className="text-2xl font-bold mb-2">Panel de reservas Nómada</h1>
+            <h1 className="text-2xl font-bold mb-2">Nómada Operations</h1>
             <p className="text-sm text-muted-foreground mb-6">
                 Gestiona reservas, correos y seguimiento de tours, guías y shuttles.
             </p>
@@ -1431,6 +1450,24 @@ export default function RecepcionRequestsPage() {
                         </div>
                     </div>
 
+                    <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        {[
+                            ['Solicitudes abiertas (bruto)', 'Q' + commercial.open.toFixed(2)],
+                            ['Viajes próximos sin pago (bruto)', 'Q' + commercial.upcoming.toFixed(2)],
+                            ['Solicitudes próximas', String(commercial.count)],
+                            ['Pagos registrados', 'Q' + commercial.paid.toFixed(2)],
+                        ].map(([label, value]) => (
+                            <div key={label} className="rounded-xl border border-border bg-background p-3">
+                                <p className="text-xs text-muted-foreground">{label}</p>
+                                <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">{value}</p>
+                            </div>
+                        ))}
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">Importes de las reservas filtradas, no beneficios. Se excluyen pruebas identificables por nombre o dominio de correo.</p>
+                    <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+                        <input type="checkbox" checked={showTests} onChange={(event) => setShowTests(event.target.checked)} />
+                        Mostrar reservas de prueba identificables
+                    </label>
                     <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_160px_160px_170px_170px_auto] lg:items-end">
                         <label className="text-sm">
                             <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted-foreground">Buscar</span>
@@ -1613,10 +1650,26 @@ export default function RecepcionRequestsPage() {
                         (normalizedStatus === 'confirmed' || normalizedStatus === 'completed') && item.paymentStatus === 'paid';
 
                     return (
-                        <article key={itemKey} className={`relative overflow-hidden rounded-2xl border bg-card shadow-sm transition ${hasCriticalAlerts ? 'border-rose-400/45 shadow-rose-500/10 dark:border-rose-400/35' : kindTheme.card}`}>
-                            <div className={`h-1.5 w-full ${kindTheme.accent}`} aria-hidden="true" />
-                            <div className={`absolute bottom-0 left-0 top-1.5 w-1 ${hasCriticalAlerts ? 'bg-rose-500' : statusTheme.rail}`} aria-hidden="true" />
-                            <div className="flex flex-col gap-4">
+                        <article key={itemKey} className="overflow-hidden rounded-xl border border-border bg-card">
+                            <button type="button" onClick={() => toggleCard(item)} aria-expanded={isExpanded}
+                                className="grid w-full gap-3 p-4 text-left transition hover:bg-muted/40 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center">
+                                <div className="min-w-0">
+                                    <p className="truncate text-sm font-semibold text-foreground">{item.customerName}</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">{item.serviceName}</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">{formatServiceDate(item.date)} · {getPartySizeLabel(item.kind, item.partySize)}</p>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className={`rounded-md border px-2 py-1 text-xs ${getStatusBadgeClasses(normalizedStatus)}`}>{getStatusLabel(normalizedStatus)}</span>
+                                    <span className={`rounded-md border px-2 py-1 text-xs ${getPaymentStatusClasses(item.paymentStatus)}`}>{getPaymentStatusLabel(item.paymentStatus)}</span>
+                                    {hasCriticalAlerts ? <span className="text-xs font-medium text-rose-600 dark:text-rose-300">Revisar incidencia</span> : null}
+                                    {isLikelyTest(item) ? <span className="text-xs text-muted-foreground">Prueba</span> : null}
+                                </div>
+                                <div className="flex items-center justify-between gap-4 sm:justify-end">
+                                    <span className="text-sm font-semibold tabular-nums">{priceLabel ?? 'Sin precio'}</span>
+                                    <span className="text-xs text-muted-foreground">{isExpanded ? 'Cerrar' : 'Abrir'} →</span>
+                                </div>
+                            </button>
+                            <div className={isExpanded ? "flex flex-col gap-4 border-t border-border" : "hidden"}>
                                 <div className="grid gap-5 p-4 pl-5 sm:p-5 sm:pl-6 xl:grid-cols-[minmax(0,1fr)_390px] xl:items-start">
                                     <div className="min-w-0">
                                         <div className="flex flex-wrap items-center gap-2">
@@ -1648,7 +1701,10 @@ export default function RecepcionRequestsPage() {
                                                     ID #{item.id.slice(0, 8)}
                                                 </span>
                                                 <span className="rounded-full border border-border bg-background/70 px-2.5 py-1">
-                                                    {formatServiceDate(item.date)}
+                                                    Viaje: {formatServiceDate(item.date)}
+                                                </span>
+                                                <span className="rounded-full border border-border bg-background/70 px-2.5 py-1">
+                                                    Solicitud: {formatTimestamp(item.createdAt)}
                                                 </span>
                                                 {item.partySize ? (
                                                     <span className="rounded-full border border-border bg-background/70 px-2.5 py-1">
@@ -1707,7 +1763,7 @@ export default function RecepcionRequestsPage() {
                                         </div>
                                     </div>
 
-                                    <aside className={`space-y-3 rounded-2xl border p-3.5 ${kindTheme.panel}`}>
+                                    <aside className="space-y-3 rounded-xl border border-border bg-background p-3.5">
                                         <div className={`rounded-2xl border px-3 py-2.5 ${statusTheme.focus}`}>
                                             <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em]">
                                                 <span className={`h-2 w-2 rounded-full ${statusTheme.dot}`} aria-hidden="true" />

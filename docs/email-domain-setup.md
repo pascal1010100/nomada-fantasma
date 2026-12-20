@@ -58,7 +58,7 @@ If GoDaddy offers automatic DNS setup for its email product, prefer that over ma
 
 ## Optional Plunk transactional transport
 
-The application defaults to Resend unless explicitly configured otherwise. The Plunk transport is production-only and does not send email in preview or local environments. Provider switching is manual, never an automatic failover.
+An explicit `EMAIL_PROVIDER` selects the transport. For compatibility with the deployed configuration, a production-only `PLUNK_SECRET_KEY` selects Plunk when no explicit provider is set; the legacy sender (`PLUNK_FROM_EMAIL`, or `reservas@nomadafantasma.com`) is supported. Otherwise the default is Resend. The Plunk transport is production-only, and previews never send email. Provider failures never cause automatic failover. Prefer the explicit configuration below for future deployments.
 
 Before activating Plunk:
 1. Review the Resend account restriction and check for compromised keys, spam or abusive booking traffic. Revoke any compromised credentials. Do not replay historical failed notifications.
