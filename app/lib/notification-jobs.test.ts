@@ -63,4 +63,26 @@ describe('notification jobs outbox', () => {
       last_error: 'Resend timeout',
     }), { onConflict: 'idempotency_key' });
   });
+
+  it('places only explicitly rejected admin initial emails in the pending queue', async () => {
+    const upsert = vi.fn().mockResolvedValue({ error: null });
+    mocks.from.mockReturnValue({ upsert });
+    await recordNotificationJobsForRecipients({
+      requestKind: 'shuttle',
+      requestId: '550e8400-e29b-41d4-a716-446655440000',
+      recipients: [
+        { label: 'shuttle_admin', to: 'admin@example.com', success: false, retryable: true, error: { name: 'rate_limit_exceeded', statusCode: 429 } },
+        { label: 'shuttle_customer', to: 'customer@example.com', success: false, retryable: true },
+        { label: 'shuttle_agency', to: 'agency@example.com', success: false, error: new Error('timeout') },
+      ],
+      templateForRecipient: (recipient) => recipient.label.endsWith('_customer') ? 'booking_received_customer' : 'booking_received_ops',
+    });
+    expect(upsert).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      recipient_type: 'admin', status: 'pending', attempts: 1, max_attempts: 3,
+      scheduled_at: expect.any(String), processed_at: null, provider_message_id: null,
+      last_error: expect.stringContaining('rate_limit_exceeded'),
+    }), { onConflict: 'idempotency_key' });
+    expect(upsert).toHaveBeenNthCalledWith(2, expect.objectContaining({ recipient_type: 'customer', status: 'failed' }), { onConflict: 'idempotency_key' });
+    expect(upsert).toHaveBeenNthCalledWith(3, expect.objectContaining({ recipient_type: 'agency', status: 'failed' }), { onConflict: 'idempotency_key' });
+  });
 });

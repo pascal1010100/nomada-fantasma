@@ -2,6 +2,7 @@ import ShuttlesClient from './ShuttlesClient';
 import { createClient } from '@supabase/supabase-js';
 import { ShuttleRoute } from '@/types/shuttle';
 import type { Database } from '@/types/database.types';
+import { parseShuttleQuote } from '@/app/lib/shuttle-quote-link';
 
 export const metadata = {
     title: 'Transporte y Shuttles - Nómada Fantasma',
@@ -16,7 +17,9 @@ function getSupabaseConfig() {
     return isConfigured ? { url, key } : null;
 }
 
-export default async function ShuttlesPage() {
+export default async function ShuttlesPage({ searchParams }: {
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
     let initialShuttles: ShuttleRoute[] = [];
 
     const supabaseConfig = getSupabaseConfig();
@@ -56,9 +59,12 @@ export default async function ShuttlesPage() {
         }
     }
 
+    const initialQuote = parseShuttleQuote(await searchParams, initialShuttles);
+
     return (
         <ShuttlesClient
             initialShuttles={initialShuttles}
+            initialQuote={initialQuote}
         />
     );
 }

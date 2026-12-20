@@ -5,6 +5,8 @@ import {
 } from '@/app/lib/email';
 import { recordInternalNotification } from '@/app/lib/internal-notifications';
 import { normalizeLocale } from '@/app/lib/locale';
+import { notificationBlockReason } from '@/app/lib/notification-eligibility';
+import { nextNotificationRetryAt, shouldRetryAdminNotification } from '@/app/lib/notification-retry';
 import logger from '@/app/lib/logger';
 import { parseRequestMetadata } from '@/app/lib/request-metadata';
 import { supabaseAdmin } from '@/app/lib/supabase/server';
@@ -36,11 +38,6 @@ function getErrorMessage(error: unknown, fallback = 'Unknown notification job er
   return fallback;
 }
 
-function getNextRetryAt(attempts: number): string {
-  const waitSeconds = Math.min(60 * (2 ** Math.max(attempts - 1, 0)), 60 * 60);
-  return new Date(Date.now() + waitSeconds * 1000).toISOString();
-}
-
 function getTourJobLabel(job: NotificationJobRow): 'tour_customer' | 'tour_admin' | 'tour_agency' | 'guide_customer' | 'guide_admin' | 'guide_agency' {
   return `${job.request_kind}_${job.recipient_type}` as ReturnType<typeof getTourJobLabel>;
 }
@@ -67,6 +64,8 @@ async function sendTourOrGuideJob(job: NotificationJobRow) {
   }
 
   const reservation = reservationResult.data;
+  const blocked = notificationBlockReason({ status: reservation.status, serviceDate: reservation.date, recipientType: job.recipient_type, recipientEmail: job.recipient_email, customerEmail: reservation.email });
+  if (blocked) throw new Error(blocked);
   const metadata = parseRequestMetadata(typeof reservation.admin_notes === 'string' ? reservation.admin_notes : null);
   const locale = normalizeLocale(
     typeof reservation.customer_locale === 'string' ? reservation.customer_locale : metadata.locale
@@ -124,6 +123,8 @@ async function sendShuttleJob(job: NotificationJobRow) {
   }
 
   const shuttle = shuttleResult.data;
+  const blocked = notificationBlockReason({ status: shuttle.status, serviceDate: shuttle.travel_date, recipientType: job.recipient_type, recipientEmail: job.recipient_email, customerEmail: shuttle.customer_email });
+  if (blocked) throw new Error(blocked);
   const metadata = parseRequestMetadata(typeof shuttle.admin_notes === 'string' ? shuttle.admin_notes : null);
   const locale = normalizeLocale(
     typeof shuttle.customer_locale === 'string' ? shuttle.customer_locale : metadata.locale
@@ -157,11 +158,17 @@ async function sendShuttleJob(job: NotificationJobRow) {
 
 async function dispatchNotificationJob(job: NotificationJobRow) {
   assertSupportedTemplate(job);
+  if (job.recipient_type === 'admin') {
+    const currentAdmin = (process.env.ADMIN_EMAIL || 'operaciones@nomadafantasma.com').trim().toLowerCase();
+    if (job.recipient_email.trim().toLowerCase() !== currentAdmin) {
+      throw new Error('Admin notification recipient no longer matches the configured address.');
+    }
+  }
   if (job.request_kind === 'shuttle') return sendShuttleJob(job);
   return sendTourOrGuideJob(job);
 }
 
-async function markProcessing(job: NotificationJobRow, attempts: number): Promise<void> {
+async function claimJob(job: NotificationJobRow, attempts: number): Promise<boolean> {
   const result = await supabaseAdmin
     .from('notification_jobs' as never)
     .update({
@@ -170,9 +177,14 @@ async function markProcessing(job: NotificationJobRow, attempts: number): Promis
       locked_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     } as never)
-    .eq('id', job.id);
+    .eq('id', job.id)
+    .eq('status', 'pending')
+    .eq('attempts', job.attempts)
+    .select('id')
+    .maybeSingle();
 
   if (result.error) throw result.error;
+  return Boolean(result.data);
 }
 
 async function markResult(
@@ -182,7 +194,15 @@ async function markResult(
 ): Promise<void> {
   const now = new Date().toISOString();
   const errorMessage = result.success ? null : getErrorMessage(result.error, 'No se pudo enviar el email.');
-  const nextStatus = result.success ? 'sent' : 'failed';
+  const retry = shouldRetryAdminNotification({
+    recipientType: job.recipient_type,
+    template: job.template,
+    success: result.success,
+    retryable: result.retryable,
+    attempts,
+    maxAttempts: job.max_attempts,
+  });
+  const nextStatus = result.success ? 'sent' : retry ? 'pending' : 'failed';
   const updateResult = await supabaseAdmin
     .from('notification_jobs' as never)
     .update({
@@ -191,26 +211,36 @@ async function markResult(
       provider_message_id: result.id ?? null,
       last_error: errorMessage,
       processed_at: result.success ? now : null,
-      scheduled_at: result.success ? now : getNextRetryAt(attempts),
+      scheduled_at: retry ? nextNotificationRetryAt(new Date(now)) : now,
       locked_at: null,
       updated_at: now,
     } as never)
-    .eq('id', job.id);
+    .eq('id', job.id)
+    .eq('status', 'processing')
+    .eq('attempts', attempts)
+    .select('id')
+    .maybeSingle();
 
   if (updateResult.error) throw updateResult.error;
+  if (!updateResult.data) throw new Error('Notification claim no longer belongs to this worker.');
 
-  await recordInternalNotification({
-    requestKind: job.request_kind,
-    requestId: job.request_id,
-    recipientType: job.recipient_type,
-    recipientEmail: job.recipient_email,
-    template: job.template,
-    deliveryStatus: result.success ? 'sent' : 'failed',
-    subject: result.subject,
-    providerMessageId: result.id,
-    errorMessage,
-    triggeredBy: 'notification_worker',
-  });
+  // Preserve the terminal delivery state even if recording the secondary audit trace fails.
+  try {
+    await recordInternalNotification({
+      requestKind: job.request_kind,
+      requestId: job.request_id,
+      recipientType: job.recipient_type,
+      recipientEmail: job.recipient_email,
+      template: job.template,
+      deliveryStatus: result.success ? 'sent' : 'failed',
+      subject: result.subject,
+      providerMessageId: result.id,
+      errorMessage,
+      triggeredBy: 'notification_worker',
+    });
+  } catch (error) {
+    logger.error('Unable to record notification audit trace:', error);
+  }
 }
 
 async function markFailed(job: NotificationJobRow, attempts: number, error: unknown): Promise<void> {
@@ -220,14 +250,34 @@ async function markFailed(job: NotificationJobRow, attempts: number, error: unkn
     .update({
       status: 'failed',
       last_error: errorMessage,
-      scheduled_at: getNextRetryAt(attempts),
+      processed_at: new Date().toISOString(),
       locked_at: null,
       updated_at: new Date().toISOString(),
     } as never)
-    .eq('id', job.id);
+    .eq('id', job.id)
+    .eq('status', 'processing')
+    .eq('attempts', attempts)
+    .select('id')
+    .maybeSingle();
 
   if (updateResult.error) {
     logger.error('Unable to mark notification job failed:', updateResult.error);
+    return;
+  }
+  if (!updateResult.data) return;
+  try {
+    await recordInternalNotification({
+      requestKind: job.request_kind,
+      requestId: job.request_id,
+      recipientType: job.recipient_type,
+      recipientEmail: job.recipient_email,
+      template: job.template,
+      deliveryStatus: 'failed',
+      errorMessage,
+      triggeredBy: 'notification_worker',
+    });
+  } catch (error) {
+    logger.error('Unable to record notification failure trace:', error);
   }
 }
 
@@ -236,7 +286,8 @@ export async function processDueNotificationJobs(limit = 20): Promise<ProcessNot
   const queryResult = await supabaseAdmin
     .from('notification_jobs' as never)
     .select('id, request_kind, request_id, recipient_type, recipient_email, template, status, attempts, max_attempts, payload')
-    .in('status', ['pending', 'failed'])
+    // Historical and ambiguous failures remain quarantined until reviewed by reception.
+    .eq('status', 'pending')
     .lte('scheduled_at', now)
     .order('scheduled_at', { ascending: true })
     .limit(Math.max(limit * 3, limit));
@@ -257,8 +308,11 @@ export async function processDueNotificationJobs(limit = 20): Promise<ProcessNot
 
   for (const job of jobs) {
     const attempts = job.attempts + 1;
+    if (!(await claimJob(job, attempts))) {
+      summary.skipped += 1;
+      continue;
+    }
     try {
-      await markProcessing(job, attempts);
       const result = await dispatchNotificationJob(job);
       await markResult(job, attempts, result);
       summary.processed += 1;

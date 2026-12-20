@@ -153,6 +153,25 @@ describe('Validations', () => {
   });
 
   describe('ShuttleRequestSchema', () => {
+    it('accepts real text route IDs and UUID fixtures, and rejects malformed route IDs', () => {
+      const data = {
+        customerName: 'John Doe',
+        customerEmail: 'john@example.com',
+        customerWhatsapp: '50212345678',
+        routeOrigin: 'San Pedro La Laguna',
+        routeDestination: 'Lanquín (Semuc Champey)',
+        date: '2099-03-15',
+        time: '8:00 PM',
+        passengers: 3,
+        pickupLocation: 'Por confirmar',
+        type: 'shared' as const,
+      };
+      expect(ShuttleRequestSchema.safeParse({ ...data, routeId: 'san-pedro-lanquin-night' }).success).toBe(true);
+      expect(ShuttleRequestSchema.safeParse({ ...data, routeId: '550e8400-e29b-41d4-a716-446655440001' }).success).toBe(true);
+      expect(ShuttleRequestSchema.safeParse({ ...data, routeId: '' }).success).toBe(false);
+      expect(ShuttleRequestSchema.safeParse({ ...data, routeId: 'not/a/route' }).success).toBe(false);
+    });
+
     it('should validate correct shuttle request', () => {
       const data = {
         customerName: 'John Doe',

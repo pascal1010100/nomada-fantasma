@@ -463,6 +463,8 @@ export type Database = {
           payment_amount: number | null
           payment_confirmed_at: string | null
           payment_method: string | null
+          payment_location: string | null
+          quoted_total: number | null
           payment_status: string
           payment_updated_at: string | null
           requested_time: string | null
@@ -497,6 +499,8 @@ export type Database = {
           payment_amount?: number | null
           payment_confirmed_at?: string | null
           payment_method?: string | null
+          payment_location?: string | null
+          quoted_total?: number | null
           payment_status?: string
           payment_updated_at?: string | null
           requested_time?: string | null
@@ -531,6 +535,8 @@ export type Database = {
           payment_amount?: number | null
           payment_confirmed_at?: string | null
           payment_method?: string | null
+          payment_location?: string | null
+          quoted_total?: number | null
           payment_status?: string
           payment_updated_at?: string | null
           requested_time?: string | null
@@ -578,6 +584,8 @@ export type Database = {
           payment_amount: number | null
           payment_confirmed_at: string | null
           payment_method: string | null
+          payment_location: string | null
+          quoted_total: number | null
           payment_status: string
           payment_updated_at: string | null
           pickup_location: string
@@ -609,6 +617,8 @@ export type Database = {
           payment_amount?: number | null
           payment_confirmed_at?: string | null
           payment_method?: string | null
+          payment_location?: string | null
+          quoted_total?: number | null
           payment_status?: string
           payment_updated_at?: string | null
           pickup_location: string
@@ -640,6 +650,8 @@ export type Database = {
           payment_amount?: number | null
           payment_confirmed_at?: string | null
           payment_method?: string | null
+          payment_location?: string | null
+          quoted_total?: number | null
           payment_status?: string
           payment_updated_at?: string | null
           pickup_location?: string

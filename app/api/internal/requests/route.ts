@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@/app/lib/supabase/server';
 import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
 import { listInternalNotificationsForRequests, type InternalNotificationRecord } from '@/app/lib/internal-notifications';
 import logger from '@/app/lib/logger';
-import { calculateShuttleTotal } from '@/app/lib/shuttle-pricing';
+import { getReservationExpectedTotal, getShuttleExpectedTotal } from '@/app/lib/booking-payment';
 import type { Database } from '@/types/database.types';
 
 type ReservationRow = Database['public']['Tables']['reservations']['Row'];
@@ -66,6 +66,8 @@ type InternalRequestItem = {
     totalPrice: number | null;
     paymentStatus: string;
     paymentMethod: string | null;
+    paymentLocation: string | null;
+    quotedTotal: number | null;
     paymentAmount: number | null;
     paymentConfirmedAt: string | null;
     details: string;
@@ -143,10 +145,12 @@ function mapReservation(
             : null,
         partySize: isModern ? (row.number_of_people ?? null) : null,
         locationLabel: reservationKind === 'tour' ? (relatedTour?.meeting_point ?? null) : null,
-        totalPrice: isModern ? (row.total_price ?? null) : null,
+        totalPrice: isModern ? getReservationExpectedTotal(row) : null,
         paymentStatus: isModern ? (row.payment_status ?? 'unpaid') : 'unpaid',
         paymentMethod: isModern ? (row.payment_method ?? null) : null,
-        paymentAmount: isModern ? (row.payment_amount ?? row.total_price ?? null) : null,
+        paymentLocation: isModern ? (row.payment_location ?? null) : null,
+        quotedTotal: isModern ? (row.quoted_total ?? null) : null,
+        paymentAmount: isModern ? (row.payment_amount ?? getReservationExpectedTotal(row)) : null,
         paymentConfirmedAt: isModern ? (row.payment_confirmed_at ?? null) : null,
         details,
         status: row.status ?? null,
@@ -166,8 +170,7 @@ function mapShuttle(row: ShuttleBookingRow, provider: ProviderInfo | null = null
     const createdAt = row.created_at ?? '';
     const serviceName = `${row.route_origin ?? ''} → ${row.route_destination ?? ''}`;
     const shuttleType = row.type === 'private' ? 'Privado' : row.type === 'shared' ? 'Compartido' : 'Shuttle';
-    const unitOrTotalPrice = typeof row.price === 'number' ? row.price : null;
-    const totalPrice = calculateShuttleTotal(unitOrTotalPrice, row.passengers, row.type);
+    const totalPrice = getShuttleExpectedTotal(row);
     return {
         id: row.id,
         kind: 'shuttle',
@@ -184,6 +187,8 @@ function mapShuttle(row: ShuttleBookingRow, provider: ProviderInfo | null = null
         totalPrice,
         paymentStatus: row.payment_status ?? 'unpaid',
         paymentMethod: row.payment_method ?? null,
+        paymentLocation: row.payment_location ?? null,
+        quotedTotal: row.quoted_total ?? null,
         paymentAmount: row.payment_amount ?? totalPrice,
         paymentConfirmedAt: row.payment_confirmed_at ?? null,
         details: `${shuttleType} · ${row.route_origin ?? ''} -> ${row.route_destination ?? ''}`,

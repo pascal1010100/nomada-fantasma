@@ -153,7 +153,8 @@ describe('POST /api/shuttles/reserve', () => {
       throw new Error(`Unexpected table ${table}`);
     });
 
-    const response = await POST(createRequest(validBody));
+    const response = await POST(createRequest({ ...validBody, routeId: 'san-pedro-antigua' }));
+    expect(routeQuery.eq).toHaveBeenCalledWith('id', 'san-pedro-antigua');
     const json = await response.json();
 
     expect(response.status).toBe(200);
@@ -206,6 +207,18 @@ describe('POST /api/shuttles/reserve', () => {
 
     expect(response.status).toBe(400);
     expect(json.error).toBe('Esta ruta de shuttle no está disponible.');
+    expect(mocks.sendShuttleConfirmationEmails).not.toHaveBeenCalled();
+  });
+
+  it('rejects ambiguous legacy route requests instead of choosing one', async () => {
+    const routeQuery = createSelectQuery({ data: null, error: { code: 'PGRST116' } });
+    mocks.from.mockImplementation((table: string) => {
+      if (table === 'shuttle_routes') return routeQuery;
+      throw new Error(`Unexpected table ${table}`);
+    });
+    const response = await POST(createRequest(validBody));
+    expect(response.status).toBe(400);
+    expect(routeQuery.limit).not.toHaveBeenCalled();
     expect(mocks.sendShuttleConfirmationEmails).not.toHaveBeenCalled();
   });
 

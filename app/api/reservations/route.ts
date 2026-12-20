@@ -6,6 +6,7 @@ import { sendTourConfirmationEmails } from '@/app/lib/email';
 import { checkRateLimitShared, getClientIP } from '@/app/lib/rate-limit';
 import { getLocaleFromRequest } from '@/app/lib/locale';
 import logger from '@/app/lib/logger';
+import { calculateBookingTotal, type BookingOptionConfig } from '@/app/lib/tour-booking-options';
 import { buildRequestMetadataNote } from '@/app/lib/request-metadata';
 import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
 import { recordInternalNotification } from '@/app/lib/internal-notifications';
@@ -288,6 +289,48 @@ export async function POST(request: Request) {
                 }
                 throw error;
             }
+        }
+
+        // The public payload is an inquiry, never the source of truth for price.
+        // Match the same catalog options used by the tour detail page.
+        sanitizedData.total_price = null;
+        if (sanitizedData.reservation_type === 'tour' && sanitizedData.tour_id) {
+            const tourResult = await supabaseAdmin.schema('public').from('tours')
+                .select('id, slug, title, price_min, min_guests, max_guests, is_active')
+                .eq('id', sanitizedData.tour_id)
+                .maybeSingle<Pick<Database['public']['Tables']['tours']['Row'], 'id' | 'slug' | 'title' | 'price_min' | 'min_guests' | 'max_guests' | 'is_active'>>();
+            if (tourResult.error) {
+                logger.error('Unable to resolve tour pricing:', tourResult.error);
+                return NextResponse.json({ error: tApi('errors.invalidRequest') }, { status: 503 });
+            }
+            const tour = tourResult.data;
+            if (!tour?.is_active) {
+                return NextResponse.json({ error: tApi('errors.requiredTour') }, { status: 400 });
+            }
+            const tourCatalog = await getTranslations({ locale, namespace: 'Data.tours' });
+            const optionKey = `${tour.slug.toLowerCase()}.bookingOptions`;
+            const options = tourCatalog.has(optionKey)
+                ? tourCatalog.raw(optionKey) as BookingOptionConfig[]
+                : [];
+            const option = options.find(item => item.id === sanitizedData.booking_option_id);
+            if ((options.length > 0 && !option) || (sanitizedData.booking_option_id && !option)) {
+                return NextResponse.json({ error: locale.startsWith('en') ? 'Please select a valid booking option.' : 'Selecciona una opción de reserva válida.' }, { status: 400 });
+            }
+            const min = Math.max(1, option?.minGuests ?? tour.min_guests ?? 1);
+            const max = Math.max(min, option?.maxGuests ?? tour.max_guests ?? min);
+            if (sanitizedData.number_of_people < min || sanitizedData.number_of_people > max) {
+                return NextResponse.json({ error: locale.startsWith('en') ? 'The number of travelers is outside the allowed capacity.' : 'La cantidad de viajeros está fuera de la capacidad permitida.' }, { status: 400 });
+            }
+            const unitPrice = option?.price ?? tour.price_min;
+            if (typeof unitPrice === 'number' && Number.isFinite(unitPrice) && unitPrice > 0) {
+                sanitizedData.total_price = calculateBookingTotal(unitPrice, sanitizedData.number_of_people, option?.pricingMode);
+            }
+            sanitizedData.tour_name = tour.title;
+            sanitizedData.booking_option_name = option?.name ?? null;
+        } else {
+            // Legacy name-only requests and custom quotes need reception review.
+            sanitizedData.booking_option_id = null;
+            sanitizedData.booking_option_name = null;
         }
 
         const metadataNote = buildRequestMetadataNote({
