@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getMapTileSource } from "./tileSource";
+import { getMapBasemap, getMapTileSource } from "./tileSource";
 
 describe("getMapTileSource", () => {
   it.each([undefined, "", "  "])("uses OpenStreetMap without a configured key (%s)", (key) => {
@@ -23,5 +23,29 @@ describe("getMapTileSource", () => {
 
   it("switches to OpenStreetMap after a MapTiler tile request fails", () => {
     expect(getMapTileSource(true, "public-test-key", true)).toEqual(getMapTileSource(false));
+  });
+});
+
+describe("getMapBasemap", () => {
+  it.each([
+    [false, "liberty"],
+    [true, "dark"],
+  ] as const)("uses OpenFreeMap without a key (dark=%s)", (dark, style) => {
+    const source = getMapBasemap(dark);
+    expect(source).toMatchObject({
+      provider: "openfreemap",
+      style: `https://tiles.openfreemap.org/styles/${style}`,
+    });
+    expect(source.attribution).toContain("OpenFreeMap");
+    expect(source.attribution).toContain("OpenMapTiles");
+    expect(source.attribution).toContain("OpenStreetMap contributors");
+  });
+
+  it("honors an explicitly configured licensed MapTiler key", () => {
+    expect(getMapBasemap(true, "test-key")).toEqual(getMapTileSource(true, "test-key"));
+  });
+
+  it.each([undefined, "test-key"])("uses the independent raster fallback when the primary fails", (key) => {
+    expect(getMapBasemap(true, key, true)).toEqual(getMapTileSource(false));
   });
 });

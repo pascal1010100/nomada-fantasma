@@ -25,3 +25,23 @@ export function getMapTileSource(
     attribution: '&copy; <a href="https://www.maptiler.com/copyright/">MapTiler</a> | ' + OSM_ATTRIBUTION,
   } as const;
 }
+
+const OPENFREEMAP_ATTRIBUTION =
+  '<a href="https://openfreemap.org/">OpenFreeMap</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> | ' + OSM_ATTRIBUTION;
+
+/**
+ * Keep the raster fallback independent of the vector renderer so the map still
+ * works on browsers without WebGL, or when an external service is unavailable.
+ */
+export function getMapBasemap(dark: boolean, apiKey?: string, primaryFailed = false) {
+  if (primaryFailed) return OSM_SOURCE;
+  if (apiKey?.trim()) return getMapTileSource(dark, apiKey);
+
+  const style = dark ? "dark" : "liberty";
+  return {
+    id: `openfreemap-${style}`,
+    provider: "openfreemap",
+    style: `https://tiles.openfreemap.org/styles/${style}`,
+    attribution: OPENFREEMAP_ATTRIBUTION,
+  } as const;
+}
