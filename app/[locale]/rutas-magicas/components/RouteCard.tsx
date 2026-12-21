@@ -53,9 +53,9 @@ export default function RouteCard({ route, featured = false }: RouteCardProps) {
         {vibe && <span className="absolute inset-x-5 bottom-4 text-xs font-medium tracking-wide text-white/95">{vibe}</span>}
       </div>
 
-      <div className={cn("flex flex-1 flex-col gap-4 p-5 sm:p-6", featured && "lg:p-7")}>
+      <div className={cn("flex flex-1 flex-col gap-4 p-4 sm:p-6", featured && "lg:p-7")}>
         <div>
-          <h3 className={cn("font-semibold leading-tight tracking-[-0.04em]", featured ? "text-3xl sm:text-4xl" : "text-2xl")}>{title}</h3>
+          <h3 className={cn("font-semibold leading-tight tracking-[-0.04em]", featured ? "text-2xl sm:text-4xl" : "text-xl sm:text-2xl")}>{title}</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">{summary}</p>
         </div>
         {highlights.length > 0 && (
@@ -83,8 +83,8 @@ export default function RouteCard({ route, featured = false }: RouteCardProps) {
           </div>
         ) : (
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
-            <span className="text-xs text-muted-foreground">{vibe ? t("viewFullGuide") : <>{t("from")} <strong className="text-base font-semibold text-foreground">Q{route.price.toLocaleString(locale)}</strong></>}</span>
-            <Link href={href} aria-label={t("viewDetailsOf", { title })} className="group/link inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 text-sm font-semibold text-foreground transition-colors after:absolute after:inset-0 after:z-20 after:rounded-[24px] after:content-[''] group-hover:border-primary/60 group-hover:bg-primary/10 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none">
+            <span className="text-xs text-muted-foreground">{vibe ? t("viewFullGuide") : <>{t("from")} <strong className="text-base font-semibold text-foreground">{Number.isFinite(route.price) && route.price > 0 ? `Q${route.price.toLocaleString(locale)}` : (locale === "es" ? "Consultar precio" : "Request a quote")}</strong></>}</span>
+            <Link href={href} aria-label={t("viewDetailsOf", { title })} className="group/link inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 text-sm font-semibold text-foreground transition-colors after:absolute after:inset-0 after:z-20 after:rounded-[24px] after:content-[''] group-hover:border-primary/60 group-hover:bg-primary/10 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none">
               {t("viewDestination")}<ArrowUpRight aria-hidden="true" className="h-4 w-4 text-primary transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-focus-within:-translate-y-0.5 group-focus-within:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
             </Link>
           </div>

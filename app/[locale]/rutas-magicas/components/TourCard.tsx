@@ -32,6 +32,7 @@ export default function TourCard({ tour, puebloSlug, className = '' }: TourCardP
     : durationLabel;
   const priceValue = (tour.price_min ?? tour.price ?? 0);
   const priceMaxValue = (tour.price_max ?? tour.price_min ?? tour.price ?? 0);
+  const priceKnown = Number.isFinite(priceValue) && priceValue > 0;
   const hasPriceRange = priceMaxValue > priceValue;
 
   const href = `/${locale}/rutas-magicas/lago-atitlan/${puebloSlug}/tours/${tourSlug}`;
@@ -44,9 +45,9 @@ export default function TourCard({ tour, puebloSlug, className = '' }: TourCardP
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
       </div>
-      <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
+      <div className="flex flex-1 flex-col gap-4 p-4 sm:p-6">
         <div>
-          <h3 className="text-2xl font-semibold leading-tight tracking-[-0.04em] text-foreground">{name}</h3>
+          <h3 className="text-xl sm:text-2xl font-semibold leading-tight tracking-[-0.04em] text-foreground">{name}</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
         </div>
         <div className="space-y-2.5 text-sm text-muted-foreground">
@@ -61,10 +62,10 @@ export default function TourCard({ tour, puebloSlug, className = '' }: TourCardP
         </div>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
           <div>
-            <span className="text-xs text-muted-foreground">{hasPriceRange ? t('fromPrice') : t('perPerson')}</span>
-            <div className="text-2xl font-semibold tracking-tight text-foreground">Q{priceValue.toLocaleString(locale)}</div>
+            {priceKnown && <span className="text-xs text-muted-foreground">{hasPriceRange ? t('fromPrice') : t('perPerson')}</span>}
+            <div className="text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-foreground">{priceKnown ? `Q${priceValue.toLocaleString(locale)}` : (locale === 'es' ? 'Consultar precio' : 'Request a quote')}</div>
           </div>
-          <Link href={href} aria-label={t('detailsAria', { title: name })} className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 text-sm font-semibold text-foreground after:absolute after:inset-0 after:z-20 after:rounded-[24px] after:content-[''] group-hover:border-primary/60 group-hover:bg-primary/10 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+          <Link href={href} aria-label={t('detailsAria', { title: name })} className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 text-sm font-semibold text-foreground after:absolute after:inset-0 after:z-20 after:rounded-[24px] after:content-[''] group-hover:border-primary/60 group-hover:bg-primary/10 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
             {t('viewDetails')}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
           </Link>
         </div>
