@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   Mail,
   MapPin,
@@ -24,6 +24,7 @@ import { CONTACT_INFO } from '@/app/lib/constants';
 const ContactoClient = () => {
 
   const t = useTranslations('Contact');
+  const reduceMotion = useReducedMotion();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -78,7 +79,7 @@ const ContactoClient = () => {
   ];
 
   return (
-    <div className="min-h-screen nf-page-safe-loose pb-20 bg-background overflow-hidden relative">
+    <div className="min-h-screen nf-page-safe-loose pb-20 bg-background overflow-hidden relative isolate">
       {/* Background Decorative Elements */}
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none -z-10">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[120px]" />
@@ -87,7 +88,7 @@ const ContactoClient = () => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Header Section */}
-        <div className="text-center mb-16">
+        <div className="text-left mb-10 md:mb-14 max-w-4xl">
           <motion.div
             className="inline-flex items-center px-4 py-2 text-sm font-medium glass-enhanced rounded-full border border-primary/20"
             initial={{ scale: 0.8, opacity: 0 }}
@@ -95,27 +96,27 @@ const ContactoClient = () => {
             transition={{ type: 'spring', stiffness: 100 }}
           >
             <span className="relative flex h-2 w-2 mr-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+              <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
             </span>
             <span className="text-primary font-semibold tracking-wide uppercase text-xs">{t('badge')}</span>
           </motion.div>
 
           <motion.h1
-            className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl mb-6 mt-4"
-            initial={{ opacity: 0, y: 20 }}
+            className="text-[clamp(2.5rem,6vw,5rem)] font-semibold tracking-[-0.045em] leading-[1.06] mb-6 mt-6"
+            initial={reduceMotion ? false : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
           >
             <span className="block text-foreground">{t('titleTop')}</span>
-            <span className="block mt-2 bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent animate-gradient bg-[length:200%_auto]">
+            <span className="block mt-2 bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent motion-safe:animate-gradient bg-[length:200%_auto]">
               {t('titleGradient')}
             </span>
           </motion.h1>
 
           <motion.p
-            className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed"
-            initial={{ opacity: 0, y: 20 }}
+            className="text-base sm:text-lg text-muted-foreground max-w-2xl leading-relaxed"
+            initial={reduceMotion ? false : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
           >
@@ -124,17 +125,17 @@ const ContactoClient = () => {
         </div>
 
         {/* Contact Method Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mb-10 md:mb-16">
           {contactCards.map((card, index) => (
             <motion.div
               key={index}
-              className="glass-enhanced group relative overflow-hidden rounded-3xl border border-border p-8 transition-all hover:border-primary/30"
-              initial={{ opacity: 0, y: 20 }}
+              className="bg-card group relative isolate overflow-hidden rounded-[24px] border border-border/80 p-6 sm:p-8 transition-colors hover:border-primary/40"
+              initial={reduceMotion ? false : { opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 + index * 0.1 }}
-              whileHover={{ y: -5 }}
+              whileHover={reduceMotion ? undefined : { y: -3 }}
             >
-              <div className={`w-12 h-12 ${card.color} rounded-2xl flex items-center justify-center text-white mb-6 shadow-lg shadow-black/10`}>
+              <div className={"w-12 h-12 rounded-full flex items-center justify-center text-primary mb-6 border border-primary/25 bg-primary/10"}>
                 {card.icon}
               </div>
               <h3 className="text-xl font-bold mb-3">{card.title}</h3>
@@ -154,11 +155,11 @@ const ContactoClient = () => {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-5 lg:gap-8 items-start">
           {/* Contact Form */}
           <motion.div
-            className="glass-enhanced rounded-3xl border border-border p-8 md:p-10"
-            initial={{ opacity: 0, x: -20 }}
+            className="bg-card rounded-[24px] border border-border/80 p-5 sm:p-8 md:p-10"
+            initial={reduceMotion ? false : { opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.6 }}
           >
@@ -242,11 +243,11 @@ const ContactoClient = () => {
           {/* Social & Info */}
           <motion.div
             className="space-y-8"
-            initial={{ opacity: 0, x: 20 }}
+            initial={reduceMotion ? false : { opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.7 }}
           >
-            <div className="glass-enhanced space-y-8 rounded-3xl border border-border p-8">
+            <div className="bg-card space-y-6 rounded-[24px] border border-border/80 p-5 sm:p-8">
               <h3 className="text-2xl font-bold mb-6">{t('infoTitle')}</h3>
 
               <div className="flex items-start gap-4">
@@ -291,7 +292,7 @@ const ContactoClient = () => {
               </div>
             </div>
 
-            <div className="glass-enhanced rounded-3xl border border-border p-8">
+            <div className="bg-card rounded-[24px] border border-border/80 p-5 sm:p-8">
               <h3 className="text-xl font-bold mb-6">{t('infoSocial')}</h3>
               <div className="flex gap-4">
                 {[

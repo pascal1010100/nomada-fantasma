@@ -1,7 +1,7 @@
 "use client"
 
 import React from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Rocket, Users, Heart, Calendar, Star, Compass, MapPin, MessageCircle } from 'lucide-react'
 import Link from 'next/link'
 import { RippleButton } from '@/app/components/ui'
@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 
 const AboutPage = () => {
   const t = useTranslations('About')
+  const reduceMotion = useReducedMotion()
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -82,13 +83,11 @@ const AboutPage = () => {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
-      <div className="fixed inset-0 z-0 pointer-events-none opacity-40">
-        {/* Background element can be placed here */}
-      </div>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[720px] bg-[radial-gradient(ellipse_at_75%_15%,hsl(var(--primary)/0.12),transparent_65%)]" />
 
       {/* Hero Section */}
       <section className="relative nf-page-safe-loose pb-16 md:pb-24">
-        <div className="container px-4 mx-auto text-center">
+        <div className="container px-4 mx-auto relative text-center">
           <motion.div
             className="inline-flex items-center px-4 py-2 text-sm font-medium glass-enhanced rounded-full border border-primary/20 mb-8"
             initial={{ opacity: 0, y: 10 }}
@@ -96,20 +95,20 @@ const AboutPage = () => {
             transition={{ duration: 0.5 }}
           >
             <span className="relative flex h-2 w-2 mr-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+              <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
             </span>
             <span className="text-primary font-semibold tracking-wide uppercase text-xs">{t('badge')}</span>
           </motion.div>
 
           <motion.h1
-            className="text-4xl md:text-7xl font-bold text-foreground mb-6 tracking-tight"
+            className="text-[clamp(2.5rem,6vw,5rem)] font-semibold leading-[1.06] text-foreground mb-6 tracking-[-0.045em]"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
           >
             <span className="block">{t('titleTop')}</span>
-            <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent animate-gradient bg-[length:200%_auto]">
+            <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent motion-safe:animate-gradient bg-[length:200%_auto]">
               {t('titleGradient')}
             </span>
           </motion.h1>
@@ -163,24 +162,26 @@ const AboutPage = () => {
       </section>
 
       {/* Steps Section */}
-      <section className="py-24 bg-primary/5">
+      <section className="relative py-16 md:py-24 bg-primary/5">
         <div className="container px-4 mx-auto">
           <div className="max-w-4xl mx-auto text-center mb-12">
             <h2 className="text-3xl md:text-5xl font-bold mb-6">{t('stepsTitle')}</h2>
             <p className="text-lg text-muted-foreground">{t('stepsDesc')}</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
             {steps.map((step, index) => (
               <motion.div
                 key={index}
-                className="glass-enhanced rounded-2xl p-6 border border-border/60 text-center"
-                initial={{ opacity: 0, y: 20 }}
+                className="relative isolate overflow-hidden rounded-[24px] p-6 sm:p-8 border border-border/80 bg-card text-left"
+                initial={reduceMotion ? false : { opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.05 }}
               >
-                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  {step.icon}
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_100%_0%,hsl(var(--primary)/0.1),transparent_65%)]" />
+                <div className="relative mb-8 flex items-center justify-between">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full border border-primary/25 bg-background text-primary">{step.icon}</div>
+                  <span aria-hidden="true" className="text-3xl font-light tracking-tight text-primary/70">{String(index + 1).padStart(2, "0")}</span>
                 </div>
                 <h3 className="text-lg font-semibold mb-2">{step.title}</h3>
                 <p className="text-sm text-muted-foreground">{step.description}</p>
@@ -197,11 +198,11 @@ const AboutPage = () => {
             <h2 className="text-3xl md:text-5xl font-bold mb-6">{t('servicesTitle')}</h2>
             <p className="text-lg text-muted-foreground">{t('servicesDesc')}</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {services.map((service, index) => (
               <motion.div
                 key={index}
-                className="glass-enhanced rounded-2xl p-6 border border-border/60"
+                className="rounded-[24px] bg-card p-6 border border-border/80"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
@@ -259,7 +260,7 @@ const AboutPage = () => {
             <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[100px] -mr-32 -mt-32" />
             <div className="absolute bottom-0 left-0 w-64 h-64 bg-accent/10 blur-[100px] -ml-32 -mb-32" />
 
-            <Heart className="w-16 h-16 text-primary mx-auto mb-8 animate-pulse" />
+            <Heart className="w-16 h-16 text-primary mx-auto mb-8 motion-safe:animate-pulse" />
             <h2 className="text-3xl md:text-6xl font-bold mb-8">{t('ctaTitle')}</h2>
             <p className="text-muted-foreground mb-10 max-w-xl mx-auto">
               {t('ctaDesc')}
