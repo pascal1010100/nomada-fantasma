@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import type { Point } from '../points';
 import type { CategoryKey } from '../constants';
+import { getCanonicalTownSlug } from '../../rutas-magicas/lib/townSlugs';
 import { atitlanTowns } from '../../rutas-magicas/lago-atitlan/data';
 import { supabase } from '@/app/lib/supabase/client';
 
@@ -40,7 +41,8 @@ interface MapContentProps {
 
 export function MapContent({ searchQuery, children, onMetaChange }: MapContentProps) {
     const searchParams = useSearchParams();
-    const townParam = searchParams?.get('town');
+    const rawTown = searchParams?.get('town');
+    const townParam = rawTown ? getCanonicalTownSlug(rawTown) : null;
     const microRouteParam = searchParams?.get('microRoute');
     const [result, setResult] = useState<{ town: typeof townParam; points: Point[] } | null>(null);
     const isLoading = result === null || result.town !== townParam;
@@ -153,7 +155,7 @@ export function MapContent({ searchQuery, children, onMetaChange }: MapContentPr
         let points = realPoints;
 
         if (townParam) {
-            points = points.filter(p => p.townSlug?.includes(townParam) || townParam.includes(p.townSlug || ''));
+            points = points.filter(p => p.townSlug && getCanonicalTownSlug(p.townSlug) === townParam);
         }
 
         return points;

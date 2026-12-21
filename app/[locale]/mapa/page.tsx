@@ -8,6 +8,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { CATEGORIES } from './constants';
 import { MapContent } from './components/MapContent';
+import { getCanonicalTownSlug } from '../rutas-magicas/lib/townSlugs';
 import { atitlanTowns } from '../rutas-magicas/lago-atitlan/data';
 
 function MapLoading() {
@@ -53,6 +54,9 @@ export default function MapaPage() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
+  const tRoutes = useTranslations('Data.routes');
+  const selectedSlug = getCanonicalTownSlug(searchParams?.get('town') ?? '');
+  const selectedTown = selectedSlug && tRoutes.has(`${selectedSlug}.title`) ? tRoutes(`${selectedSlug}.title`) : null;
 
   useEffect(() => {
     const legacyRoute = searchParams?.get('route');
@@ -98,6 +102,10 @@ export default function MapaPage() {
                       {isLoading ? t('loadingPoints') : searchQuery.trim() ? (locale === 'es' ? `${visibleCount} coincidencias de ${totalCount} lugares` : `${visibleCount} matches out of ${totalCount} places`) : `${totalCount} ${t('stats.places')}`}
                     </div>
                   </div>
+                  {selectedTown && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 bg-primary/5 px-4 py-3 sm:px-5">
+                    <div className="min-w-0"><p className="text-xs text-muted-foreground">{locale === 'es' ? 'Explorando' : 'Exploring'}</p><p className="font-semibold">{selectedTown}</p></div>
+                    <div className="flex flex-wrap gap-2"><Link href={`/${locale}/rutas-magicas/lago-atitlan/${selectedSlug}`} className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-primary/30 px-4 text-sm font-medium">{locale === 'es' ? 'Ver pueblo y experiencias' : 'Town and experiences'}<ArrowUpRight aria-hidden="true" className="h-4 w-4" /></Link><Link href={`/${locale}/mapa`} className="inline-flex min-h-[44px] items-center px-3 text-sm text-muted-foreground">{locale === 'es' ? 'Todo el lago' : 'Entire lake'}</Link></div>
+                  </div>}
                   <div className="relative">
                     <MapClient points={points} hideAtmosphere />
                     {isLoading && <div role="status" className="pointer-events-none absolute inset-x-0 bottom-10 z-[50] mx-auto w-fit max-w-[85%] rounded-full border border-border bg-card px-4 py-3 text-center text-xs text-foreground shadow-sm">{t('loadingPoints')}</div>}
