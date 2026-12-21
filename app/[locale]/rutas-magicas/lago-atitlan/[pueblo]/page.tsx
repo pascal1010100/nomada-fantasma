@@ -98,21 +98,9 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
             ),
             info: (
               <TownPracticalInfoPanel
-                weather={{
-                  temp: town.weather.temp,
-                  condition: viewModel.localizedWeatherCondition,
-                  humidity: town.weather.humidity,
-                  wind: town.weather.wind,
-                  feelsLike: town.weather.feelsLike,
-                }}
-                weatherTitle={tTown('weatherTitle')}
-                humidityLabel={tTown('humidity')}
-                windLabel={tTown('wind')}
-                feelsLikeLabel={tTown('feelsLike')}
                 howToGetTitle={tTown('howToGetTitle')}
                 servicesTitle={tTown('servicesTitle')}
                 atmsTitle={tTown('atmsTitle')}
-                noAtmsLabel={tTown('noAtms')}
                 essentialsTitle={tTown('essentialsTitle')}
                 quickActionsTitle={tTown('quickActionsTitle')}
                 mapActionLabel={tTown('actionMap')}
@@ -131,7 +119,7 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
       {
         viewModel.nearbyTowns.length > 0 && (
           <section className="mx-auto mt-8 max-w-[1440px] border-t border-border/70 px-4 pt-10 sm:px-6 lg:px-8">
-            <h2 className="mb-6 text-[clamp(1.8rem,3.5vw,3rem)] font-semibold tracking-[-0.045em] text-foreground">{tTown('nearbyTitle')}</h2>
+            <h2 className="mb-6 text-[clamp(1.8rem,3.5vw,3rem)] font-semibold tracking-[-0.045em] text-foreground">{locale === 'es' ? 'Sigue explorando el lago' : 'Keep exploring the lake'}</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {viewModel.nearbyTowns.map((nearbyTown) => (
                 <NearbyTownCard key={nearbyTown.id} town={nearbyTown} locale={locale} />

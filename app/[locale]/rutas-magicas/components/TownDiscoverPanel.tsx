@@ -131,7 +131,7 @@ export default function TownDiscoverPanel({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
         <section className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-6">
           <h2 className="mb-4 flex items-center text-xl font-bold text-foreground">
-            <MapPin className="mr-2 h-5 w-5 text-cyan-500" />
+            <MapPin className="mr-2 h-5 w-5 text-primary" />
             {aboutTitle}
           </h2>
           <p className="max-w-4xl text-lg font-semibold leading-8 text-foreground sm:text-xl">
@@ -152,10 +152,10 @@ export default function TownDiscoverPanel({
                 return (
                   <div
                     key={`${highlight}-${index}`}
-                    className="group flex items-start gap-3 rounded-xl border border-gray-200 bg-gradient-to-br from-gray-50 to-white px-4 py-3 shadow-[0_1px_0_rgba(15,23,42,0.03)] transition duration-200 motion-safe:hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-md dark:border-white/10 dark:from-gray-900/65 dark:to-gray-900/35 dark:hover:border-cyan-400/35"
+                    className="group flex items-start gap-3 rounded-xl border border-border/70 bg-background/40 px-4 py-3 shadow-[0_1px_0_rgba(15,23,42,0.03)] transition duration-200 motion-safe:hover:-translate-y-0.5 hover:border-cyan-300   dark:hover:border-cyan-400/35"
                   >
                     <span className="mt-1 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-cyan-500/15 bg-cyan-500/10 shadow-inner transition group-hover:bg-cyan-500/15">
-                      <HighlightIcon className="h-4 w-4 text-cyan-500 transition group-hover:scale-110" />
+                      <HighlightIcon className="h-4 w-4 text-primary transition motion-safe:group-hover:scale-105" />
                     </span>
                     <span>
                       <span className="block text-sm font-semibold text-foreground">{title}</span>
@@ -186,10 +186,10 @@ export default function TownDiscoverPanel({
                 return (
                   <div
                     key={`${highlight}-${index}`}
-                    className="group flex items-start gap-3 rounded-xl border border-cyan-500/20 bg-white/80 p-4 text-sm leading-6 text-gray-700 shadow-[0_1px_0_rgba(8,145,178,0.06)] transition duration-200 motion-safe:hover:-translate-y-0.5 hover:border-cyan-400/50 hover:bg-white hover:shadow-md dark:bg-gray-900/55 dark:text-gray-300 dark:hover:bg-gray-900/80"
+                    className="group flex items-start gap-3 rounded-xl border border-cyan-500/20 bg-white/80 p-4 text-sm leading-6 text-gray-700 shadow-[0_1px_0_rgba(8,145,178,0.06)] transition duration-200 motion-safe:hover:-translate-y-0.5 hover:border-cyan-400/50 hover:bg-white  dark:bg-gray-900/55 dark:text-gray-300 dark:hover:bg-gray-900/80"
                   >
                     <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-cyan-500/15 bg-cyan-500/10 shadow-inner transition group-hover:bg-cyan-500/15">
-                      <HighlightIcon className="h-5 w-5 text-cyan-500 transition group-hover:scale-110" />
+                      <HighlightIcon className="h-5 w-5 text-primary transition motion-safe:group-hover:scale-105" />
                     </span>
                     <span>
                       <span className="block font-semibold text-foreground">{title}</span>
@@ -206,7 +206,7 @@ export default function TownDiscoverPanel({
       {activities.length > 0 && (
         <section className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-6">
           <h3 className="mb-5 flex items-center text-xl font-bold text-foreground">
-            <Footprints className="mr-2 h-5 w-5 text-purple-500" />
+            <Footprints className="mr-2 h-5 w-5 text-primary" />
             {activitiesTitle}
           </h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -216,12 +216,12 @@ export default function TownDiscoverPanel({
               return (
                 <div
                   key={`${activity}-${index}`}
-                  className="group relative overflow-hidden rounded-xl border border-gray-200 bg-gradient-to-br from-gray-50 to-white p-4 shadow-[0_1px_0_rgba(15,23,42,0.03)] transition duration-200 motion-safe:hover:-translate-y-0.5 hover:border-purple-300 hover:shadow-md dark:border-white/10 dark:from-gray-900/65 dark:to-gray-900/35 dark:hover:border-purple-400/35"
+                  className="group relative overflow-hidden rounded-xl border border-border/70 bg-background/40 p-4 shadow-[0_1px_0_rgba(15,23,42,0.03)] transition duration-200 motion-safe:hover:-translate-y-0.5 hover:border-purple-300   dark:hover:border-purple-400/35"
                 >
                   <div className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-purple-400/30 to-transparent opacity-0 transition group-hover:opacity-100" />
                   <div className="flex items-start gap-3">
                     <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-purple-500/15 bg-purple-500/10 shadow-inner transition group-hover:bg-purple-500/15">
-                      <ActivityIcon className="h-5 w-5 text-purple-500 transition group-hover:scale-110" />
+                      <ActivityIcon className="h-5 w-5 text-primary transition motion-safe:group-hover:scale-105" />
                     </div>
                     <p className="text-sm leading-6 text-gray-700 dark:text-gray-300">{activity}</p>
                   </div>

@@ -1,14 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, Bus, Clock, Coffee, Landmark, Map } from 'lucide-react';
 
-interface WeatherData {
-  temp: number;
-  condition: string;
-  humidity: number;
-  wind: number;
-  feelsLike: number;
-}
-
 interface TransportScheduleItem {
   route: string;
   times: string[] | string;
@@ -20,15 +12,9 @@ interface ServicesData {
 }
 
 interface TownPracticalInfoPanelProps {
-  weather: WeatherData;
-  weatherTitle: string;
-  humidityLabel: string;
-  windLabel: string;
-  feelsLikeLabel: string;
   howToGetTitle: string;
   servicesTitle: string;
   atmsTitle: string;
-  noAtmsLabel: string;
   essentialsTitle: string;
   quickActionsTitle: string;
   mapActionLabel: string;
@@ -43,7 +29,6 @@ export default function TownPracticalInfoPanel({
   howToGetTitle,
   servicesTitle,
   atmsTitle,
-  noAtmsLabel,
   essentialsTitle,
   quickActionsTitle,
   mapActionLabel,
@@ -72,12 +57,13 @@ export default function TownPracticalInfoPanel({
         <section className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-6">
           <div className="mb-5 flex items-center justify-between gap-4">
             <h3 className="flex items-center text-xl font-bold text-foreground">
-              <Bus className="mr-2 h-5 w-5 text-cyan-500" />
+              <Bus className="mr-2 h-5 w-5 text-primary" />
               {howToGetTitle}
             </h3>
           </div>
 
           <p className="mb-4 text-xs leading-relaxed text-muted-foreground">{locale === "es" ? "Horarios orientativos; confirma con el operador antes de salir." : "Indicative schedules; confirm with the operator before departure."}</p>
+          {transportSchedule.length === 0 && <p className="text-sm text-muted-foreground">{locale === "es" ? "Consulta las opciones de transporte con nuestro equipo." : "Ask our team about transport options."}</p>}
           <div className="grid gap-3 sm:grid-cols-2">
             {transportSchedule.map((schedule, index) => (
               <article
@@ -86,7 +72,7 @@ export default function TownPracticalInfoPanel({
               >
                 <div className="mb-2 flex items-start justify-between gap-3">
                   <h4 className="text-sm font-semibold text-foreground">{schedule.route}</h4>
-                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-cyan-500" />
+                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 </div>
                 <div className="space-y-1 text-sm leading-6 text-muted-foreground">
                   {Array.isArray(schedule.times)
@@ -116,10 +102,10 @@ export default function TownPracticalInfoPanel({
                   className="group flex items-center justify-between rounded-xl border border-cyan-500/20 bg-white/75 px-4 py-3 text-sm font-semibold text-gray-900 transition hover:border-cyan-400/50 hover:bg-white dark:bg-gray-900/50 dark:text-white dark:hover:bg-gray-900/70"
                 >
                   <span className="flex items-center gap-2">
-                    <Icon className="h-4 w-4 text-cyan-500" />
+                    <Icon className="h-4 w-4 text-primary" />
                     {label}
                   </span>
-                  <ArrowRight className="h-4 w-4 text-cyan-500 transition group-hover:translate-x-1" />
+                  <ArrowRight className="h-4 w-4 text-primary transition group-hover:translate-x-1" />
                 </Link>
               ))}
             </div>
@@ -129,13 +115,13 @@ export default function TownPracticalInfoPanel({
 
       <section className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-6">
         <h3 className="mb-5 flex items-center text-xl font-bold text-foreground">
-          <Landmark className="mr-2 h-5 w-5 text-green-500" />
+          <Landmark className="mr-2 h-5 w-5 text-primary" />
           {servicesTitle}
         </h3>
         <div className="grid grid-cols-1 gap-5 md:grid-cols-[0.7fr_1.3fr]">
           <div className="rounded-xl border border-border/70 bg-background/40 p-4 ">
             <h4 className="mb-3 flex items-center text-sm font-semibold text-foreground">
-              <Landmark className="mr-2 h-4 w-4 text-green-500" />
+              <Landmark className="mr-2 h-4 w-4 text-primary" />
               {atmsTitle}
             </h4>
             {services.atms.length > 0 ? (
@@ -150,15 +136,16 @@ export default function TownPracticalInfoPanel({
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-gray-500 dark:text-gray-400 italic">{noAtmsLabel}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400 italic">{locale === 'es' ? 'Sin información confirmada sobre cajeros.' : 'No confirmed ATM information.'}</p>
             )}
           </div>
 
           <div className="rounded-xl border border-border/70 bg-background/40 p-4 ">
             <h4 className="mb-3 flex items-center text-sm font-semibold text-foreground">
-              <Coffee className="mr-2 h-4 w-4 text-orange-500" />
+              <Coffee className="mr-2 h-4 w-4 text-primary" />
               {essentialsTitle}
             </h4>
+            {services.essentials.length === 0 && <p className="text-sm text-muted-foreground">{locale === "es" ? "Información de servicios pendiente de confirmar." : "Service information pending confirmation."}</p>}
             <ul className="grid gap-2 sm:grid-cols-2">
               {services.essentials.map((item, index) => (
                 <li key={`${item}-${index}`} className="flex items-start text-sm leading-6 text-muted-foreground">
