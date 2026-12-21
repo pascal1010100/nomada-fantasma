@@ -43,7 +43,7 @@ function createJobSelectQuery(data: unknown[]) {
     in: vi.fn().mockReturnThis(),
     lte: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
-    limit: vi.fn().mockResolvedValue({ data, error: null }),
+    range: vi.fn().mockResolvedValue({ data, error: null }),
   };
 }
 
@@ -56,11 +56,15 @@ function createSingleSelectQuery(result: unknown) {
 }
 
 function createUpdateQuery(updateSpy: ReturnType<typeof vi.fn>) {
-  return {
-    update: updateSpy.mockReturnValue({
-      eq: vi.fn().mockResolvedValue({ error: null }),
-    }),
+  const query = {
+    update: updateSpy,
+    eq: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue({ data: { id: 'job-1' }, error: null }),
+    lt: vi.fn().mockResolvedValue({ error: null }),
   };
+  updateSpy.mockReturnValue(query);
+  return query;
 }
 
 describe('processDueNotificationJobs', () => {
@@ -98,8 +102,9 @@ describe('processDueNotificationJobs', () => {
     mocks.from.mockImplementation((table: string) => {
       if (table === 'notification_jobs') {
         notificationJobCalls += 1;
-        if (notificationJobCalls === 1) return createJobSelectQuery(jobs);
-        if (notificationJobCalls === 2) return createUpdateQuery(processingUpdate);
+        if (notificationJobCalls === 1) return createUpdateQuery(vi.fn());
+        if (notificationJobCalls === 2) return createJobSelectQuery(jobs);
+        if (notificationJobCalls === 3) return createUpdateQuery(processingUpdate);
         return createUpdateQuery(resultUpdate);
       }
       if (table === 'shuttle_bookings') {
@@ -161,3 +166,4 @@ describe('processDueNotificationJobs', () => {
     }));
   });
 });
+
