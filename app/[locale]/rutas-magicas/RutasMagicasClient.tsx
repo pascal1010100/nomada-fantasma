@@ -5,7 +5,7 @@ import { useCallback, useDeferredValue } from 'react';
 import HeroSection from './components/HeroSection';
 import FilteredRoutesWrapper from './components/FilteredRoutesWrapper';
 import { Region, Route } from './lib/types';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 interface RutasMagicasClientProps {
   routes: Route[];
@@ -13,6 +13,8 @@ interface RutasMagicasClientProps {
 
 export default function RutasMagicasClient({ routes }: RutasMagicasClientProps) {
   const t = useTranslations('Routes');
+  const locale = useLocale();
+  const interests = locale === 'es' ? ['Café','Naturaleza','Cultura','Yoga','Kayak','Volcán'] : ['Coffee','Nature','Culture','Yoga','Kayak','Volcano'];
   const searchParams = useSearchParams();
   const searchQuery = searchParams.get('q') || '';
   const deferredSearchQuery = useDeferredValue(searchQuery);
@@ -53,6 +55,14 @@ export default function RutasMagicasClient({ routes }: RutasMagicasClientProps) 
               <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
                 {t('sectionDescription')}
               </p>
+            </div>
+            <div className="mb-6 flex flex-wrap items-center justify-center gap-2" role="group" aria-label={locale === 'es' ? 'Explorar por interés' : 'Explore by interest'}>
+              <span className="basis-full pb-1 text-center text-xs font-medium uppercase tracking-widest text-muted-foreground">{locale === 'es' ? 'Explora por interés' : 'Explore by interest'}</span>
+              {[locale === 'es' ? 'Todos' : 'All', ...interests].map((interest,index) => {
+                const value = index === 0 ? '' : interest;
+                const selected = searchQuery.toLowerCase() === value.toLowerCase();
+                return <button key={interest} type="button" aria-pressed={selected} onClick={() => handleSearch(value)} className={`min-h-[44px] rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${selected ? 'border-primary/60 bg-primary/15 text-foreground' : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'}`}>{interest}</button>;
+              })}
             </div>
             <FilteredRoutesWrapper
               routes={routes}
