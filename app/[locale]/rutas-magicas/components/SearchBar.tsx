@@ -32,7 +32,7 @@ export default function SearchBar({
           aria-label={placeholder}
           autoComplete="off"
           onKeyDown={event => { if (event.key === "Escape") event.currentTarget.blur(); }}
-          className="min-h-[56px] min-w-0 w-full rounded-full bg-transparent pl-12 pr-12 text-sm sm:text-base text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none"
+          className="min-h-[56px] min-w-0 w-full rounded-full bg-transparent pl-12 pr-12 text-base text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none"
         />
         {value && (
           <button type="button" onClick={() => { onSearch(""); inputRef.current?.focus(); }}

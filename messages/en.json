@@ -309,6 +309,12 @@
         "locating": "Loading map...",
         "loadingPoints": "Loading places...",
         "locateMe": "Center on my location",
+        "touch": {
+            "move": "Move map",
+            "release": "Release map",
+            "moveHint": "Enable gestures to move the map",
+            "releaseHint": "Disable map gestures to scroll the page"
+        },
         "locationError": {
             "notSupported": "Your browser does not support geolocation.",
             "failed": "We couldn't get your location. Please try again."

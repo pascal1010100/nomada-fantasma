@@ -293,7 +293,8 @@ try {
   for (const width of [375, 1440]) {
     for (const locale of ["es", "en"]) {
       await check(`map ${locale} ${width} controls, search, filters and themes`, async () => {
-        const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: "dark", reducedMotion: "reduce" });
+        const touch = width === 375;
+        const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: "dark", reducedMotion: "reduce", isMobile: touch, hasTouch: touch, deviceScaleFactor: 1 });
         try {
           await ctx.addInitScript(() => localStorage.setItem("nf-theme", "dark"));
           await ctx.route("**/*", async route => {
@@ -361,6 +362,9 @@ try {
           assert.equal(await ghost.getAttribute("aria-pressed"), "true");
           await ghost.click();
           const search = p.getByRole("searchbox");
+          if (touch) {
+            assert(await search.evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16), "Mobile search font below 16px");
+          }
           await search.fill("QA Dock");
           await waitMarkers(1);
           const clear = p.getByRole("button", { name: locale === "es" ? "Limpiar búsqueda" : "Clear search", exact: true });
@@ -379,6 +383,64 @@ try {
           await p.waitForFunction(() => document.documentElement.classList.contains("dark"));
           await waitFallbackTile();
           assert(await map.getByRole("link", { name: "OpenStreetMap contributors", exact: true }).isVisible(), "Missing fallback attribution");
+          const gesture = p.locator("[data-map-gesture-toggle]");
+          if (touch) {
+            // Use real touch events, not a mouse drag/idealized click.
+            await gesture.waitFor({ state: "visible" });
+            assert(await gesture.evaluate(el => el.getBoundingClientRect().height >= 44));
+            await p.waitForFunction(() => {
+              const el = document.querySelector(".leaflet-container");
+              return el?.classList.contains("nf-map-page-scroll") && !el.classList.contains("leaflet-touch-drag") && !el.classList.contains("leaflet-touch-zoom");
+            });
+            const swipe = async () => {
+              const bounds = await map.boundingBox();
+              assert(bounds, "Map has no layout");
+              const x = Math.round(bounds.x + bounds.width * 0.56);
+              const start = Math.round(Math.min(bounds.y + bounds.height * 0.66, 800));
+              const cdp = await ctx.newCDPSession(p);
+              try {
+                await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: start }] });
+                for (let i = 1; i <= 10; i++) {
+                  await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: start - i * 14 }] });
+                }
+                await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+              } finally { await cdp.detach(); }
+            };
+            const mapPane = map.locator(".leaflet-map-pane");
+            await map.scrollIntoViewIfNeeded();
+            const startScroll = await p.evaluate(() => window.scrollY);
+            const lockedTransform = await mapPane.evaluate(el => el.style.transform);
+            await swipe();
+            await p.waitForFunction(y => window.scrollY > y + 25, startScroll, { timeout: 5000 });
+            assert.equal(await mapPane.evaluate(el => el.style.transform), lockedTransform, "Page swipe moved locked map");
+            await gesture.tap();
+            await p.waitForFunction(() => {
+              const el = document.querySelector(".leaflet-container");
+              return !el?.classList.contains("nf-map-page-scroll") && el?.classList.contains("leaflet-touch-drag") && el?.classList.contains("leaflet-touch-zoom");
+            });
+            await map.scrollIntoViewIfNeeded();
+            const activeScroll = await p.evaluate(() => window.scrollY);
+            const activeTransform = await mapPane.evaluate(el => el.style.transform);
+            await swipe();
+            await p.waitForFunction(transform => document.querySelector(".leaflet-map-pane")?.style.transform !== transform, activeTransform, { timeout: 5000 });
+            assert(Math.abs(await p.evaluate(() => window.scrollY) - activeScroll) < 8, "Active map swipe scrolled page");
+            await gesture.tap();
+            await p.waitForFunction(() => document.querySelector(".leaflet-container")?.classList.contains("nf-map-page-scroll"));
+            await p.getByRole("button", { name: locale === "es" ? "Volver al inicio" : "Back to start", exact: true }).tap();
+            const marker = map.locator(".leaflet-marker-icon.nf-map-point").filter({ visible: true }).first();
+            assert(await marker.evaluate(el => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44), "Marker touch target below 44px");
+            await marker.tap({ force: true });
+            const popup = map.locator(".nf-place-popup");
+            await popup.waitFor({ state: "visible" });
+            const close = popup.locator(".leaflet-popup-close-button");
+            assert(await close.evaluate(el => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44), "Popup close touch target below 44px");
+            await close.tap();
+            await popup.waitFor({ state: "hidden" });
+            console.log("PASS " + locale + " touch map: native page swipe, deliberate map pan, release and marker");
+          } else {
+            assert.equal(await gesture.count(), 0, "Desktop map should not require activation");
+            assert(await map.evaluate(el => el.classList.contains("leaflet-touch-drag") && !el.classList.contains("nf-map-page-scroll")));
+          }
           await p.screenshot({ path: join(output, `map-fixture-${locale}-${width}-dark.png`), animations: "disabled" });
           await p.evaluate(() => {
             localStorage.setItem("nf-theme", "light");

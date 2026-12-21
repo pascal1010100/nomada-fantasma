@@ -309,6 +309,12 @@
         "locating": "Cargando mapa...",
         "loadingPoints": "Cargando lugares...",
         "locateMe": "Centrar en mi ubicación",
+        "touch": {
+            "move": "Mover mapa",
+            "release": "Soltar mapa",
+            "moveHint": "Activa los gestos para mover el mapa",
+            "releaseHint": "Desactiva los gestos del mapa para desplazar la página"
+        },
         "locationError": {
             "notSupported": "Tu navegador no soporta geolocalización.",
             "failed": "No pudimos obtener tu ubicación. Inténtalo de nuevo."

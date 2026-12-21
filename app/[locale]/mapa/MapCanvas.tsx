@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useRef } from "react";
-import { MapContainer, TileLayer, Marker, Tooltip, Popup } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Tooltip, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import Link from "next/link";
-import { Skull, ArrowRight } from "lucide-react";
+import { Skull, ArrowRight, Hand, LockOpen } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import type { Point } from "./points";
 import { MapControls } from "./components/MapControls";
@@ -66,15 +66,16 @@ const isCategoryKey = (value: Point["category"]): value is CategoryKey =>
 
 // Static, centered markers: shared icons avoid per-marker animations and style tags.
 const markerIcons = new Map<string, L.DivIcon>();
-const getMarkerIcon = (color: string, dark: boolean) => {
-  const key = color + String(dark);
+const getMarkerIcon = (color: string, dark: boolean, touch: boolean) => {
+  const size = touch ? 44 : 30;
+  const key = `${color}-${dark}-${size}`;
   const existing = markerIcons.get(key);
   if (existing) return existing;
   const icon = L.divIcon({
     className: "nf-map-point",
-    html: `<span aria-hidden="true" style="display:grid;width:30px;height:30px;place-items:center;border-radius:50%;background:transparent;"><span style="display:block;width:14px;height:14px;border-radius:50%;background:${color};border:2px solid ${dark ? '#111827' : '#ffffff'};box-shadow:0 0 0 1px ${dark ? '#ffffff55' : '#11182755'},0 2px 7px #0005;"></span></span>`,
-    iconSize: [30, 30],
-    iconAnchor: [15, 15],
+    html: `<span aria-hidden="true" style="display:grid;width:${size}px;height:${size}px;place-items:center;border-radius:50%;background:transparent;"><span style="display:block;width:14px;height:14px;border-radius:50%;background:${color};border:2px solid ${dark ? '#111827' : '#ffffff'};box-shadow:0 0 0 1px ${dark ? '#ffffff55' : '#11182755'},0 2px 7px #0005;"></span></span>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
     popupAnchor: [0, -12],
   });
   markerIcons.set(key, icon);
@@ -82,6 +83,30 @@ const getMarkerIcon = (color: string, dark: boolean) => {
 };
 
 const allowMapMotion = () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const touchQuery = "(pointer: coarse)";
+const getTouch = () => window.matchMedia(touchQuery).matches;
+const getServerTouch = () => false;
+function subscribeTouch(listener: () => void) {
+  const media = window.matchMedia(touchQuery);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
+
+/** Keep vertical page scrolling native until a touch user explicitly moves the map. */
+function MapGestures({ allow }: { allow: boolean }) {
+  const map = useMap();
+  React.useEffect(() => {
+    for (const handler of [map.dragging, map.touchZoom, map.doubleClickZoom]) {
+      if (allow) handler.enable();
+      else handler.disable();
+    }
+    const container = map.getContainer();
+    container.classList.toggle("nf-map-page-scroll", !allow);
+    return () => { container.classList.remove("nf-map-page-scroll"); };
+  }, [map, allow]);
+  return null;
+}
 
 export default function MapCanvas({
   points = [],
@@ -93,6 +118,9 @@ export default function MapCanvas({
   hideAtmosphere = false
 }: MapCanvasProps) {
   const isDark = useThemeDark();
+  const touch = React.useSyncExternalStore(subscribeTouch, getTouch, getServerTouch);
+  const [moveMap, setMoveMap] = React.useState(false);
+  const allowGestures = !touch || moveMap;
   const [basemapFailed, setBasemapFailed] = React.useState(false);
   const [readyStyle, setReadyStyle] = React.useState<string | null>(null);
   const tileSource = getMapBasemap(isDark, process.env.NEXT_PUBLIC_MAPTILER_API_KEY, basemapFailed);
@@ -186,7 +214,7 @@ export default function MapCanvas({
   }, [points, isGhostMode]);
 
   return (
-    <div className={`relative overflow-hidden z-0 ${compact ? 'h-[300px]' : 'h-[62vh] min-h-[420px]'}`}>
+    <div className={`relative overflow-hidden z-0 ${compact ? 'h-[300px]' : 'h-[56svh] min-h-[420px] sm:h-[62vh]'}`}>
       {/* MAP */}
       <div className="absolute inset-0 z-0">
         <MapContainer
@@ -203,9 +231,13 @@ export default function MapCanvas({
           worldCopyJump={false}
           zoomControl={false}
           scrollWheelZoom={false}
+          dragging={allowGestures}
+          touchZoom={allowGestures}
+          doubleClickZoom={allowGestures}
           attributionControl
           className="h-full w-full"
         >
+          <MapGestures allow={allowGestures} />
           {tileSource.provider === "openfreemap" ? (
             <OpenFreeMapLayer
               key={tileSource.id}
@@ -234,7 +266,7 @@ export default function MapCanvas({
               <Marker
                 key={p.id ?? `${p.lat}-${p.lng}-${i}`}
                 position={[p.lat, p.lng]}
-                icon={getMarkerIcon(color, isDark)}
+                icon={getMarkerIcon(color, isDark, touch)}
                 title={getPointName(p)}
                 alt={getPointName(p)}
                 keyboard
@@ -242,8 +274,8 @@ export default function MapCanvas({
                 <Tooltip direction="top" offset={[0, -6]} opacity={0.95}>
                   {getPointName(p)}
                 </Tooltip>
-                <Popup>
-                  <div className="min-w-[140px] space-y-2 py-1">
+                <Popup className="nf-place-popup" maxWidth={220} autoPanPaddingTopLeft={[68, 12]} autoPanPaddingBottomRight={[12, touch ? 76 : 36]}>
+                  <div className="min-w-[140px] space-y-2 py-1 pr-2">
                     <div className="text-base font-semibold leading-tight">{getPointName(p)}</div>
                     <div className="text-xs opacity-80">
                       {t('legend.category')}: <span className="font-medium">{categoryLabel}</span>
@@ -251,7 +283,7 @@ export default function MapCanvas({
                     {p.townSlug && (
                       <Link
                         href={`/${locale}/rutas-magicas/lago-atitlan/${p.townSlug}`}
-                        className="mt-2 inline-flex min-h-[44px] items-center gap-1 font-semibold text-[#087c95] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                        className="mt-2 inline-flex min-h-[44px] items-center gap-1 font-semibold text-[#087c95] dark:text-sky-300 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                       >
                         {tr('viewFullGuide')} <ArrowRight className="w-3 h-3" />
                       </Link>
@@ -298,6 +330,7 @@ export default function MapCanvas({
       {/* Map Controls */}
       {!hideControls && (
         <MapControls
+          compact={compact}
           onZoomIn={zoomIn}
           onZoomOut={zoomOut}
           onLocate={locate}
@@ -307,6 +340,19 @@ export default function MapCanvas({
           onToggleNomad={toggleNomad}
           isNomadMode={isNomadMode}
         />
+      )}
+
+      {touch && (
+        <button
+          type="button"
+          data-map-gesture-toggle
+          onClick={() => setMoveMap(value => !value)}
+          title={moveMap ? t("touch.releaseHint") : t("touch.moveHint")}
+          className={`absolute bottom-8 right-3 z-[35] inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${moveMap ? "border-primary bg-card text-primary" : "border-border/80 bg-card text-foreground"}`}
+        >
+          {moveMap ? <LockOpen aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Hand aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />}
+          {moveMap ? t("touch.release") : t("touch.move")}
+        </button>
       )}
 
       {/* Category Filters */}
