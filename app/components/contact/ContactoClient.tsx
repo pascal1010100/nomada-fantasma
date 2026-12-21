@@ -18,12 +18,15 @@ import {
   Github
 } from 'lucide-react';
 import { RippleButton, FloatingInput } from '@/app/components/ui';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { CONTACT_INFO } from '@/app/lib/constants';
 
 const ContactoClient = () => {
 
   const t = useTranslations('Contact');
+  const locale = useLocale();
+  const [submitError, setSubmitError] = useState(false);
+  const requestId = React.useRef<string | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -34,17 +37,30 @@ const ContactoClient = () => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
+    requestId.current = null;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    // Simulación de envío
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    setIsSubmitting(false);
-    setSubmitted(true);
-    setFormData({ name: '', email: '', message: '' });
+    setSubmitError(false);
+    try {
+      requestId.current ??= crypto.randomUUID();
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...formData, id: requestId.current, locale }),
+      });
+      if (!response.ok) throw new Error('Contact request failed');
+      setSubmitted(true);
+      setFormData({ name: '', email: '', message: '' });
+      requestId.current = null;
+    } catch {
+      setSubmitError(true);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const contactCards = [
@@ -187,6 +203,7 @@ const ContactoClient = () => {
               </motion.div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-6">
+                {submitError && <p role="alert" className="text-sm text-red-600">{locale === 'es' ? 'No pudimos registrar tu consulta. Intenta de nuevo o escríbenos por WhatsApp.' : 'We could not save your inquiry. Please retry or contact us on WhatsApp.'}</p>}
                 <FloatingInput
                   label={t('formName')}
                   id="name"

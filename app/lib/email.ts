@@ -1252,3 +1252,24 @@ export async function sendShuttleConfirmationEmails(data: SendShuttleConfirmatio
         return { success: false, recipients: [], error };
     }
 }
+
+/** Notify operations of a persisted public contact inquiry. */
+export async function sendContactInquiryEmail(inquiry: { id: string; name: string; email: string; message: string }): Promise<boolean> {
+    if (!plunk) return false;
+    const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const response = await fetch('https://next-api.useplunk.com/v1/send', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${plunkKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            from: { name: 'Nómada Fantasma', email: EMAIL_FROM },
+            to: [process.env.ADMIN_EMAIL || 'operaciones@nomadafantasma.com'],
+            subject: 'Nueva consulta web · Nómada Fantasma',
+            body: `<p>Referencia: ${escape(inquiry.id)}</p><p>Nombre: ${escape(inquiry.name)}</p><p>Correo: ${escape(inquiry.email)}</p><p style="white-space:pre-wrap">${escape(inquiry.message)}</p>`,
+            reply: inquiry.email,
+        }),
+        signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) return false;
+    const result = await response.json() as { success?: boolean; data?: { emails?: { status: string }[] } };
+    return result.success === true && result.data?.emails?.length === 1 && result.data.emails[0].status === 'queued';
+}
