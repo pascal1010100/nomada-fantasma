@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import TerritoryHero from '@/app/components/TerritoryHero';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   Mail,
@@ -87,32 +88,12 @@ const ContactoClient = () => {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Cartographic contact signal, using the home visual vocabulary. */}
-        <section className="hero-halo relative isolate mb-8 overflow-hidden rounded-[28px] border border-border/80 bg-card/70 px-6 py-12 sm:px-12 lg:min-h-[380px] lg:px-16 lg:py-20">
-          <div aria-hidden="true" className="nf-grid pointer-events-none absolute inset-0 opacity-60" />
-          <div aria-hidden="true" className="nf-vignette pointer-events-none absolute inset-0" />
-          <svg aria-hidden="true" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" className="pointer-events-none absolute inset-0 h-full w-full text-primary opacity-35 lg:opacity-70">
-            <g fill="none" stroke="currentColor" strokeWidth=".8" opacity=".35">
-              {Array.from({length:8},(_,i)=><path key={i} d="M580 -30Q450 110 630 170T850 300T1050 400" transform={`translate(${i*22} ${i*12})`} />)}
-            </g>
-            <g transform="translate(790 210)" fill="none" stroke="currentColor">
-              {[44,82,124,170].map(r=><circle key={r} r={r} strokeOpacity=".35" strokeDasharray={r===124?"3 7":undefined}/>)}
-              <path d="M-190 0H190M0-190V190" strokeOpacity=".3" strokeDasharray="3 7"/>
-              <circle r="5" fill="currentColor"/>
-              <motion.circle r="170" initial={false} whileInView={reduceMotion ? {opacity:.2} : {opacity:[.6,0],scale:[.25,1]}} viewport={{once:true}} transition={{duration:reduceMotion?0:2.8,ease:"easeOut"}} />
-            </g>
-          </svg>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-background/95 via-background/65 to-transparent" />
-          <div className="relative max-w-2xl">
-            <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-primary"><span className="h-2 w-2 rounded-full bg-primary"/>{t('badge')}</span>
-            <h1 className="mt-5 text-[clamp(2.5rem,6vw,5rem)] font-semibold leading-[1.06] tracking-[-0.05em]">
-              <span className="block text-foreground">{t('titleTop')}</span>
-              <span className="block bg-gradient-to-r from-[#7928a1] via-[#6946be] to-[#087c95] bg-clip-text pb-1 text-transparent dark:from-[#d6a3fa] dark:via-[#b4b3fa] dark:to-[#6ce0ee]">{t('titleGradient')}</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-foreground/85 sm:text-lg">{t('description')}</p>
-          </div>
-          <span className="relative mt-8 block text-[10px] uppercase tracking-[0.18em] text-muted-foreground lg:absolute lg:bottom-6 lg:right-8">Atitlán · Guatemala</span>
-        </section>
+        <div className="mb-10">
+          <TerritoryHero image="/images/rutas/santa-cruz.jpg" badge={t('badge')} title={<>{t('titleTop')}<span className="block text-[#b4e5df]">{t('titleGradient')}</span></>} description={t('description')}>
+            <a href={CONTACT_INFO.whatsappLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[52px] items-center gap-3 rounded-full bg-[#b4e5df] px-7 text-sm font-semibold text-[#08151c]"><MessageSquare className="h-4 w-4"/>WhatsApp</a>
+            <a href="#contact-message" className="inline-flex min-h-[52px] items-center rounded-full border border-white/40 bg-black/20 px-7 text-sm font-medium text-white">{t('formTitle')}</a>
+          </TerritoryHero>
+        </div>
 
         {/* Contact Method Cards */}
         <div className="grid grid-cols-1 divide-y divide-border/70 border-y border-border/70 mb-10 md:mb-16 md:grid-cols-3 md:divide-x md:divide-y-0">
@@ -148,7 +129,7 @@ const ContactoClient = () => {
         <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-5 lg:gap-8 items-start">
           {/* Contact Form */}
           <motion.div
-            className="bg-card rounded-[24px] border border-border/80 p-5 sm:p-8 md:p-10"
+            id="contact-message" className="scroll-mt-28 bg-card rounded-[24px] border border-border/80 p-5 sm:p-8 md:p-10"
             initial={reduceMotion ? false : { opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.6 }}

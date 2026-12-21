@@ -1,6 +1,8 @@
 "use client"
 
 import React from 'react'
+import TerritoryHero from '@/app/components/TerritoryHero'
+import { useLocale } from 'next-intl'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Rocket, Users, Heart, Calendar, Star, Compass, MapPin, MessageCircle } from 'lucide-react'
 import Link from 'next/link'
@@ -9,6 +11,7 @@ import { useTranslations } from 'next-intl'
 
 const AboutPage = () => {
   const t = useTranslations('About')
+  const locale = useLocale()
   const reduceMotion = useReducedMotion()
 
   const containerVariants = {
@@ -85,62 +88,12 @@ const AboutPage = () => {
     <div className="relative min-h-screen overflow-hidden bg-background">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[720px] bg-[radial-gradient(ellipse_at_75%_15%,hsl(var(--primary)/0.12),transparent_65%)]" />
 
-      {/* Hero Section */}
-      <section className="relative nf-page-safe-loose pb-16 md:pb-24">
-        <div className="container px-4 mx-auto relative text-center">
-          <motion.div
-            className="inline-flex items-center px-4 py-2 text-sm font-medium glass-enhanced rounded-full border border-primary/20 mb-8"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            <span className="relative flex h-2 w-2 mr-2">
-              <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-            </span>
-            <span className="text-primary font-semibold tracking-wide uppercase text-xs">{t('badge')}</span>
-          </motion.div>
-
-          <motion.h1
-            className="text-[clamp(2.5rem,6vw,5rem)] font-semibold leading-[1.06] text-foreground mb-6 tracking-[-0.045em]"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-          >
-            <span className="block">{t('titleTop')}</span>
-            <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent motion-safe:animate-gradient bg-[length:200%_auto]">
-              {t('titleGradient')}
-            </span>
-          </motion.h1>
-
-          <motion.p
-            className="text-xl text-muted-foreground max-w-3xl mx-auto mb-10 leading-relaxed"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-          >
-            {t('description')}
-          </motion.p>
-
-          <motion.div
-            className="flex flex-col sm:flex-row items-center justify-center gap-4"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
-          >
-            <Link href="/rutas-magicas">
-              <RippleButton className="px-8 py-4 text-lg font-bold">
-                {t('btnExplore')}
-              </RippleButton>
-            </Link>
-            <Link href="/contacto">
-              <button className="px-8 py-4 text-lg font-semibold glass-enhanced rounded-xl border border-white/10 hover:bg-white/5 transition-all">
-                {t('btnContact')}
-              </button>
-            </Link>
-          </motion.div>
-        </div>
-      </section>
+      <div className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+        <TerritoryHero image="/images/rutas/atitlan.jpg" badge={t('badge')} title={<>{t('titleTop')}<span className="block text-[#b4e5df]">{t('titleGradient')}</span></>} description={t('description')}>
+          <Link href={`/${locale}/rutas-magicas`} className="inline-flex min-h-[52px] items-center rounded-full bg-[#b4e5df] px-7 text-sm font-semibold text-[#08151c]">{t('btnExplore')}</Link>
+          <Link href={`/${locale}/contacto`} className="inline-flex min-h-[52px] items-center rounded-full border border-white/40 bg-black/20 px-7 text-sm font-medium text-white">{t('btnContact')}</Link>
+        </TerritoryHero>
+      </div>
 
       {/* Philosophy Section */}
       <section className="py-24 relative z-10">
