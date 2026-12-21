@@ -80,6 +80,13 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
         </div>
       </section>
 
+      <nav aria-label={locale === 'es' ? 'Ruta de navegación' : 'Breadcrumb'} className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2 px-4 pt-5 text-xs text-muted-foreground sm:px-6 lg:px-8">
+        <Link href={`/${locale}/rutas-magicas`} className="hover:text-foreground">{locale === 'es' ? 'Destinos' : 'Destinations'}</Link>
+        <span aria-hidden="true">/</span>
+        <Link href={`/${locale}/rutas-magicas/lago-atitlan`} className="hover:text-foreground">{viewModel.lakeTitle}</Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" className="font-medium text-foreground">{viewModel.localizedTitle}</span>
+      </nav>
       {/* Main Content with Tabs */}
       <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
 
