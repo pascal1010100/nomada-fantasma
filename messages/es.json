@@ -531,19 +531,19 @@
                     {
                         "route": "Lanchas (Muelle Principal)",
                         "times": [
-                            "Hacia Pana o San Pedro cada 30 min (6:30 AM - 6:30 PM). Precio: Q25/Q15."
+                            "Consulta en el muelle las conexiones y últimas salidas hacia Panajachel o San Pedro."
                         ]
                     },
                     {
                         "route": "Tuk-tuks a Tzununá",
                         "times": [
-                            "Viaje corto de 10 min. Precio: Q10 por persona."
+                            "Acuerda la tarifa y el destino con el conductor antes de subir."
                         ]
                     },
                     {
                         "route": "Caminata a Tzununá",
                         "times": [
-                            "Sendero seguro por la costa, aprox 45 min con vistas increíbles."
+                            "Consulta localmente el estado del sendero y las condiciones antes de caminar."
                         ]
                     }
                 ],
@@ -592,25 +592,25 @@
                     {
                         "route": "Lanchas a Panajachel",
                         "times": [
-                            "Salen cada 20-30 min desde el muelle principal, normalmente 6:00 AM - 5:00 PM. Precio aprox.: Q25-35."
+                            "Confirma el muelle, la tarifa y la última salida antes de viajar."
                         ]
                     },
                     {
                         "route": "Lanchas a Santiago",
                         "times": [
-                            "Salen desde el muelle secundario. Normalmente hay viajes directos cada hora o vía pueblos cercanos. Las últimas lanchas suelen salir alrededor de 4:30 PM."
+                            "Consulta si hay servicio directo o si necesitas una conexión."
                         ]
                     },
                     {
                         "route": "Tuk-tuks a San Juan",
                         "times": [
-                            "Trayecto aprox. de 10 min. Precio típico: Q10-15 por persona. Confirmar localmente antes de subir."
+                            "Acuerda la tarifa antes de subir."
                         ]
                     },
                     {
                         "route": "Shuttles a Antigua",
                         "times": [
-                            "Salidas comunes temprano, media mañana y tarde, normalmente alrededor de 5:00 AM, 9:00-9:30 AM y 2:00-2:30 PM. Confirmar disponibilidad antes de reservar."
+                            "Consulta horarios y precios en nuestra sección de transporte."
                         ]
                     }
                 ],
@@ -658,19 +658,19 @@
                     {
                         "route": "Tuk-tuks a San Pedro",
                         "times": [
-                            "Rápido y divertido (10 min). Precio: Q10-15."
+                            "Acuerda la tarifa antes de subir."
                         ]
                     },
                     {
                         "route": "Lanchas (Muelle)",
                         "times": [
-                            "Hacia Pana cada 30-45 min. Precio: Q25."
+                            "Consulta las salidas y tarifas en el muelle."
                         ]
                     },
                     {
                         "route": "Caminata a San Pedro",
                         "times": [
-                            "Agradable paseo de 30-40 min por la carretera pavimentada."
+                            "Consulta las condiciones de la carretera antes de caminar."
                         ]
                     }
                 ],
@@ -718,19 +718,19 @@
                     {
                         "route": "Lanchas a Panajachel",
                         "times": [
-                            "Directo (30 min) cada hora. Última lancha ~5:00 PM. Precio: Q25."
+                            "Confirma salidas, tarifa y último servicio en el muelle."
                         ]
                     },
                     {
                         "route": "Lanchas a San Pedro",
                         "times": [
-                            "Frecuentes desde el muelle cerca del mercado. Precio: Q25."
+                            "Consulta disponibilidad de conexiones directas."
                         ]
                     },
                     {
                         "route": "Chicken Bus a San Lucas",
                         "times": [
-                            "Salen del parque central. Conexión a la costa sur."
+                            "Confirma la parada y las conexiones con el operador."
                         ]
                     }
                 ],
@@ -778,19 +778,19 @@
                     {
                         "route": "Lanchas Públicas (Muelle Tzanjuyú)",
                         "times": [
-                            "Salen cada 20-30 min hacia todos los pueblos (6:30 AM - 7:30 PM). Precio: Q25 extranjeros / Q10 locales."
+                            "Confirma el muelle correspondiente a tu destino, la tarifa y la última salida."
                         ]
                     },
                     {
                         "route": "Shuttles a Antigua/Guate",
                         "times": [
-                            "5:30 AM, 8:00 AM, 12:00 PM, 4:00 PM. Precio: Q15-25. Reserva en agencias de Calle Santander."
+                            "Consulta horarios y precios en nuestra sección de transporte."
                         ]
                     },
                     {
                         "route": "Chicken Bus (La Aventura)",
                         "times": [
-                            "Salidas frecuentes desde la parada principal. Ruta: Pana -> Sololá -> Los Encuentros -> Destino final. Precio: ~Q50 total."
+                            "Confirma las conexiones y tarifas antes de salir."
                         ]
                     }
                 ],
@@ -840,19 +840,19 @@
                     {
                         "route": "Lanchas a Panajachel",
                         "times": [
-                            "Muy frecuentes (cada 20 min). Precio: Q10 (tarifa local/corta). Última lancha 7:00 PM."
+                            "Confirma la tarifa y la última salida en el muelle."
                         ]
                     },
                     {
                         "route": "Lanchas a San Pedro",
                         "times": [
-                            "Pasan cada 30 min rumbo oeste. Haz señas desde el muelle. Precio: Q20-25."
+                            "Consulta las conexiones hacia San Pedro."
                         ]
                     },
                     {
                         "route": "Caminata a Jaibalito",
                         "times": [
-                            "Sendero escénico de 20-30 min. ¡Vistas increíbles!"
+                            "Consulta localmente el estado del sendero antes de caminar."
                         ]
                     }
                 ],

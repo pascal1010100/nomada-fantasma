@@ -62,7 +62,7 @@ export default function TownPracticalInfoPanel({
             </h3>
           </div>
 
-          <p className="mb-4 text-xs leading-relaxed text-muted-foreground">{locale === "es" ? "Horarios orientativos; confirma con el operador antes de salir." : "Indicative schedules; confirm with the operator before departure."}</p>
+          <p className="mb-4 text-xs leading-relaxed text-muted-foreground">{locale === "es" ? "Conexiones orientativas. Confirma horarios, tarifas y disponibilidad antes de salir." : "Indicative connections. Confirm schedules, fares and availability before departure."}</p>
           {transportSchedule.length === 0 && <p className="text-sm text-muted-foreground">{locale === "es" ? "Consulta las opciones de transporte con nuestro equipo." : "Ask our team about transport options."}</p>}
           <div className="grid gap-3 sm:grid-cols-2">
             {transportSchedule.map((schedule, index) => (
@@ -99,13 +99,13 @@ export default function TownPracticalInfoPanel({
                 <Link
                   key={href}
                   href={href}
-                  className="group flex items-center justify-between rounded-xl border border-cyan-500/20 bg-white/75 px-4 py-3 text-sm font-semibold text-gray-900 transition hover:border-cyan-400/50 hover:bg-white dark:bg-gray-900/50 dark:text-white dark:hover:bg-gray-900/70"
+                  className="group flex min-h-[48px] items-center justify-between rounded-xl border border-cyan-500/20 bg-white/75 px-4 py-3 text-sm font-semibold text-gray-900 transition hover:border-cyan-400/50 hover:bg-white dark:bg-gray-900/50 dark:text-white dark:hover:bg-gray-900/70"
                 >
                   <span className="flex items-center gap-2">
                     <Icon className="h-4 w-4 text-primary" />
                     {label}
                   </span>
-                  <ArrowRight className="h-4 w-4 text-primary transition group-hover:translate-x-1" />
+                  <ArrowRight className="h-4 w-4 text-primary motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
                 </Link>
               ))}
             </div>

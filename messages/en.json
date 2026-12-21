@@ -531,19 +531,19 @@
                     {
                         "route": "Boats (Main Dock)",
                         "times": [
-                            "To Pana or San Pedro every 30 min (6:30 AM - 6:30 PM). Price: Q25/Q15."
+                            "Check connections and last departures to Panajachel or San Pedro at the dock."
                         ]
                     },
                     {
                         "route": "Tuk-tuks to Tzununá",
                         "times": [
-                            "Short 10 min ride. Price: Q10 per person."
+                            "Agree on the fare and destination before boarding."
                         ]
                     },
                     {
                         "route": "Walk to Tzununá",
                         "times": [
-                            "Safe lakeside trail, about 45 min with incredible views."
+                            "Check trail conditions locally before walking."
                         ]
                     }
                 ],
@@ -592,25 +592,25 @@
                     {
                         "route": "Boats to Panajachel",
                         "times": [
-                            "Depart every 20-30 min from the main dock, usually 6:00 AM - 5:00 PM. Approx. price: Q25-35."
+                            "Confirm the dock, fare and last departure before traveling."
                         ]
                     },
                     {
                         "route": "Boats to Santiago",
                         "times": [
-                            "Depart from the secondary dock. Usually direct every hour or via nearby villages. Last boats are commonly around 4:30 PM."
+                            "Check whether direct service or a connection is available."
                         ]
                     },
                     {
                         "route": "Tuk-tuks to San Juan",
                         "times": [
-                            "Approx. 10 min ride. Typical price: Q10-15 per person. Confirm locally before riding."
+                            "Agree on the fare before boarding."
                         ]
                     },
                     {
                         "route": "Shuttles to Antigua",
                         "times": [
-                            "Common departures are early morning, mid-morning, and afternoon, often around 5:00 AM, 9:00-9:30 AM, and 2:00-2:30 PM. Confirm availability before booking."
+                            "Check schedules and prices in our transport section."
                         ]
                     }
                 ],
@@ -658,19 +658,19 @@
                     {
                         "route": "Tuk-tuks to San Pedro",
                         "times": [
-                            "Fast and fun (10 min). Price: Q10-15."
+                            "Agree on the fare before boarding."
                         ]
                     },
                     {
                         "route": "Boats (Dock)",
                         "times": [
-                            "To Pana every 30-45 min. Price: Q25."
+                            "Check departures and fares at the dock."
                         ]
                     },
                     {
                         "route": "Walk to San Pedro",
                         "times": [
-                            "Pleasant 30-40 min walk along the paved road."
+                            "Check road conditions before walking."
                         ]
                     }
                 ],
@@ -718,19 +718,19 @@
                     {
                         "route": "Boats to Panajachel",
                         "times": [
-                            "Direct (30 min) every hour. Last boat around 5:00 PM. Price: Q25."
+                            "Confirm departures, fare and last service at the dock."
                         ]
                     },
                     {
                         "route": "Boats to San Pedro",
                         "times": [
-                            "Frequent departures from the dock near the market. Price: Q25."
+                            "Check availability of direct connections."
                         ]
                     },
                     {
                         "route": "Chicken Bus to San Lucas",
                         "times": [
-                            "Depart from the central park. Connection to the south coast."
+                            "Confirm the stop and connections with the operator."
                         ]
                     }
                 ],
@@ -778,19 +778,19 @@
                     {
                         "route": "Public Boats (Tzanjuyu Dock)",
                         "times": [
-                            "Depart every 20-30 min to all villages (6:30 AM - 7:30 PM). Price: Q25 foreigners / Q10 locals."
+                            "Confirm the dock for your destination, fare and last departure."
                         ]
                     },
                     {
                         "route": "Shuttles to Antigua/Guatemala City",
                         "times": [
-                            "5:30 AM, 8:00 AM, 12:00 PM, 4:00 PM. Price: Q15-25. Book at agencies on Santander Street."
+                            "Check schedules and prices in our transport section."
                         ]
                     },
                     {
                         "route": "Chicken Bus (La Aventura)",
                         "times": [
-                            "Frequent departures from the main stop. Route: Pana -> Solola -> Los Encuentros -> final destination. Price: ~Q50 total."
+                            "Confirm connections and fares before leaving."
                         ]
                     }
                 ],
@@ -840,19 +840,19 @@
                     {
                         "route": "Boats to Panajachel",
                         "times": [
-                            "Very frequent (every 20 min). Price: Q10 (local/short fare). Last boat 7:00 PM."
+                            "Confirm the fare and last departure at the dock."
                         ]
                     },
                     {
                         "route": "Boats to San Pedro",
                         "times": [
-                            "Pass every 30 min heading west. Wave from the dock. Price: Q20-25."
+                            "Check connections to San Pedro."
                         ]
                     },
                     {
                         "route": "Walk to Jaibalito",
                         "times": [
-                            "Scenic 20-30 min trail. Incredible views!"
+                            "Check trail conditions locally before walking."
                         ]
                     }
                 ],
