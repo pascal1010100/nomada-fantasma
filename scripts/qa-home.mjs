@@ -64,30 +64,64 @@ try {
         assert.equal(await footerNav.locator('a[href^="/' + opposite + '/"]').count(), 0, "Footer links must not cross locales");
         assert.equal(await page.getByRole("button", { name: /pausar animación|pause sonar animation/i }).count(), 0);
       });
-      if (width === 375 || width === 1440) {
-        await check(label + " dark and light screenshots", async () => {
-          const chooseTheme = async (name) => {
-            if (width < 480) await page.getByRole("button", { name: locale === "es" ? "Abrir menú" : "Open menu" }).click();
-            await page.getByRole("button", { name, exact: true }).filter({ visible: true }).click();
-            if (width < 480) {
-              await page.keyboard.press("Escape");
-              await page.getByRole("dialog").waitFor({ state: "hidden" });
-            }
-          };
-          await chooseTheme("Tema oscuro");
-          await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
+      await check(label + " navbar preferences visible and usable", async () => {
+        const nav = page.locator("header nav").first();
+        const languageLabel = locale === "es" ? "Cambiar a Inglés" : "Switch to Spanish";
+        const lightLabel = locale === "es" ? "Tema claro" : "Light theme";
+        const darkLabel = locale === "es" ? "Tema oscuro" : "Dark theme";
+        const language = nav.getByRole("link", { name: languageLabel, exact: true });
+        const light = nav.getByRole("button", { name: lightLabel, exact: true });
+        const dark = nav.getByRole("button", { name: darkLabel, exact: true });
+        const mobile = width < 1280;
+        await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
+        assert.equal(await language.count(), 1, "Language control must be in navbar, not in drawer");
+        assert(await language.isVisible());
+        assert(await light.isVisible(), "Light theme control hidden");
+        if (mobile) {
+          const menu = nav.getByRole("button", { name: locale === "es" ? "Abrir menú" : "Open menu" });
+          for (const control of [language, light, menu]) {
+            const bounds = await control.boundingBox();
+            assert(bounds && bounds.width >= 44 && bounds.height >= 44, "Touch target must be at least 44px");
+          }
+          const layout = await nav.evaluate(el => {
+            const brand = el.querySelector("a");
+            const controls = el.lastElementChild;
+            return { brandRight: brand.getBoundingClientRect().right, controlsLeft: controls.getBoundingClientRect().left, controlsRight: controls.getBoundingClientRect().right, viewport: document.documentElement.clientWidth };
+          });
+          assert(layout.brandRight <= layout.controlsLeft + 1 && layout.controlsRight <= layout.viewport, "Brand and controls overlap or overflow");
+        }
+        if (width === 375 || width === 1440) {
           await page.screenshot({ path: join(output, locale + "-" + width + "-dark.png"), fullPage: true, animations: "disabled" });
-          await chooseTheme("Tema claro");
-          await page.waitForFunction(() => !document.documentElement.classList.contains("dark"));
+        }
+        await light.click();
+        await page.waitForFunction(() => !document.documentElement.classList.contains("dark") && localStorage.getItem("nf-theme") === "light");
+        if (width === 375 || width === 1440) {
           await page.screenshot({ path: join(output, locale + "-" + width + "-light.png"), fullPage: true, animations: "disabled" });
-        });
-      }
+        }
+        assert(await dark.isVisible(), "Dark theme control hidden");
+        await dark.click();
+        await page.waitForFunction(() => document.documentElement.classList.contains("dark") && localStorage.getItem("nf-theme") === "dark");
+        if (width === 320 || width === 375 || width === 1440) {
+          // Keep the current path and query when changing languages; preserve explicit theme.
+          await light.click();
+          await page.waitForFunction(() => localStorage.getItem("nf-theme") === "light");
+          await page.goto(new URL("/" + locale + "/rutas-magicas?region=america&q=Atitlan", base).href);
+          await language.click();
+          const opposite = locale === "es" ? "en" : "es";
+          await page.waitForURL(url => url.pathname === "/" + opposite + "/rutas-magicas" && url.searchParams.get("region") === "america" && url.searchParams.get("q") === "Atitlan");
+          await page.waitForFunction(expected => document.documentElement.lang === expected, opposite);
+          await page.waitForFunction(() => !document.documentElement.classList.contains("dark") && localStorage.getItem("nf-theme") === "light");
+          await page.goto(new URL("/" + locale, base).href);
+        }
+      });
       if (width === 375) {
         await check(label + " mobile menu and focus restoration", async () => {
           const trigger = page.getByRole("button", { name: locale === "es" ? "Abrir menú" : "Open menu" });
           await trigger.click();
           const drawer = page.getByRole("dialog");
           await drawer.waitFor({ state: "visible" });
+          assert.equal(await drawer.getByRole("button", { name: /tema claro|tema oscuro|light theme|dark theme/i }).count(), 0);
+          assert.equal(await drawer.getByRole("link", { name: /cambiar a inglés|switch to spanish/i }).count(), 0);
           await page.waitForFunction(() => document.querySelector("#mobile-drawer")?.contains(document.activeElement));
           await page.keyboard.press("Escape");
           await drawer.waitFor({ state: "hidden" });

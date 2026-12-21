@@ -124,14 +124,14 @@ export default function Navbar() {
 
       <div
         suppressHydrationWarning
-        className={`fixed left-0 right-0 top-0 z-[90] transition-colors duration-300 motion-reduce:transition-none ${scrolled || !hasHero
+        className={`fixed left-0 right-0 top-0 z-[90] pt-[env(safe-area-inset-top)] transition-colors duration-300 motion-reduce:transition-none ${scrolled || !hasHero
           ? "bg-background/95 backdrop-blur-md border-b border-border/70"
           : "bg-transparent border-transparent"
           }`}
       >
-        <nav aria-label="Principal" className="mx-auto flex min-h-[var(--nf-navbar-height)] max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
-          <Link href={`/${locale}`} className="group inline-flex min-w-0 items-center gap-2">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-card/70 transition-colors group-hover:border-primary/50">
+        <nav aria-label={locale === "es" ? "Principal" : "Main navigation"} className="mx-auto flex min-h-[var(--nf-navbar-height)] max-w-[1440px] items-center justify-between gap-2 py-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:gap-3 sm:px-6 sm:py-2.5 lg:px-8">
+          <Link href={`/${locale}`} className="group inline-flex min-h-[44px] min-w-0 items-center gap-1.5 sm:gap-2">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center sm:h-9 sm:w-9 justify-center rounded-full border border-primary/20 bg-card/70 transition-colors group-hover:border-primary/50">
               <Ghost aria-hidden="true" className="h-4 w-4 text-primary" />
             </span>
             <span className="text-sm font-semibold leading-tight tracking-[-0.035em] [overflow-wrap:normal]">{t("brandName")}</span>
@@ -158,17 +158,16 @@ export default function Navbar() {
             <li className="pl-1"><ThemeToggle /></li>
           </ul>
 
-          <div className="flex shrink-0 items-center gap-1.5 xl:hidden">
-            <div className="hidden items-center gap-1.5 min-[480px]:flex">
-              <LanguageSwitcher />
-              <ThemeToggle />
-            </div>
+          <div className="flex shrink-0 items-center gap-1 xl:hidden">
+            <LanguageSwitcher compact />
+            <ThemeToggle compact />
             <button
               aria-label={open ? t("closeMenu") : t("openMenu")}
               aria-expanded={open}
               aria-controls={open ? "mobile-drawer" : undefined}
+              type="button"
               onClick={() => setOpen((v) => !v)}
-              className={cn(buttonClassNames("ghost", "sm"), "min-h-[44px] min-w-[44px] rounded-full")}
+              className={cn(buttonClassNames("ghost", "sm"), "h-11 w-11 rounded-xl p-0")}
             >
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -205,12 +204,12 @@ export default function Navbar() {
               className="xl:hidden fixed right-0 top-0 z-[100] h-dvh w-[min(88vw,420px)] bg-background/95 backdrop-blur-md border-l border-border shadow-xl"
             >
               <nav className="flex h-full flex-col">
-                <div className="flex items-center justify-between p-4 border-b border-border">
+                <div className="flex items-center justify-between border-b border-border px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
                   <span id="mobile-menu-title" className="font-semibold">{t("menu")}</span>
                   <button
                     onClick={() => setOpen(false)}
                     aria-label={t("closeMenu")}
-                    className={cn(buttonClassNames("ghost", "sm"), "rounded-2xl")}
+                    className={cn(buttonClassNames("ghost", "sm"), "h-11 w-11 rounded-xl p-0")}
                   >
                     <X className="h-5 w-5" />
                   </button>
@@ -237,13 +236,7 @@ export default function Navbar() {
                     );
                   })}
                 </ul>
-                <div className="mt-auto border-t border-border/70 px-4 py-3 min-[480px]:hidden">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <LanguageSwitcher />
-                    <ThemeToggle />
-                  </div>
-                </div>
-                <div className="p-4 text-xs text-muted-foreground min-[480px]:mt-auto">
+                <div className="mt-auto border-t border-border/70 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-xs text-muted-foreground">
                   © {new Date().getFullYear()} {t("brandName")}
                 </div>
               </nav>

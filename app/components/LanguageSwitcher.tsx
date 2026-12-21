@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
+import { Languages } from 'lucide-react';
 
 /**
  * LanguageSwitcher component that allows users to toggle between Spanish and English.
  * Features a "文" symbol as requested, representing language/translation.
  */
-export default function LanguageSwitcher() {
+export default function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
     const locale = useLocale();
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -22,9 +23,26 @@ export default function LanguageSwitcher() {
     const queryString = searchParams.toString();
     const href = `/${nextLocale}${pathWithoutLocale}${queryString ? `?${queryString}` : ''}`;
 
+    if (compact) {
+        return (
+            <Link
+                href={href}
+                hrefLang={nextLocale}
+                aria-label={t('switch')}
+                title={t('switch')}
+                className="inline-flex h-11 w-[52px] shrink-0 items-center justify-center gap-1 rounded-xl border border-border bg-card/80 text-foreground transition-colors hover:border-primary/50 hover:bg-muted dark:border-white/10 dark:bg-white/5 motion-reduce:transition-none"
+            >
+                <Languages aria-hidden="true" className="h-4 w-4 text-primary" />
+                <span className="text-xs font-semibold">{nextLocale.toUpperCase()}</span>
+            </Link>
+        );
+    }
+
     return (
         <Link
             href={href}
+            hrefLang={nextLocale}
+            aria-label={t('switch')}
             className="group relative flex shrink-0 items-center gap-2 rounded-xl border border-border bg-card/80 px-3 py-1.5 text-foreground transition-all duration-300 hover:border-primary/50 hover:bg-muted active:scale-95 max-[430px]:gap-0 max-[430px]:px-2 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
             title={t('switch')}
         >
