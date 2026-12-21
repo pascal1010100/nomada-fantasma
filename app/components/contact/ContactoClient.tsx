@@ -10,7 +10,6 @@ import {
   Globe,
   User,
   MessageSquare,
-  Sparkles,
   ChevronRight,
   Instagram,
   Facebook,
@@ -18,33 +17,35 @@ import {
   Github
 } from 'lucide-react';
 import { RippleButton, FloatingInput } from '@/app/components/ui';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { CONTACT_INFO } from '@/app/lib/constants';
 
 const ContactoClient = () => {
 
   const t = useTranslations('Contact');
+  const isEnglish = useLocale() === 'en';
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     message: ''
   });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    // Simulación de envío
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    setIsSubmitting(false);
-    setSubmitted(true);
-    setFormData({ name: '', email: '', message: '' });
+    const name = formData.name.trim();
+    const email = formData.email.trim();
+    const message = formData.message.trim();
+    if (!name || !email || !message) return;
+    const text = isEnglish
+      ? `Hello Nómada Fantasma!\nName: ${name}\nEmail: ${email}\nMessage: ${message}`
+      : `¡Hola Nómada Fantasma!\nNombre: ${name}\nCorreo: ${email}\nMensaje: ${message}`;
+    window.location.assign(`${CONTACT_INFO.whatsappLink}?text=${encodeURIComponent(text)}`);
   };
 
   const contactCards = [
@@ -168,25 +169,7 @@ const ContactoClient = () => {
               <p className="text-muted-foreground mt-2">{t('formDesc')}</p>
             </div>
 
-            {submitted ? (
-              <motion.div
-                className="bg-primary/10 border border-primary/20 p-8 rounded-2xl text-center"
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-              >
-                <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center text-white mx-auto mb-4">
-                  <Sparkles className="h-8 w-8" />
-                </div>
-                <h3 className="text-xl font-bold mb-2">{t('formSuccess')}</h3>
-                <button
-                  onClick={() => setSubmitted(false)}
-                  className="text-primary font-bold hover:underline"
-                >
-                  {t('btnProtocol')}
-                </button>
-              </motion.div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-6">
                 <FloatingInput
                   label={t('formName')}
                   id="name"
@@ -222,21 +205,14 @@ const ContactoClient = () => {
                 </div>
                 <RippleButton
                   type="submit"
-                  disabled={isSubmitting}
                   className="w-full py-4 text-lg font-bold"
                 >
-                  {isSubmitting ? (
-                    <span className="flex items-center gap-2">
-                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-2">
-                      {t('formSubmit')} <Send className="h-5 w-5" />
-                    </span>
-                  )}
+                  <span className="flex items-center gap-2">
+                    {isEnglish ? 'Continue to WhatsApp' : 'Continuar en WhatsApp'} <Send className="h-5 w-5" />
+                  </span>
                 </RippleButton>
+              <p className="text-sm text-muted-foreground">{isEnglish ? 'WhatsApp will open with your message ready to send.' : 'WhatsApp se abrirá con tu mensaje listo para enviar.'}</p>
               </form>
-            )}
           </motion.div>
 
           {/* Social & Info */}
