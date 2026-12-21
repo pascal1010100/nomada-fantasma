@@ -83,7 +83,7 @@ export default function RouteCard({ route, featured = false }: RouteCardProps) {
         ) : (
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
             <span className="text-xs text-muted-foreground">{route.entityType === "town" || vibe ? t("viewFullGuide") : <>{t("from")} <strong className="text-base font-semibold text-foreground">{Number.isFinite(route.price) && route.price > 0 ? `Q${route.price.toLocaleString(locale)}` : (locale === "es" ? "Consultar precio" : "Request a quote")}</strong></>}</span>
-            <Link href={href} aria-label={t("viewDetailsOf", { title })} className={cn(cardAction, "border-primary/30 bg-primary/5 text-foreground group-hover:border-primary/60 group-hover:bg-primary/10")}>
+            <Link href={href} aria-label={t("viewDetailsOf", { title })} className={cn(cardAction, "border-primary/30 bg-primary/5 text-foreground", route.entityType !== "town" && "after:absolute after:inset-0 after:z-20 after:rounded-[24px] after:content-['']", "group-hover:border-primary/60 group-hover:bg-primary/10")}>
               {t("viewDestination")}<ArrowUpRight aria-hidden="true" className="h-4 w-4 text-primary transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-focus-within:-translate-y-0.5 group-focus-within:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
             </Link>
           </div>
