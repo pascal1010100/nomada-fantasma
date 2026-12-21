@@ -21,20 +21,18 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
     redirect(`/${locale}/rutas-magicas/lago-atitlan/${slug}`);
   }
 
-  const town = await getTownBySlugFromDB(slug);
+  const [town, tours, nearbyTowns, guides, tRoutes, tTown] = await Promise.all([
+    getTownBySlugFromDB(slug),
+    getToursByPuebloFromDB(slug),
+    getNearbyTownsFromDB(slug),
+    getActiveGuidesByTownSlugFromDB(slug),
+    getTranslations({ locale, namespace: 'Data.routes' }),
+    getTranslations({ locale, namespace: 'Town' }),
+  ]);
 
   if (!town) {
     notFound();
   }
-
-  const [tours, nearbyTowns, guides] = await Promise.all([
-    getToursByPuebloFromDB(slug),
-    getNearbyTownsFromDB(slug),
-    getActiveGuidesByTownSlugFromDB(slug),
-  ]);
-
-  const tRoutes = await getTranslations({ locale, namespace: 'Data.routes' });
-  const tTown = await getTranslations({ locale, namespace: 'Town' });
   const viewModel = buildLocalizedTownPageViewModel(town, nearbyTowns, tRoutes);
 
   return (
