@@ -72,10 +72,8 @@ export default function RouteCard({ route, featured = false }: RouteCardProps) {
           </ul>
         )}
         {route.entityType !== "town" && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-          {route.entityType !== "town" && (
-            <span className="inline-flex items-center gap-1.5"><Compass aria-hidden="true" className="h-4 w-4 text-primary" />{t(`regions.${route.region}`)}</span>
-          )}
-          {route.entityType !== "town" && !vibe && <span className="inline-flex items-center gap-1.5"><CalendarDays aria-hidden="true" className="h-4 w-4 text-primary" />{route.durationDays} {route.durationDays === 1 ? t("day") : t("days")}</span>}
+          <span className="inline-flex items-center gap-1.5"><Compass aria-hidden="true" className="h-4 w-4 text-primary" />{t(`regions.${route.region}`)}</span>
+          {!vibe && <span className="inline-flex items-center gap-1.5"><CalendarDays aria-hidden="true" className="h-4 w-4 text-primary" />{route.durationDays} {route.durationDays === 1 ? t("day") : t("days")}</span>}
         </div>}
         {soon ? (
           <div className="mt-auto flex min-h-[44px] items-center gap-2 border-t border-border/70 pt-3 text-sm font-medium text-muted-foreground">
