@@ -1,4 +1,3 @@
-import { Resend } from 'resend';
 import { render } from '@react-email/render';
 import type { ReactElement } from 'react';
 import ReservationTemplate from '../components/emails/ReservationTemplate';
@@ -14,8 +13,7 @@ import TourCancellationNotice from '../components/emails/TourCancellationNotice'
 import TourProviderConfirmationEmail from '../components/emails/TourProviderConfirmationEmail';
 import logger from './logger';
 
-// Initialize Resend only if API key is present
-const resendApiKey = process.env.RESEND_API_KEY;
+// Plunk is the sole transactional email provider.
 const plunkKey = process.env.PLUNK_SECRET_KEY;
 type TransactionalMessage = { from: string; to: string[]; subject: string; react: ReactElement; replyTo?: string };
 const plunk = plunkKey ? {
@@ -26,7 +24,7 @@ const plunk = plunkKey ? {
                     method: 'POST',
                     headers: { Authorization: `Bearer ${plunkKey}`, 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        from: { name: 'Nómada Fantasma', email: process.env.PLUNK_FROM_EMAIL || 'reservas@nomadafantasma.com' },
+                        from: { name: 'Nómada Fantasma', email: message.from },
                         to: message.to,
                         subject: message.subject,
                         body: await render(message.react),
@@ -47,8 +45,7 @@ const plunk = plunkKey ? {
         },
     },
 } : null;
-const resend = plunk || (resendApiKey ? new Resend(resendApiKey) : null);
-const RESEND_FROM = (process.env.RESEND_FROM || process.env.FROM_EMAIL || 'onboarding@resend.dev').trim();
+const EMAIL_FROM = (process.env.PLUNK_FROM_EMAIL || 'reservas@nomadafantasma.com').trim();
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://nomadafantasma.com';
 const EMAIL_SEND_SPACING_MS = 650;
 const EMAIL_RATE_LIMIT_RETRY_MS = 1200;
@@ -194,18 +191,14 @@ async function sendEmailWithRetry(
 export async function sendShuttleRequestEmail(data: SendShuttleRequestEmailProps) {
     const adminEmail = process.env.ADMIN_EMAIL || 'operaciones@nomadafantasma.com';
 
-    if (!resend) {
-        logger.info('📧 [SHUTTLE EMAIL SIMULATION] -----------------------------------------');
-        logger.info(`To Admin: ${adminEmail}`);
-        logger.info(`Subject: Nueva Solicitud de Shuttle [${data.type?.toUpperCase() || 'SHARED'}]: ${data.routeOrigin} -> ${data.routeDestination}`);
-        logger.info('Template Data:', JSON.stringify(redactForLog(data), null, 2));
-        logger.info('-----------------------------------------------------------------------');
-        return { success: true, id: 'simulated_' + Date.now() };
+    if (!plunk) {
+        logger.error('Transactional email unavailable: Plunk not configured');
+        return { success: false, error: new Error('PLUNK_SECRET_KEY is not configured') };
     }
 
     try {
-        const { data: emailData, error } = await resend.emails.send({
-            from: RESEND_FROM,
+        const { data: emailData, error } = await plunk.emails.send({
+            from: EMAIL_FROM,
             to: [adminEmail],
             replyTo: data.customerEmail,
             subject: `🚐 Solicitud de Shuttle: ${data.routeOrigin} ➡️ ${data.routeDestination}`,
@@ -225,20 +218,16 @@ export async function sendShuttleRequestEmail(data: SendShuttleRequestEmailProps
 }
 
 export async function sendConfirmationEmail(data: SendConfirmationEmailProps) {
-    // SIMULATION MODE: If no API key, log to console and return success
-    if (!resend) {
-        logger.info('📧 [EMAIL SIMULATION] ---------------------------------------------------');
-        logger.info(`To: ${data.to}`);
-        logger.info(`Subject: ${data.t('preview', { tourName: data.tourName })}`);
-        logger.info('Template Data:', JSON.stringify(redactForLog(data), null, 2));
-        logger.info('-----------------------------------------------------------------------');
-        return { success: true, id: 'simulated_' + Date.now() };
+    // Fail closed when the provider is unavailable.
+    if (!plunk) {
+        logger.error('Transactional email unavailable: Plunk not configured');
+        return { success: false, error: new Error('PLUNK_SECRET_KEY is not configured') };
     }
 
     try {
         return await sendEmailWithRetry('generic_confirmation', () =>
-            resend.emails.send({
-                from: RESEND_FROM,
+            plunk.emails.send({
+                from: EMAIL_FROM,
                 to: [data.to],
                 subject: data.t('preview', { tourName: data.tourName }),
                 react: ReservationTemplate(data),
@@ -251,19 +240,15 @@ export async function sendConfirmationEmail(data: SendConfirmationEmailProps) {
 }
 
 export async function sendManualCustomerEmail(data: ManualCustomerEmailProps): Promise<SendEmailResult> {
-    if (!resend) {
-        logger.info('📧 [MANUAL CUSTOMER EMAIL SIMULATION] ------------------------------');
-        logger.info(`To: ${data.to}`);
-        logger.info(`Subject: ${data.subject}`);
-        logger.info(`Label: ${data.label}`);
-        logger.info('----------------------------------------------------------------');
-        return { success: true, id: 'simulated_' + Date.now() };
+    if (!plunk) {
+        logger.error('Transactional email unavailable: Plunk not configured');
+        return { success: false, error: new Error('PLUNK_SECRET_KEY is not configured') };
     }
 
     try {
         return await sendEmailWithRetry(data.label, () =>
-            resend.emails.send({
-                from: RESEND_FROM,
+            plunk.emails.send({
+                from: EMAIL_FROM,
                 to: [data.to],
                 subject: data.subject,
                 react: data.react,
@@ -631,18 +616,15 @@ export async function sendTourCancellationAgencyEmail(data: TourCancellationAgen
     const subjectPrefix = serviceKind === 'guide' ? 'Reserva de guía cancelada' : 'Reserva de tour cancelada';
     const retryLabel = serviceKind === 'guide' ? 'guide_provider_cancellation' : 'tour_agency_cancellation';
 
-    if (!resend) {
-        logger.info('📧 [TOUR CANCELLATION AGENCY EMAIL SIMULATION] --------------------');
-        logger.info(`To: ${data.to}`);
-        logger.info(`Subject: ${subjectPrefix}: ${data.tourName}`);
-        logger.info('----------------------------------------------------------------');
-        return { success: true, id: 'simulated_' + Date.now() };
+    if (!plunk) {
+        logger.error('Transactional email unavailable: Plunk not configured');
+        return { success: false, error: new Error('PLUNK_SECRET_KEY is not configured') };
     }
 
     try {
         return await sendEmailWithRetry(retryLabel, () =>
-            resend.emails.send({
-                from: RESEND_FROM,
+            plunk.emails.send({
+                from: EMAIL_FROM,
                 to: [data.to],
                 subject: `${subjectPrefix}: ${data.tourName}`,
                 react: TourCancellationNotice(data),
@@ -659,19 +641,15 @@ export async function sendTourProviderConfirmationEmail(data: TourProviderConfir
     const subjectPrefix = serviceKind === 'guide' ? 'Reserva confirmada para guía' : 'Reserva confirmada para tour';
     const retryLabel = serviceKind === 'guide' ? 'guide_provider_booking_confirmed' : 'tour_agency_booking_confirmed';
 
-    if (!resend) {
-        logger.info('📧 [TOUR PROVIDER CONFIRMATION SIMULATION] ---------------------------');
-        logger.info(`To Agency: ${data.to}`);
-        logger.info(`Subject: ${subjectPrefix}: ${data.tourName}`);
-        logger.info('Agency Template Data:', JSON.stringify(redactForLog(data), null, 2));
-        logger.info('-------------------------------------------------------------------');
-        return { success: true, id: 'simulated_' + Date.now() };
+    if (!plunk) {
+        logger.error('Transactional email unavailable: Plunk not configured');
+        return { success: false, error: new Error('PLUNK_SECRET_KEY is not configured') };
     }
 
     try {
         return await sendEmailWithRetry(retryLabel, () =>
-            resend.emails.send({
-                from: RESEND_FROM,
+            plunk.emails.send({
+                from: EMAIL_FROM,
                 to: [data.to],
                 subject: `${subjectPrefix}: ${data.tourName}`,
                 react: TourProviderConfirmationEmail(data),
@@ -684,19 +662,15 @@ export async function sendTourProviderConfirmationEmail(data: TourProviderConfir
 }
 
 export async function sendShuttleProviderConfirmationEmail(data: ShuttleProviderConfirmationEmailProps): Promise<SendEmailResult> {
-    if (!resend) {
-        logger.info('📧 [SHUTTLE PROVIDER CONFIRMATION SIMULATION] --------------------');
-        logger.info(`To Agency: ${data.to}`);
-        logger.info(`Subject: Reserva de shuttle confirmada: ${data.origin} -> ${data.destination}`);
-        logger.info('Agency Template Data:', JSON.stringify(redactForLog(data), null, 2));
-        logger.info('----------------------------------------------------------------');
-        return { success: true, id: 'simulated_' + Date.now() };
+    if (!plunk) {
+        logger.error('Transactional email unavailable: Plunk not configured');
+        return { success: false, error: new Error('PLUNK_SECRET_KEY is not configured') };
     }
 
     try {
         return await sendEmailWithRetry('shuttle_agency_booking_confirmed', () =>
-            resend.emails.send({
-                from: RESEND_FROM,
+            plunk.emails.send({
+                from: EMAIL_FROM,
                 to: [data.to],
                 subject: `Reserva de shuttle confirmada: ${data.origin} -> ${data.destination}`,
                 react: ShuttleProviderConfirmationEmail(data),
@@ -709,18 +683,15 @@ export async function sendShuttleProviderConfirmationEmail(data: ShuttleProvider
 }
 
 export async function sendShuttleCancellationAgencyEmail(data: ShuttleCancellationAgencyEmailProps): Promise<SendEmailResult> {
-    if (!resend) {
-        logger.info('📧 [SHUTTLE CANCELLATION AGENCY EMAIL SIMULATION] -----------------');
-        logger.info(`To: ${data.to}`);
-        logger.info(`Subject: Reserva de shuttle cancelada: ${data.origin} -> ${data.destination}`);
-        logger.info('----------------------------------------------------------------');
-        return { success: true, id: 'simulated_' + Date.now() };
+    if (!plunk) {
+        logger.error('Transactional email unavailable: Plunk not configured');
+        return { success: false, error: new Error('PLUNK_SECRET_KEY is not configured') };
     }
 
     try {
         return await sendEmailWithRetry('shuttle_agency_cancellation', () =>
-            resend.emails.send({
-                from: RESEND_FROM,
+            plunk.emails.send({
+                from: EMAIL_FROM,
                 to: [data.to],
                 subject: `Reserva de shuttle cancelada: ${data.origin} -> ${data.destination}`,
                 react: ShuttleCancellationNotice(data),
@@ -775,7 +746,7 @@ export async function sendTourInitialNotificationEmail(
             ? agencySubject
             : adminSubject;
 
-    if (!resend) {
+    if (!plunk) {
         logger.info('📧 [TOUR INITIAL NOTIFICATION SIMULATION] --------------------------');
         logger.info(`To: ${data.recipientEmail}`);
         logger.info(`Subject: ${subject}`);
@@ -821,8 +792,8 @@ export async function sendTourInitialNotificationEmail(
         });
 
     const result = await sendEmailWithRetry(data.label, () =>
-        resend.emails.send({
-            from: RESEND_FROM,
+        plunk.emails.send({
+            from: EMAIL_FROM,
             to: [data.recipientEmail],
             subject,
             react: reactComponent,
@@ -853,7 +824,7 @@ export async function sendShuttleInitialNotificationEmail(
             ? buildShuttleOpsSubject('Nueva reserva de shuttle', data.origin, data.destination, data.travelDate)
             : buildShuttleOpsSubject('¿Puedes operar este shuttle?', data.origin, data.destination, data.travelDate);
 
-    if (!resend) {
+    if (!plunk) {
         logger.info('📧 [SHUTTLE INITIAL NOTIFICATION SIMULATION] -----------------------');
         logger.info(`To: ${data.recipientEmail}`);
         logger.info(`Subject: ${subject}`);
@@ -919,8 +890,8 @@ export async function sendShuttleInitialNotificationEmail(
                 });
 
     const result = await sendEmailWithRetry(data.label, () =>
-        resend.emails.send({
-            from: RESEND_FROM,
+        plunk.emails.send({
+            from: EMAIL_FROM,
             to: [data.recipientEmail],
             subject,
             react: reactComponent,
@@ -949,7 +920,7 @@ export async function sendTourConfirmationEmails(data: SendConfirmationEmailProp
     const adminSubject = `Nueva reserva de ${requestLabel}: ${data.tourName}`;
     const agencySubject = `¿Puedes operar esta reserva de ${requestLabel}?: ${data.tourName}`;
 
-    if (!resend) {
+    if (!plunk) {
         logger.info('📧 [TOUR CONFIRMATION SIMULATION] --------------------------------------');
         logger.info(`To Customer: ${data.to}`);
         logger.info(`Subject: ${data.t('preview', { tourName: data.tourName })}`);
@@ -1060,8 +1031,8 @@ export async function sendTourConfirmationEmails(data: SendConfirmationEmailProp
                     });
 
             const result = await sendEmailWithRetry(item.label, () =>
-                resend.emails.send({
-                    from: RESEND_FROM,
+                plunk.emails.send({
+                    from: EMAIL_FROM,
                     to: [item.to],
                     subject: item.subject,
                     react: reactComponent,
@@ -1097,7 +1068,7 @@ export async function sendShuttleConfirmationEmails(data: SendShuttleConfirmatio
     const adminEmail = process.env.ADMIN_EMAIL || 'operaciones@nomadafantasma.com';
     const agencyEmail = data.agencyEmail?.trim() || null;
 
-    if (!resend) {
+    if (!plunk) {
         logger.info('📧 [SHUTTLE CONFIRMATION SIMULATION] ----------------------------');
         logger.info(`To Customer: ${data.customerEmail}`);
         logger.info(`Subject: ${data.t('subject', { origin: data.origin, destination: data.destination })}`);
@@ -1223,8 +1194,8 @@ export async function sendShuttleConfirmationEmails(data: SendShuttleConfirmatio
                         });
 
             const result = await sendEmailWithRetry(item.label, () =>
-                resend.emails.send({
-                    from: RESEND_FROM,
+                plunk.emails.send({
+                    from: EMAIL_FROM,
                     to: [item.to],
                     subject: item.subject,
                     react: reactComponent,
