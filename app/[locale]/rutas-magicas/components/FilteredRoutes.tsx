@@ -3,7 +3,7 @@
 import RouteCard from "./RouteCard"
 import type { Region, Route } from "../lib/types"
 import { Compass, ArrowRight } from "lucide-react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 
 interface FilteredRoutesProps {
   routes: Route[]
@@ -13,28 +13,29 @@ interface FilteredRoutesProps {
 }
 export default function FilteredRoutes({ routes, region, searchQuery = "", onClearSearch }: FilteredRoutesProps) {
   const t = useTranslations("Routes")
+  const locale = useLocale();
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   const td = useTranslations('Data.routes');
 
   const filteredRoutes = routes.filter((route: Route) => {
     const matchesRegion = !region || route.region === region
     const isMainRoute = !route.isSubRoute
 
-    // Get localized content for search
-    const localizedTitle = (td.has(`${route.slug}.title`) ? td(`${route.slug}.title`) : route.title).toLowerCase();
-    const localizedSummary = (td.has(`${route.slug}.summary`) ? td(`${route.slug}.summary`) : route.summary).toLowerCase();
-    const query = searchQuery.toLowerCase();
-
-    const matchesSearch =
-      !searchQuery ||
-      localizedTitle.includes(query) ||
-      localizedSummary.includes(query) ||
-      (route.tags && route.tags.some((tag: string) => tag.toLowerCase().includes(query)))
-
-    return matchesRegion && matchesSearch && isMainRoute
+    const query = normalize(searchQuery);
+    const translated = ['title','summary','vibe','fullDescription','highlights','activities'].flatMap(key => {
+      const k = `${route.slug}.${key}`;
+      if (!td.has(k)) return [];
+      const value = td.raw(k);
+      return typeof value === 'string' ? [value] : Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+    });
+    const haystack = normalize([route.title,route.summary,route.slug,route.vibe ?? '',...route.highlights,...(route.tags ?? []),...translated].join(' '));
+    const matchesSearch = !query || query.split(/\s+/).every(word => haystack.includes(word));
+    return matchesRegion && matchesSearch && (isMainRoute || Boolean(query));
   })
 
   return (
     <div className="relative">
+      {searchQuery.trim() && <p role="status" className="mb-4 text-sm text-muted-foreground">{filteredRoutes.length} {locale === "es" ? "resultados" : "results"}</p>}
       {filteredRoutes.length === 0 ? (
         <div className="rounded-[24px] border border-border/80 bg-card/60 px-5 py-12 text-center">
           <div className="mx-auto w-16 h-16 bg-gradient-to-br from-electricBlue/10 to-cyberPurple/10 dark:from-electricBlue/5 dark:to-cyberPurple/5 rounded-full flex items-center justify-center mb-4">

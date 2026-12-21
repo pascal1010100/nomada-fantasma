@@ -1,8 +1,11 @@
+import type { Metadata } from 'next';
+import { cache } from 'react';
+import { TownTravelGuide } from '../../components/TownTravelGuide';
 import { getToursByPuebloFromDB } from '@/app/lib/supabase/tours';
 import { getActiveGuidesByTownSlugFromDB } from '@/app/lib/supabase/guides';
 import { notFound, redirect } from 'next/navigation';
 import { getNearbyTownsFromDB, getTownBySlugFromDB } from '@/app/lib/supabase/towns';
-import { ArrowLeft, MapPin, Compass, Wifi } from 'lucide-react';
+import { ArrowLeft, MapPin, Compass } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import TownTabs from '../../components/TownTabs';
@@ -14,6 +17,20 @@ import TownPracticalInfoPanel from '../../components/TownPracticalInfoPanel';
 import { buildLocalizedTownPageViewModel } from '../../lib/townPageViewModel';
 import { getCanonicalTownSlug } from '../../lib/townSlugs';
 
+const readTown = cache(getTownBySlugFromDB);
+export async function generateMetadata({params}:{params:Promise<{pueblo:string;locale:string}>}):Promise<Metadata>{
+ const {pueblo,locale}=await params;
+ const slug=getCanonicalTownSlug(pueblo);
+ const [town,t]=await Promise.all([readTown(slug),getTranslations({locale,namespace:'Data.routes'})]);
+ if(!town)return {robots:{index:false,follow:false}};
+ const name=t.has(`${slug}.title`)?t(`${slug}.title`):town.title;
+ const summary=t.has(`${slug}.summary`)?t(`${slug}.summary`):town.summary;
+ const title=locale==='es'?`${name}: qué hacer y cómo llegar | Nómada Fantasma`:`${name}: things to do and travel guide | Nómada Fantasma`;
+ const description=locale==='es'?`${summary}. Descubre experiencias, conexiones y consejos para visitar el Lago de Atitlán.`:`${summary}. Explore experiences, connections and travel tips for Lake Atitlán.`;
+ const route=`/rutas-magicas/lago-atitlan/${slug}`;
+ const canonical=`https://nomadafantasma.com/${locale}${route}`;
+ return {title,description,alternates:{canonical,languages:{es:`https://nomadafantasma.com/es${route}`,en:`https://nomadafantasma.com/en${route}`}},openGraph:{title,description,url:canonical,locale:locale==='es'?'es_GT':'en_US',type:'website',images:town.cover_image?[{url:town.cover_image}]:undefined},twitter:{card:'summary_large_image',title,description}};
+}
 export default async function TownPage({ params }: { params: Promise<{ pueblo: string; locale: string }> }) {
   const { pueblo, locale } = await params;
   const slug = getCanonicalTownSlug(pueblo);
@@ -21,26 +38,24 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
     redirect(`/${locale}/rutas-magicas/lago-atitlan/${slug}`);
   }
 
-  const town = await getTownBySlugFromDB(slug);
+  const [town, tours, nearbyTowns, guides, tRoutes, tTown] = await Promise.all([
+    readTown(slug),
+    getToursByPuebloFromDB(slug),
+    getNearbyTownsFromDB(slug),
+    getActiveGuidesByTownSlugFromDB(slug),
+    getTranslations({ locale, namespace: 'Data.routes' }),
+    getTranslations({ locale, namespace: 'Town' }),
+  ]);
 
   if (!town) {
     notFound();
   }
-
-  const [tours, nearbyTowns, guides] = await Promise.all([
-    getToursByPuebloFromDB(slug),
-    getNearbyTownsFromDB(slug),
-    getActiveGuidesByTownSlugFromDB(slug),
-  ]);
-
-  const tRoutes = await getTranslations({ locale, namespace: 'Data.routes' });
-  const tTown = await getTranslations({ locale, namespace: 'Town' });
   const viewModel = buildLocalizedTownPageViewModel(town, nearbyTowns, tRoutes);
 
   return (
     <div className="min-h-screen bg-background pb-16 text-foreground">
-      <section aria-labelledby="nf-town-title" className="relative isolate flex min-h-[520px] overflow-hidden bg-[#101923] text-white sm:min-h-[600px]">
-        <Image src={town.cover_image} alt="" fill priority sizes="100vw" className="object-cover object-center" />
+      <section aria-labelledby="nf-town-title" className="relative isolate flex min-h-[440px] overflow-hidden bg-[#101923] text-white sm:min-h-[600px]">
+        <Image src={town.cover_image?.trim() || "/images/placeholder.svg"} alt="" fill priority sizes="100vw" className="object-cover object-center" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#08131f] via-[#08131f]/25 to-[#08131f]/65" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#08131f]/70 via-transparent to-transparent" />
         <div className="relative mx-auto flex w-full max-w-[1440px] flex-col px-5 sm:px-8 lg:px-12">
@@ -50,7 +65,7 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
               {tTown('backToLake', { lake: viewModel.lakeTitle })}
             </Link>
           </div>
-          <div className="mt-auto max-w-4xl pb-12 pt-16 sm:pb-16">
+          <div className="mt-auto max-w-4xl pb-10 pt-12 sm:pb-16 sm:pt-16">
             <div className="mb-5 inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-black/30 px-3.5 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-white sm:text-xs">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#97e5ec]" />
               {tTown('badge')}
@@ -60,12 +75,18 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-white/90">
               <span className="inline-flex items-center gap-2"><MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-[#97e5ec]" />{viewModel.lakeTitle}</span>
               {viewModel.localizedVibe && <span className="inline-flex items-center gap-2"><Compass aria-hidden="true" className="h-4 w-4 shrink-0 text-[#97e5ec]" />{viewModel.localizedVibe}</span>}
-              {town.wifi_rating > 0 && <span className="inline-flex items-center gap-2"><Wifi aria-hidden="true" className="h-4 w-4 shrink-0 text-[#97e5ec]" />WiFi · {town.wifi_rating}/5</span>}
             </div>
           </div>
         </div>
       </section>
 
+      <nav aria-label={locale === 'es' ? 'Ruta de navegación' : 'Breadcrumb'} className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2 px-4 pt-5 text-xs text-muted-foreground sm:px-6 lg:px-8">
+        <Link href={`/${locale}/rutas-magicas`} className="hover:text-foreground">{locale === 'es' ? 'Destinos' : 'Destinations'}</Link>
+        <span aria-hidden="true">/</span>
+        <Link href={`/${locale}/rutas-magicas/lago-atitlan`} className="hover:text-foreground">{viewModel.lakeTitle}</Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" className="font-medium text-foreground">{viewModel.localizedTitle}</span>
+      </nav>
       {/* Main Content with Tabs */}
       <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
 
@@ -99,21 +120,9 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
             ),
             info: (
               <TownPracticalInfoPanel
-                weather={{
-                  temp: town.weather.temp,
-                  condition: viewModel.localizedWeatherCondition,
-                  humidity: town.weather.humidity,
-                  wind: town.weather.wind,
-                  feelsLike: town.weather.feelsLike,
-                }}
-                weatherTitle={tTown('weatherTitle')}
-                humidityLabel={tTown('humidity')}
-                windLabel={tTown('wind')}
-                feelsLikeLabel={tTown('feelsLike')}
                 howToGetTitle={tTown('howToGetTitle')}
                 servicesTitle={tTown('servicesTitle')}
                 atmsTitle={tTown('atmsTitle')}
-                noAtmsLabel={tTown('noAtms')}
                 essentialsTitle={tTown('essentialsTitle')}
                 quickActionsTitle={tTown('quickActionsTitle')}
                 mapActionLabel={tTown('actionMap')}
@@ -128,11 +137,12 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
         />
       </div>
 
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8"><TownTravelGuide slug={slug} locale={locale} /></div>
       {/* Otros pueblos cercanos */}
       {
         viewModel.nearbyTowns.length > 0 && (
           <section className="mx-auto mt-8 max-w-[1440px] border-t border-border/70 px-4 pt-10 sm:px-6 lg:px-8">
-            <h2 className="mb-6 text-[clamp(1.8rem,3.5vw,3rem)] font-semibold tracking-[-0.045em] text-foreground">{tTown('nearbyTitle')}</h2>
+            <h2 className="mb-6 text-[clamp(1.8rem,3.5vw,3rem)] font-semibold tracking-[-0.045em] text-foreground">{locale === 'es' ? 'Sigue explorando el lago' : 'Keep exploring the lake'}</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {viewModel.nearbyTowns.map((nearbyTown) => (
                 <NearbyTownCard key={nearbyTown.id} town={nearbyTown} locale={locale} />

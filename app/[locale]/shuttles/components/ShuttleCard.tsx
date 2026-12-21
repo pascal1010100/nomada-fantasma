@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import { cardSurface, cardAction } from '@/app/components/ui/cardStyles';
 import { Users, ArrowRight, Clock, CalendarClock, MapPin } from 'lucide-react';
 import { ShuttleRoute } from '@/types/shuttle';
 import { useLocale, useTranslations } from 'next-intl';
@@ -56,7 +57,7 @@ export default function ShuttleCard({ shuttle, onBook }: ShuttleCardProps) {
     ].filter(Boolean);
 
     return (
-        <article data-shuttle-card className="group relative isolate flex h-full min-w-0 flex-col overflow-hidden rounded-[24px] border border-border/80 bg-card text-foreground transition-colors hover:border-primary/35 focus-within:border-primary/50 motion-reduce:transition-none">
+        <article data-shuttle-card className={`${cardSurface} border-border/80 transition-colors hover:border-primary/35 focus-within:border-primary/50 motion-reduce:transition-none`}>
             <div className="relative aspect-[16/10] overflow-hidden bg-muted">
                 <Image
                     src={destinationImage}
@@ -72,17 +73,17 @@ export default function ShuttleCard({ shuttle, onBook }: ShuttleCardProps) {
                     {shuttle.type === 'shared' ? t('sharedType') : t('privateType')}
                 </div>
             </div>
-            <div className="flex flex-1 flex-col gap-5 p-5 sm:p-6">
+            <div className="flex flex-1 flex-col gap-4 p-4 sm:gap-5 sm:p-6">
                 <header className="min-w-0">
                     <p className="mb-2 text-xs font-medium text-muted-foreground">{isEnglish ? 'Route' : 'Trayecto'}</p>
-                    <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xl font-semibold leading-snug tracking-[-0.025em]">
-                        <span className="break-words">{shuttle.origin}</span>
-                        <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
-                        <span className="break-words">{shuttle.destination}</span>
+                    <h3 className="relative grid gap-3 pl-6 text-lg font-semibold leading-snug tracking-[-0.025em] sm:text-xl">
+                        <span aria-hidden="true" className="absolute bottom-3 left-[5px] top-3 border-l border-dashed border-primary/60" />
+                        <span className="relative break-words"><span aria-hidden="true" className="absolute -left-6 top-2 h-3 w-3 rounded-full border-2 border-primary bg-card" />{shuttle.origin}</span>
+                        <span className="relative break-words"><span aria-hidden="true" className="absolute -left-6 top-2 h-3 w-3 rounded-full bg-primary" />{shuttle.destination}</span>
                     </h3>
                     {flags.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{flags.map(flag => <span key={flag} className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">{flag}</span>)}</div>}
                 </header>
-                <dl className="space-y-4 border-y border-border/70 py-4">
+                <dl className="space-y-3 border-y border-border/70 py-4">
                     {shuttle.duration && <div className="flex items-start gap-3">
                         <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                         <div className="min-w-0">
@@ -95,7 +96,7 @@ export default function ShuttleCard({ shuttle, onBook }: ShuttleCardProps) {
                         <div className="min-w-0 flex-1">
                             <dt className="text-xs text-muted-foreground">{t('scheduleLabel')}</dt>
                             <dd className="mt-2">
-                                {shuttle.schedule.length > 0 ? <ul className="space-y-2">{shuttle.schedule.map((schedule, index) => <li key={index} className="break-words text-sm leading-relaxed text-foreground">{translateSchedule(schedule)}</li>)}</ul> : <p className="text-sm text-muted-foreground">{isEnglish ? 'Confirm schedule' : 'Consultar horario'}</p>}
+                                {shuttle.schedule.length > 0 ? <ul className="space-y-2 border-l border-primary/25 pl-3">{shuttle.schedule.map((schedule, index) => <li key={index} className="break-words text-sm leading-relaxed text-foreground">{translateSchedule(schedule)}</li>)}</ul> : <p className="text-sm text-muted-foreground">{isEnglish ? 'Confirm schedule' : 'Consultar horario'}</p>}
                             </dd>
                         </div>
                     </div>
@@ -110,10 +111,11 @@ export default function ShuttleCard({ shuttle, onBook }: ShuttleCardProps) {
                         </> : <p className="text-base font-semibold">{isEnglish ? 'Request a quote' : 'Consultar precio'}</p>}
                     </div>
                     <button type="button" onClick={() => onBook(shuttle)}
-                        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[#a9eaf0] bg-[#97e5ec] px-5 text-sm font-semibold text-[#080f13] transition-colors hover:bg-[#b4eef0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none sm:w-auto">
+                        className={`${cardAction} border-[#a9eaf0] bg-[#97e5ec] text-[#080f13] hover:bg-[#b4eef0]`}>
                         {isEnglish ? 'Request booking' : 'Solicitar reserva'}
                         <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                     </button>
+                    <p className="basis-full text-xs leading-relaxed text-muted-foreground">{isEnglish ? 'Availability is confirmed after your request.' : 'La disponibilidad se confirma después de tu solicitud.'}</p>
                 </div>
             </div>
         </article>

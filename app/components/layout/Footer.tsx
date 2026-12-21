@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowUpRight, Ghost, Mail, MapPin } from "lucide-react";
+import { ArrowUpRight, Ghost, Mail, MapPin, MessageCircle } from "lucide-react";
+import { CONTACT_INFO } from "@/app/lib/constants";
 import { getTranslations } from "next-intl/server";
 
 export default async function Footer({ locale }: { locale: string }) {
@@ -11,6 +12,7 @@ export default async function Footer({ locale }: { locale: string }) {
     { href: "/rutas-magicas", label: nav("routes") },
     { href: "/shuttles", label: nav("shuttles") },
     { href: "/mapa", label: nav("map") },
+    { href: "/sobre-nosotros", label: nav("about") },
     { href: "/contacto", label: t("contact") },
   ];
 
@@ -27,12 +29,13 @@ export default async function Footer({ locale }: { locale: string }) {
               </span>
               <span className="text-lg font-semibold tracking-[-0.04em] text-foreground">{nav("brandName")}</span>
             </Link>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">{locale === "es" ? "Explora Atitlán con conocimiento local. Te acompañamos desde la primera consulta hasta la coordinación de tu viaje." : "Explore Atitlán with local knowledge. We help from your first inquiry through coordinating your trip."}</p>
             <div className="mt-4 inline-flex items-center gap-2 text-sm text-muted-foreground">
               <MapPin aria-hidden="true" className="h-4 w-4 shrink-0" />
               <span>Atitlán · Guatemala</span>
             </div>
           </div>
-          <nav aria-label={locale === "es" ? "Enlaces del pie de página" : "Footer links"}>
+          <div className="flex flex-col gap-4"><nav aria-label={locale === "es" ? "Enlaces del pie de página" : "Footer links"}>
             <ul className="grid grid-cols-1 gap-x-8 gap-y-1 min-[380px]:grid-cols-2">
               {links.map(link => (
                 <li key={link.href}>
@@ -43,13 +46,13 @@ export default async function Footer({ locale }: { locale: string }) {
                 </li>
               ))}
             </ul>
-          </nav>
+          </nav><a href={CONTACT_INFO.whatsappLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary/25 px-4 text-sm font-medium text-primary transition-colors hover:bg-primary/10"><MessageCircle aria-hidden="true" className="h-4 w-4"/>{locale === "es" ? "Habla con nosotros" : "Talk to us"}</a></div>
         </div>
         <div className="relative mt-8 flex flex-col gap-3 border-t border-border/70 pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>{t("rights", { year: new Date().getFullYear() })}</span>
-          <a href="mailto:hola@nomadafantasma.com" className="inline-flex min-h-[44px] items-center gap-2 break-all rounded-md text-foreground/85 transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
+          <a href={`mailto:${CONTACT_INFO.email}`} className="inline-flex min-h-[44px] items-center gap-2 break-all rounded-md text-foreground/85 transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
             <Mail aria-hidden="true" className="h-4 w-4 shrink-0" />
-            hola@nomadafantasma.com
+            {CONTACT_INFO.email}
           </a>
         </div>
       </div>

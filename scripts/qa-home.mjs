@@ -170,6 +170,12 @@ try {
       await page.waitForFunction(() => !new URLSearchParams(location.search).has("q"));
       assert.equal(await search.inputValue(), "");
       assert.equal(new URL(page.url()).searchParams.get("region"), "america");
+      const interest = page.getByRole("button", { name: locale === "es" ? "Café" : "Coffee", exact: true });
+      await interest.click();
+      await page.waitForFunction(value => new URLSearchParams(location.search).get("q") === value, locale === "es" ? "Café" : "Coffee");
+      assert.equal(await interest.getAttribute("aria-pressed"), "true");
+      await page.getByRole("button", { name: locale === "es" ? "Todos" : "All", exact: true }).click();
+      await page.waitForFunction(() => !new URLSearchParams(location.search).has("q"));
     });
   }
   await context.close();

@@ -36,3 +36,12 @@ Para que las imágenes de las rutas se muestren correctamente, sigue estos pasos
       amazonas.jpg
       grecia.jpg
 ```
+
+## Auditoría editorial y rendimiento
+
+- Las portadas deben corresponder al destino real; no sustituir una foto faltante por la de otro pueblo.
+- Verificar origen, licencia, ubicación, resolución y encuadre antes de publicar una fotografía nueva.
+- San Pedro: pendiente de portada específica verificada. Santa Cruz: revisar ambas variantes existentes antes de elegir.
+- Atitlán, Antigua, Cobán y Santiago: revisar peso de originales; servir tamaños responsive con next/image. No eliminar originales sin comprobar referencias.
+- Las ilustraciones SVG de destinos no son fotografías; conservarlas como recursos gráficos o placeholders.
+- Revisar recortes en móvil y escritorio y mantener contraste suficiente para texto superpuesto.

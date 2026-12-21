@@ -52,7 +52,7 @@ export default function ThemeToggle({ compact = false }: { compact?: boolean }) 
         aria-label={label}
         title={label}
         onClick={() => selectTheme(next)}
-        className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-card/80 text-foreground transition-colors hover:border-primary/50 hover:bg-muted dark:border-white/10 dark:bg-white/5 motion-reduce:transition-none"
+        className="grid h-11 w-11 shrink-0 place-items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-xl border border-border bg-card/80 text-foreground transition-colors hover:border-primary/50 hover:bg-muted dark:border-white/10 dark:bg-white/5 motion-reduce:transition-none"
       >
         <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
       </button>

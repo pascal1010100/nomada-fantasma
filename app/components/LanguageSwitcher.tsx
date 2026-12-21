@@ -28,11 +28,12 @@ export default function LanguageSwitcher({ compact = false }: { compact?: boolea
             <Link
                 href={href}
                 hrefLang={nextLocale}
+                scroll={false}
                 aria-label={t('switch')}
                 title={t('switch')}
-                className="inline-flex h-11 w-[52px] shrink-0 items-center justify-center gap-1 rounded-xl border border-border bg-card/80 text-foreground transition-colors hover:border-primary/50 hover:bg-muted dark:border-white/10 dark:bg-white/5 motion-reduce:transition-none"
+                className="inline-flex h-11 w-[52px] max-[360px]:w-11 shrink-0 items-center justify-center gap-1 rounded-xl border border-border bg-card/80 text-foreground transition-colors hover:border-primary/50 hover:bg-muted dark:border-white/10 dark:bg-white/5 motion-reduce:transition-none"
             >
-                <Languages aria-hidden="true" className="h-4 w-4 text-primary" />
+                <Languages aria-hidden="true" className="h-4 w-4 text-primary max-[360px]:hidden" />
                 <span className="text-xs font-semibold">{nextLocale.toUpperCase()}</span>
             </Link>
         );

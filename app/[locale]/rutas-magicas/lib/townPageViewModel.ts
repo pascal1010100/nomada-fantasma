@@ -62,7 +62,7 @@ export function buildLocalizedTownPageViewModel(
   const localizedTitle = getTranslatedValue(tRoutes, `${town.slug}.title`, town.title);
   const localizedSummary = getTranslatedValue(tRoutes, `${town.slug}.summary`, town.summary);
   const localizedFull = getTranslatedValue(tRoutes, `${town.slug}.fullDescription`, town.full_description);
-  const localizedVibe = getTranslatedValue(tRoutes, `${town.slug}.vibe`, town.vibe ?? 'Relax & Nature');
+  const localizedVibe = getTranslatedValue(tRoutes, `${town.slug}.vibe`, town.vibe ?? '');
   const lakeTitle = getTranslatedValue(tRoutes, 'lago-atitlan.title', 'Lago de Atitlán');
   const localizedHighlights = getTranslatedRaw(tRoutes, `${town.slug}.highlights`, town.highlights);
   const localizedActivities = getTranslatedRaw(tRoutes, `${town.slug}.activities`, town.activities);
