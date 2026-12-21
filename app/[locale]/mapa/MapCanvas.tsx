@@ -348,7 +348,7 @@ export default function MapCanvas({
           data-map-gesture-toggle
           onClick={() => setMoveMap(value => !value)}
           title={moveMap ? t("touch.releaseHint") : t("touch.moveHint")}
-          className={`absolute bottom-8 right-3 z-[35] inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${moveMap ? "border-primary bg-card text-primary" : "border-border/80 bg-card text-foreground"}`}
+          className={`absolute bottom-20 left-1/2 z-[35] inline-flex min-h-[44px] -translate-x-1/2 whitespace-nowrap items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${moveMap ? "border-primary bg-card text-primary" : "border-border/80 bg-card text-foreground"}`}
         >
           {moveMap ? <LockOpen aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Hand aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />}
           {moveMap ? t("touch.release") : t("touch.move")}

@@ -34,7 +34,7 @@ export function MapSearch({ searchQuery, onSearchChange }: MapSearchProps) {
       <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
       <label htmlFor={id} className="sr-only">{t('search')}</label>
       <input ref={ref} id={id} type="search" autoComplete="off" value={searchQuery}
-        placeholder={t('search')}
+        placeholder={t('searchPlaceholder')}
         onChange={event => onSearchChange(event.target.value)}
         className="min-h-[52px] w-full rounded-full border border-border bg-card py-3 pl-12 pr-14 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-search-cancel-button]:appearance-none"
       />

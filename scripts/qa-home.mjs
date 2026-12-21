@@ -436,6 +436,10 @@ try {
             assert(await close.evaluate(el => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44), "Popup close touch target below 44px");
             await close.tap();
             await popup.waitFor({ state: "hidden" });
+            // The fixed assistance button must not cover any of the map move control.
+            const help = p.getByRole("button", { name: locale === "es" ? "Abrir opciones de ayuda" : "Open help options" });
+            const g = await gesture.boundingBox(), h = await help.boundingBox();
+            assert(g && h && (g.x + g.width <= h.x || h.x + h.width <= g.x || g.y + g.height <= h.y || h.y + h.height <= g.y), "Map gesture control overlaps floating help");
             console.log("PASS " + locale + " touch map: native page swipe, deliberate map pan, release and marker");
           } else {
             assert.equal(await gesture.count(), 0, "Desktop map should not require activation");

@@ -305,6 +305,7 @@
             "verified": "Verificado"
         },
         "search": "Buscar destinos, lugares, experiencias...",
+        "searchPlaceholder": "Buscar lugares",
         "clearSearch": "Limpiar búsqueda",
         "locating": "Cargando mapa...",
         "loadingPoints": "Cargando lugares...",
