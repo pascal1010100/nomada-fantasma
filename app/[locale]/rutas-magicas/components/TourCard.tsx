@@ -21,15 +21,15 @@ export default function TourCard({ tour, puebloSlug, className = '' }: TourCardP
   if (!tourSlug) return null;
 
   // Fallback to original values if translation doesn't exist yet
-  const name = td.has(`${tourSlug}.name`) ? td(`${tourSlug}.name`) : (tour.name ?? tour.title ?? 'Tour');
-  const description = td.has(`${tourSlug}.description`) ? td(`${tourSlug}.description`) : tour.description;
-  const meeting_point = td.has(`${tourSlug}.meeting_point`) ? td(`${tourSlug}.meeting_point`) : tour.meeting_point;
+  const name = td.has(`${tourSlug}.title`) ? td(`${tourSlug}.title`) : td.has(`${tourSlug}.name`) ? td(`${tourSlug}.name`) : (tour.name ?? tour.title ?? 'Tour');
+  const description = td.has(`${tourSlug}.summary`) ? td(`${tourSlug}.summary`) : td.has(`${tourSlug}.description`) ? td(`${tourSlug}.description`) : tour.description;
+  const meeting_point = td.has(`${tourSlug}.meetingPoint`) ? td(`${tourSlug}.meetingPoint`) : td.has(`${tourSlug}.meeting_point`) ? td(`${tourSlug}.meeting_point`) : tour.meeting_point;
   const pickupTime = tour.pickup_time?.trim() || '';
   const pickupTimeLabel = formatTourTimeDisplay(pickupTime);
-  const durationLabel = `${tour.duration_hours} ${t('hours', { count: tour.duration_hours })}`;
+  const durationLabel = td.has(`${tourSlug}.durationLabel`) ? td(`${tourSlug}.durationLabel`) : typeof tour.duration_hours === 'number' && tour.duration_hours > 0 ? `${tour.duration_hours} ${t('hours', { count: tour.duration_hours })}` : (locale === 'es' ? 'Duración por confirmar' : 'Duration to be confirmed');
   const timeLabel = pickupTime
     ? (locale === 'es' ? `Recogidas desde ${pickupTimeLabel}` : `Pickups start around ${pickupTimeLabel}`)
-    : durationLabel;
+    : '';
   const priceValue = (tour.price_min ?? tour.price ?? 0);
   const priceMaxValue = (tour.price_max ?? tour.price_min ?? tour.price ?? 0);
   const priceKnown = Number.isFinite(priceValue) && priceValue > 0;
@@ -53,8 +53,9 @@ export default function TourCard({ tour, puebloSlug, className = '' }: TourCardP
         <div className="space-y-2.5 text-sm text-muted-foreground">
           <div className="flex items-start gap-2.5">
             <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            <span className="min-w-0 break-words">{timeLabel}</span>
+            <span className="min-w-0 break-words">{durationLabel}</span>
           </div>
+          {timeLabel && <p className="pl-[26px] text-xs leading-relaxed">{timeLabel}</p>}
           {meeting_point && <div className="flex items-start gap-2.5">
             <MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             <span className="min-w-0 break-words">{meeting_point}</span>
