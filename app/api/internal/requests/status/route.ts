@@ -699,6 +699,10 @@ export async function PATCH(request: Request) {
                 return NextResponse.json({ error: noteValidationError }, { status: 400 });
             }
 
+            if (nextStatusRaw === 'confirmed' && reservationResult.data.payment_status !== 'paid') {
+                return NextResponse.json({ error: 'Registra y verifica el pago antes de confirmar la reserva.', code: 'PAYMENT_REQUIRED' }, { status: 422 });
+            }
+
             const updatePayload: Database['public']['Tables']['reservations']['Update'] = {
                 status: nextStatusRaw,
             };
@@ -717,6 +721,8 @@ export async function PATCH(request: Request) {
             updateQuery = persistedCurrentStatusRaw === null
                 ? updateQuery.is('status', null)
                 : updateQuery.eq('status', persistedCurrentStatusRaw);
+
+            if (nextStatusRaw === 'confirmed') updateQuery = updateQuery.eq('payment_status', 'paid');
 
             const updateResult = await updateQuery
                 .select('id,status')
@@ -854,6 +860,10 @@ export async function PATCH(request: Request) {
             return NextResponse.json({ error: noteValidationError }, { status: 400 });
         }
 
+        if (nextStatusRaw === 'confirmed' && shuttleResult.data.payment_status !== 'paid') {
+            return NextResponse.json({ error: 'Registra y verifica el pago antes de confirmar la reserva.', code: 'PAYMENT_REQUIRED' }, { status: 422 });
+        }
+
         const updatePayload: Database['public']['Tables']['shuttle_bookings']['Update'] = {
             status: nextStatusRaw,
         };
@@ -872,6 +882,8 @@ export async function PATCH(request: Request) {
         updateQuery = persistedCurrentStatusRaw === null
             ? updateQuery.is('status', null)
             : updateQuery.eq('status', persistedCurrentStatusRaw);
+
+        if (nextStatusRaw === 'confirmed') updateQuery = updateQuery.eq('payment_status', 'paid');
 
         const updateResult = await updateQuery
             .select('id,status')
