@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 import { cardAction, cardSurface } from "@/app/components/ui/cardStyles";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, Compass, MapPin } from "lucide-react";
@@ -15,6 +16,8 @@ interface RouteCardProps {
 
 export default function RouteCard({ route, featured = false }: RouteCardProps) {
   const locale = useLocale();
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const cover = route.coverImage?.trim() || '/images/placeholder.svg';
   const t = useTranslations("Routes");
   const td = useTranslations(`Data.routes.${route.slug}`);
   const title = td.has("title") ? td("title") : route.title;
@@ -34,7 +37,7 @@ export default function RouteCard({ route, featured = false }: RouteCardProps) {
       !soon && "transition-[border-color,box-shadow] duration-300 hover:border-primary/50 hover:shadow-[0_12px_40px_-22px_hsl(var(--primary)/0.28)] focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/30 motion-reduce:transition-none"
     )}>
       <div className={cn("relative isolate overflow-hidden bg-muted", featured ? "aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(240px,23vw,320px)]" : "aspect-[4/3] lg:aspect-auto lg:h-[clamp(220px,21vw,300px)]")}>
-        <Image src={route.coverImage?.trim() || "/images/placeholder.svg"} alt="" fill
+        <Image src={failedImage === cover ? "/images/placeholder.svg" : cover} onError={() => setFailedImage(cover)} alt="" fill
           sizes={featured ? "(min-width: 1280px) 538px, (min-width: 1024px) 42vw, (min-width: 768px) calc(100vw - 50px), (min-width: 640px) calc(100vw - 50px), calc(100vw - 34px)" : "(min-width: 1280px) 358px, (min-width: 1024px) 28vw, (min-width: 768px) 45vw, (min-width: 640px) calc(100vw - 50px), calc(100vw - 34px)"}
           className={cn("object-cover", !soon && "transition-transform duration-700 ease-out group-hover:scale-[1.035] group-focus-within:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none")}
         />

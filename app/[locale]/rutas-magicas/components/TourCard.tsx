@@ -4,7 +4,8 @@ import { normalizeId, normalizeSlug, Tour } from '@/app/lib/types';
 import { formatTourTimeDisplay } from '@/app/lib/tours';
 import { Clock, MapPin, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from "next/image";
+import { useState } from "react";
 import { cardSurface, cardAction } from '@/app/components/ui/cardStyles';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -19,6 +20,8 @@ export default function TourCard({ tour, puebloSlug, className = '' }: TourCardP
   const tourSlug = (normalizeSlug(tour.slug) ?? normalizeId(tour.id))?.toLowerCase();
   const td = useTranslations('Data.tours');
   const locale = useLocale();
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const cover = tour.image_url?.trim() || '/images/tours/default-tour.svg';
   if (!tourSlug) return null;
 
   // Fallback to original values if translation doesn't exist yet
@@ -41,7 +44,7 @@ export default function TourCard({ tour, puebloSlug, className = '' }: TourCardP
   return (
     <article className={`${cardSurface} border-border/80 transition-[border-color,box-shadow] duration-300 hover:border-primary/50 hover:shadow-[0_12px_40px_-22px_hsl(var(--primary)/0.25)] focus-within:ring-2 focus-within:ring-primary/30 motion-reduce:transition-none ${className}`}>
       <div className="relative aspect-[16/10] overflow-hidden bg-muted">
-        <Image src={tour.image_url || '/images/tours/default-tour.svg'} alt="" fill
+        <Image src={failedImage === cover ? '/images/tours/default-tour.svg' : cover} onError={() => setFailedImage(cover)} alt="" fill
           className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035] group-focus-within:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none"
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
