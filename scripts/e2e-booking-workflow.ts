@@ -109,7 +109,7 @@ function startServer(supabaseEnv: SupabaseEnv): ChildProcessWithoutNullStreams |
         NEXT_PUBLIC_SUPABASE_ANON_KEY: supabaseEnv.ANON_KEY,
         SUPABASE_SERVICE_ROLE_KEY: supabaseEnv.SERVICE_ROLE_KEY,
         RATE_LIMIT_STORE: 'supabase',
-        RESEND_API_KEY: '',
+        PLUNK_SECRET_KEY: '',
         NEXT_PUBLIC_SITE_URL: BASE_URL,
       },
     }

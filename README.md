@@ -60,7 +60,7 @@ The goal is not only to present attractive travel content. It is to make discove
 - Supabase Postgres, Auth, Row Level Security, and versioned migrations.
 - Server-side validation for reservation and shuttle requests.
 - Database-backed pricing and operational data instead of trusting browser input.
-- Transactional email templates with Resend and React Email.
+- Transactional email templates with Plunk and React Email.
 - Internal authentication and reception workflows.
 - Rate limiting for public request endpoints.
 - Automated TypeScript, lint, test, and build checks.
@@ -99,7 +99,7 @@ The application follows a modular monolith approach: public pages, request APIs,
 | Interface | Tailwind CSS, Framer Motion, Leaflet |
 | Internationalization | next-intl |
 | Data and authentication | Supabase, PostgreSQL, Auth, RLS |
-| Communication | Resend, React Email |
+| Communication | Plunk, React Email |
 | Validation | Zod |
 | Testing and delivery | Vitest, GitHub Actions, Vercel |
 
