@@ -9,7 +9,8 @@ type ThemeProviderProps = {
 export function ThemeProvider({ children }: ThemeProviderProps) {
   useEffect(() => {
     const savedTheme = localStorage.getItem('nf-theme');
-    document.documentElement.classList.toggle('dark', savedTheme !== 'light');
+    const dark = savedTheme === 'dark' || (savedTheme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', dark);
   }, []);
 
   return children;
