@@ -110,7 +110,7 @@ export default async function TourDetailPage({
   const localizedMeetingPoint = tTours.has(`${tourKey}.meetingPoint`) ? tTours(`${tourKey}.meetingPoint`) : meetingPoint;
   const localizedDurationLabel = tTours.has(`${tourKey}.durationLabel`)
     ? tTours(`${tourKey}.durationLabel`)
-    : t('durationHours', { hours: durationHours });
+    : durationHours > 0 ? t('durationHours', { hours: durationHours }) : (locale === 'es' ? 'Por confirmar' : 'To be confirmed');
   const localizedGroupLabel = tTours.has(`${tourKey}.groupLabel`)
     ? tTours(`${tourKey}.groupLabel`)
     : t('groupRange', { min: minGuests, max: maxGuests });
@@ -137,7 +137,7 @@ export default async function TourDetailPage({
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <section aria-labelledby="nf-tour-title" className="relative isolate flex min-h-[460px] overflow-hidden bg-[#101923] text-white sm:min-h-[550px]">
+      <section aria-labelledby="nf-tour-title" className="relative isolate flex min-h-[400px] overflow-hidden bg-[#101923] text-white sm:min-h-[550px]">
         <Image src={coverImage} alt="" fill priority sizes="100vw" className="object-cover object-center" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#08131f] via-[#08131f]/35 to-[#08131f]/60" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#08131f]/65 via-transparent to-transparent" />
@@ -148,7 +148,7 @@ export default async function TourDetailPage({
               {t('backToTown', { town: townName })}
             </Link>
           </div>
-          <div className="mt-auto max-w-4xl pb-10 pt-16 sm:pb-14">
+          <div className="mt-auto max-w-4xl pb-10 pt-12 sm:pb-14 sm:pt-16">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/30 px-3.5 py-2 text-xs font-medium text-white">
               <MapPin aria-hidden="true" className="h-3.5 w-3.5 text-[#97e5ec]" />{townName}
             </div>
@@ -183,15 +183,15 @@ export default async function TourDetailPage({
               <MapPin className="mr-3 mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
               <div>
                 <p className="text-xs font-medium text-muted-foreground">{t('meetingPointLabel')}</p>
-                <p className="mt-1 text-sm font-medium leading-relaxed text-foreground">{localizedMeetingPoint}</p>
+                <p className="mt-1 text-sm font-medium leading-relaxed text-foreground">{localizedMeetingPoint || (locale === 'es' ? 'Por confirmar' : 'To be confirmed')}</p>
               </div>
             </div>
           </div>
         </section>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-8">
           {/* Columna izquierda */}
-          <div className="lg:col-span-2 space-y-8">
+          <div className="min-w-0 lg:col-span-2 space-y-5 sm:space-y-8">
             {/* Descripción */}
             <section className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-8">
               <h2 className="text-[clamp(1.5rem,2.8vw,2rem)] font-semibold tracking-[-0.035em] text-foreground mb-4">{t('descriptionTitle')}</h2>
@@ -204,7 +204,7 @@ export default async function TourDetailPage({
             {localizedItinerary.length > 0 && (
               <section className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-8">
                 <h2 className="text-[clamp(1.5rem,2.8vw,2rem)] font-semibold tracking-[-0.035em] text-foreground mb-6">{t('itineraryTitle')}</h2>
-                <div className="space-y-6">
+                <div className="space-y-2">
                   {localizedItinerary.map((item, index) => (
                     <div key={index} className="flex">
                       <div className="flex flex-col items-center mr-4">
@@ -215,12 +215,12 @@ export default async function TourDetailPage({
                           <div className="w-0.5 h-full bg-border my-2"></div>
                         )}
                       </div>
-                      <div className="flex-1 pb-6">
+                      <div className="min-w-0 flex-1 pb-5">
                         <div className="flex items-center mb-1">
-                          <span className="font-medium text-foreground">{item.time}</span>
+                          <span className="text-sm font-medium tabular-nums text-primary">{item.time}</span>
                         </div>
                         <h3 className="text-lg font-semibold text-foreground">{item.title}</h3>
-                        <p className="text-muted-foreground">{item.description}</p>
+                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{item.description}</p>
                       </div>
                     </div>
                   ))}
@@ -232,12 +232,16 @@ export default async function TourDetailPage({
             <section className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-8">
               <h2 className="text-[clamp(1.5rem,2.8vw,2rem)] font-semibold tracking-[-0.035em] text-foreground mb-6">{t('includesTitle')}</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {localizedIncluded.length === 0 && <p className="text-sm text-muted-foreground">{locale === "es" ? "Detalles por confirmar con el operador." : "Details to be confirmed with the operator."}</p>}
                 {localizedIncluded.map((item, index) => (
                   <div key={`inc-${index}`} className="flex items-start">
                     <CheckCircle2 className="w-5 h-5 text-green-500 mt-0.5 mr-2 flex-shrink-0" />
                     <span className="text-muted-foreground">{item}</span>
                   </div>
                 ))}
+              </div>
+              {localizedNotIncluded.length > 0 && <h3 className="mt-6 mb-3 border-t border-border/70 pt-5 text-sm font-semibold">{locale === "es" ? "No incluye" : "Not included"}</h3>}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {localizedNotIncluded.map((item, index) => (
                   <div key={`not-inc-${index}`} className="flex items-start">
                     <XCircle className="w-5 h-5 text-red-500 mt-0.5 mr-2 flex-shrink-0" />
@@ -267,6 +271,7 @@ export default async function TourDetailPage({
           <div className="min-w-0 space-y-6 lg:self-start">
             {/* Tarjeta de reserva */}
             <div id="tour-reservation" className="nf-scroll-mt-nav rounded-[24px] border border-primary/25 bg-card p-5 sm:p-6">
+              <p className="mb-4 text-sm leading-relaxed text-muted-foreground">{locale === "es" ? "Envía tu solicitud. Confirmaremos disponibilidad y detalles antes del pago." : "Send your request. We will confirm availability and details before payment."}</p>
               <ReservationFormWrapper
                 tourId={tour.id}
                 tourName={localizedTitle}
@@ -283,7 +288,7 @@ export default async function TourDetailPage({
             {/* Qué llevar */}
             {localizedWhatToBring.length > 0 && (
               <div className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-8">
-                <h3 className="font-semibold text-gray-900 dark:text-white mb-3">{t('whatToBringTitle')}</h3>
+                <h3 className="font-semibold text-foreground mb-3">{t('whatToBringTitle')}</h3>
                 <ul className="space-y-2">
                   {localizedWhatToBring.map((item, index) => (
                     <li key={index} className="flex items-start">
