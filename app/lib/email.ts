@@ -748,7 +748,7 @@ export async function sendTourInitialNotificationEmail(
 
     if (!plunk) {
         logger.error('Transactional email unavailable: Plunk not configured');
-        return { success: false, recipients: [], error: new Error('PLUNK_SECRET_KEY is not configured') };
+        return { label: data.label, to: data.recipientEmail, subject, success: false, error: new Error('PLUNK_SECRET_KEY is not configured') };
     }
 
     const roleLabel =
@@ -815,7 +815,7 @@ export async function sendShuttleInitialNotificationEmail(
 
     if (!plunk) {
         logger.error('Transactional email unavailable: Plunk not configured');
-        return { success: false, recipients: [], error: new Error('PLUNK_SECRET_KEY is not configured') };
+        return { label: data.label, to: data.recipientEmail, subject, success: false, error: new Error('PLUNK_SECRET_KEY is not configured') };
     }
 
     const reactComponent =
