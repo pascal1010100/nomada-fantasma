@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CONTACT_INFO } from "@/app/lib/constants";
 import { ArrowUpRight, Ghost, Mail, MapPin } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
@@ -47,9 +48,9 @@ export default async function Footer({ locale }: { locale: string }) {
         </div>
         <div className="relative mt-8 flex flex-col gap-3 border-t border-border/70 pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>{t("rights", { year: new Date().getFullYear() })}</span>
-          <a href="mailto:hola@nomadafantasma.com" className="inline-flex min-h-[44px] items-center gap-2 break-all rounded-md text-foreground/85 transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
+          <a href={`mailto:${CONTACT_INFO.email}`} className="inline-flex min-h-[44px] items-center gap-2 break-all rounded-md text-foreground/85 transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
             <Mail aria-hidden="true" className="h-4 w-4 shrink-0" />
-            hola@nomadafantasma.com
+            {CONTACT_INFO.email}
           </a>
         </div>
       </div>
