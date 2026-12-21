@@ -48,13 +48,13 @@ function toGuideCardModel(
   return {
     id: legacyGuide?.id ?? `guide-${index}`,
     name: guide.name,
-    photo: legacyGuide?.photo ?? '/images/guides/default-avatar.svg',
-    bio: legacyGuide?.bio ?? bio,
+    photo: '/images/guides/default-avatar.svg',
+    bio,
     specialties: guide.tours,
     languages: guide.languages,
     contact: guide.contact,
-    rating: legacyGuide?.rating ?? 5.0,
-    reviews: legacyGuide?.reviews ?? 10,
+    rating: 0,
+    reviews: 0,
   };
 }
 
@@ -84,8 +84,8 @@ export default function TownExperiencesPanel({
         ),
         languages: guide.languages.map((language) => localizeGuideLanguage(locale, language)),
         contact: guide.whatsapp || guide.email || '',
-        rating: 5,
-        reviews: 10,
+        rating: 0,
+        reviews: 0,
         tours: guide.services.map((service) =>
           localizeGuideService(locale, service.slug, {
             title: service.title,

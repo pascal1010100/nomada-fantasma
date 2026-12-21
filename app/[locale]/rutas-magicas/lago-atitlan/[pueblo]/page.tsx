@@ -2,7 +2,7 @@ import { getToursByPuebloFromDB } from '@/app/lib/supabase/tours';
 import { getActiveGuidesByTownSlugFromDB } from '@/app/lib/supabase/guides';
 import { notFound, redirect } from 'next/navigation';
 import { getNearbyTownsFromDB, getTownBySlugFromDB } from '@/app/lib/supabase/towns';
-import { ArrowLeft, MapPin, Compass, Wifi } from 'lucide-react';
+import { ArrowLeft, MapPin, Compass } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import TownTabs from '../../components/TownTabs';
@@ -39,7 +39,7 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
 
   return (
     <div className="min-h-screen bg-background pb-16 text-foreground">
-      <section aria-labelledby="nf-town-title" className="relative isolate flex min-h-[520px] overflow-hidden bg-[#101923] text-white sm:min-h-[600px]">
+      <section aria-labelledby="nf-town-title" className="relative isolate flex min-h-[440px] overflow-hidden bg-[#101923] text-white sm:min-h-[600px]">
         <Image src={town.cover_image} alt="" fill priority sizes="100vw" className="object-cover object-center" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#08131f] via-[#08131f]/25 to-[#08131f]/65" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#08131f]/70 via-transparent to-transparent" />
@@ -50,7 +50,7 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
               {tTown('backToLake', { lake: viewModel.lakeTitle })}
             </Link>
           </div>
-          <div className="mt-auto max-w-4xl pb-12 pt-16 sm:pb-16">
+          <div className="mt-auto max-w-4xl pb-10 pt-12 sm:pb-16 sm:pt-16">
             <div className="mb-5 inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-black/30 px-3.5 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-white sm:text-xs">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#97e5ec]" />
               {tTown('badge')}
@@ -60,7 +60,6 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-white/90">
               <span className="inline-flex items-center gap-2"><MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-[#97e5ec]" />{viewModel.lakeTitle}</span>
               {viewModel.localizedVibe && <span className="inline-flex items-center gap-2"><Compass aria-hidden="true" className="h-4 w-4 shrink-0 text-[#97e5ec]" />{viewModel.localizedVibe}</span>}
-              {town.wifi_rating > 0 && <span className="inline-flex items-center gap-2"><Wifi aria-hidden="true" className="h-4 w-4 shrink-0 text-[#97e5ec]" />WiFi · {town.wifi_rating}/5</span>}
             </div>
           </div>
         </div>

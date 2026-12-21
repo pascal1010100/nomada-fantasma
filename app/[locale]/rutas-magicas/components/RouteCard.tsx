@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Compass, MapPin, Wifi } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Compass, MapPin } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Route } from "../lib/types";
 import { cn } from "@/app/lib/utils";
@@ -70,7 +70,6 @@ export default function RouteCard({ route, featured = false }: RouteCardProps) {
         )}
         {(route.entityType === "town" || !vibe) && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
           {route.entityType === "town" ? (
-            <span className="inline-flex items-center gap-1.5"><Wifi aria-hidden="true" className="h-4 w-4 text-primary" />WiFi · {route.wifiRating}/5</span>
           ) : (
             <span className="inline-flex items-center gap-1.5"><Compass aria-hidden="true" className="h-4 w-4 text-primary" />{t(`regions.${route.region}`)}</span>
           )}
