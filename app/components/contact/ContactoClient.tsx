@@ -9,6 +9,7 @@ import { useState } from "react";
 
 export default function ContactoClient(){
  const t=useTranslations("Contact"),locale=useLocale(),es=locale==="es",reduced=useReducedMotion();
+ const [busy,setBusy]=useState(false),[status,setStatus]=useState<"idle"|"sent"|"failed">("idle");
  const [name,setName]=useState(""),[email,setEmail]=useState(""),[message,setMessage]=useState("");
  return <div className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 pb-20 sm:px-6 lg:px-8">
  <section className="relative isolate grid overflow-hidden rounded-[28px] border border-border/80 bg-card/70 lg:grid-cols-[1fr_1fr]">
@@ -27,12 +28,14 @@ export default function ContactoClient(){
  <div className="relative flex flex-col justify-center px-7 py-12 sm:px-12 lg:px-16">
  <span className="text-xs uppercase tracking-[.2em] text-primary">{t("formBadge")}</span>
  <h2 className="mt-4 text-4xl font-semibold tracking-[-.045em]">{t("formTitle")}</h2>
- <p className="mt-4 text-muted-foreground">{es?"Cuéntanos qué tienes en mente. Abre WhatsApp con tu mensaje preparado o escríbenos por correo.":"Tell us what you have in mind. Open WhatsApp with your message ready, or email us."}</p>
- <form className="mt-8 space-y-6" onSubmit={e=>{e.preventDefault();const url=new URL(CONTACT_INFO.whatsappLink);url.searchParams.set("text",name+"\n"+email+"\n\n"+message);window.location.assign(url.toString());}}>
+ <p className="mt-4 text-muted-foreground">{es?"Cuéntanos qué tienes en mente. Envía tu consulta o continúa por WhatsApp.":"Tell us what you have in mind. Send your inquiry or continue via WhatsApp."}</p>
+ <form className="mt-8 space-y-6" onSubmit={async e=>{e.preventDefault();if(busy)return;setBusy(true);setStatus("idle");try{const response=await fetch("/api/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,email,message})});setStatus(response.ok?"sent":"failed");}catch{setStatus("failed");}finally{setBusy(false);}}}>
  <label className="block text-sm font-medium">{t("formName")}<input required value={name} onChange={e=>setName(e.target.value)} autoComplete="name" className="mt-2 block w-full border-b border-border bg-transparent px-1 py-3 text-foreground outline-none focus:border-primary"/></label>
  <label className="block text-sm font-medium">{t("formEmail")}<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" className="mt-2 block w-full border-b border-border bg-transparent px-1 py-3 text-foreground outline-none focus:border-primary"/></label>
  <label className="block text-sm font-medium">{t("formMessage")}<textarea required rows={4} value={message} onChange={e=>setMessage(e.target.value)} className="mt-2 block w-full resize-y rounded-xl border border-border bg-background/60 p-3 text-foreground outline-none focus:border-primary"/></label>
- <button type="submit" className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-primary px-6 font-semibold text-primary-foreground">{es?"Continuar en WhatsApp":"Continue in WhatsApp"}<ArrowUpRight size={18}/></button>
+ <button type="submit" disabled={busy} className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-primary px-6 font-semibold text-primary-foreground">{busy?(es?"Enviando…":"Sending…"):(es?"Enviar consulta":"Send inquiry")}<ArrowUpRight size={18}/></button>
+ <p role="status" className="text-sm text-muted-foreground">{status==="sent"?(es?"Consulta aceptada por nuestro proveedor de correo.":"Inquiry accepted by our email provider."):status==="failed"?(es?"No pudimos enviar el correo. Puedes continuar por WhatsApp.":"Email could not be sent. You can continue via WhatsApp."):""}</p>
+ <a href={CONTACT_INFO.whatsappLink+"?text="+encodeURIComponent(name+"\n"+email+"\n\n"+message)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-primary/40 text-primary"><MessageCircle size={18}/>{es?"Continuar en WhatsApp":"Continue in WhatsApp"}</a>
  </form>
  <a href={`mailto:${CONTACT_INFO.email}`} className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-primary"><Mail size={17}/>{CONTACT_INFO.email}</a>
  </div>
