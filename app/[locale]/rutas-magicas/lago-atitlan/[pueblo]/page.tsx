@@ -1,3 +1,6 @@
+import type { Metadata } from 'next';
+import { cache } from 'react';
+import { TownTravelGuide } from '../../components/TownTravelGuide';
 import { getToursByPuebloFromDB } from '@/app/lib/supabase/tours';
 import { getActiveGuidesByTownSlugFromDB } from '@/app/lib/supabase/guides';
 import { notFound, redirect } from 'next/navigation';
@@ -14,6 +17,20 @@ import TownPracticalInfoPanel from '../../components/TownPracticalInfoPanel';
 import { buildLocalizedTownPageViewModel } from '../../lib/townPageViewModel';
 import { getCanonicalTownSlug } from '../../lib/townSlugs';
 
+const readTown = cache(getTownBySlugFromDB);
+export async function generateMetadata({params}:{params:Promise<{pueblo:string;locale:string}>}):Promise<Metadata>{
+ const {pueblo,locale}=await params;
+ const slug=getCanonicalTownSlug(pueblo);
+ const [town,t]=await Promise.all([readTown(slug),getTranslations({locale,namespace:'Data.routes'})]);
+ if(!town)return {robots:{index:false,follow:false}};
+ const name=t.has(`${slug}.title`)?t(`${slug}.title`):town.title;
+ const summary=t.has(`${slug}.summary`)?t(`${slug}.summary`):town.summary;
+ const title=locale==='es'?`${name}: qué hacer y cómo llegar | Nómada Fantasma`:`${name}: things to do and travel guide | Nómada Fantasma`;
+ const description=locale==='es'?`${summary}. Descubre experiencias, conexiones y consejos para visitar el Lago de Atitlán.`:`${summary}. Explore experiences, connections and travel tips for Lake Atitlán.`;
+ const route=`/rutas-magicas/lago-atitlan/${slug}`;
+ const canonical=`https://nomadafantasma.com/${locale}${route}`;
+ return {title,description,alternates:{canonical,languages:{es:`https://nomadafantasma.com/es${route}`,en:`https://nomadafantasma.com/en${route}`}},openGraph:{title,description,url:canonical,locale:locale==='es'?'es_GT':'en_US',type:'website',images:town.cover_image?[{url:town.cover_image}]:undefined},twitter:{card:'summary_large_image',title,description}};
+}
 export default async function TownPage({ params }: { params: Promise<{ pueblo: string; locale: string }> }) {
   const { pueblo, locale } = await params;
   const slug = getCanonicalTownSlug(pueblo);
@@ -22,7 +39,7 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
   }
 
   const [town, tours, nearbyTowns, guides, tRoutes, tTown] = await Promise.all([
-    getTownBySlugFromDB(slug),
+    readTown(slug),
     getToursByPuebloFromDB(slug),
     getNearbyTownsFromDB(slug),
     getActiveGuidesByTownSlugFromDB(slug),
@@ -113,6 +130,7 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
         />
       </div>
 
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8"><TownTravelGuide slug={slug} locale={locale} /></div>
       {/* Otros pueblos cercanos */}
       {
         viewModel.nearbyTowns.length > 0 && (
