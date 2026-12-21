@@ -747,19 +747,8 @@ export async function sendTourInitialNotificationEmail(
             : adminSubject;
 
     if (!plunk) {
-        logger.info('📧 [TOUR INITIAL NOTIFICATION SIMULATION] --------------------------');
-        logger.info(`To: ${data.recipientEmail}`);
-        logger.info(`Subject: ${subject}`);
-        logger.info(`Label: ${data.label}`);
-        logger.info('Template Data:', JSON.stringify(redactForLog(data), null, 2));
-        logger.info('----------------------------------------------------------------');
-        return {
-            label: data.label,
-            to: data.recipientEmail,
-            subject,
-            success: true,
-            id: 'simulated_' + Date.now(),
-        };
+        logger.error('Transactional email unavailable: Plunk not configured');
+        return { success: false, recipients: [], error: new Error('PLUNK_SECRET_KEY is not configured') };
     }
 
     const roleLabel =
@@ -825,19 +814,8 @@ export async function sendShuttleInitialNotificationEmail(
             : buildShuttleOpsSubject('¿Puedes operar este shuttle?', data.origin, data.destination, data.travelDate);
 
     if (!plunk) {
-        logger.info('📧 [SHUTTLE INITIAL NOTIFICATION SIMULATION] -----------------------');
-        logger.info(`To: ${data.recipientEmail}`);
-        logger.info(`Subject: ${subject}`);
-        logger.info(`Label: ${data.label}`);
-        logger.info('Template Data:', JSON.stringify(redactForLog(data), null, 2));
-        logger.info('----------------------------------------------------------------');
-        return {
-            label: data.label,
-            to: data.recipientEmail,
-            subject,
-            success: true,
-            id: 'simulated_' + Date.now(),
-        };
+        logger.error('Transactional email unavailable: Plunk not configured');
+        return { success: false, recipients: [], error: new Error('PLUNK_SECRET_KEY is not configured') };
     }
 
     const reactComponent =
@@ -921,45 +899,8 @@ export async function sendTourConfirmationEmails(data: SendConfirmationEmailProp
     const agencySubject = `¿Puedes operar esta reserva de ${requestLabel}?: ${data.tourName}`;
 
     if (!plunk) {
-        logger.info('📧 [TOUR CONFIRMATION SIMULATION] --------------------------------------');
-        logger.info(`To Customer: ${data.to}`);
-        logger.info(`Subject: ${data.t('preview', { tourName: data.tourName })}`);
-        logger.info('Customer Template Data:', JSON.stringify(redactForLog(data), null, 2));
-        logger.info(`To Admin: ${adminEmail}`);
-        logger.info(`Subject: ${adminSubject}`);
-        logger.info('Admin Template Data:', JSON.stringify(redactForLog(data), null, 2));
-        if (agencyEmail) {
-            logger.info(`To Agency: ${agencyEmail}`);
-            logger.info(`Subject: ${agencySubject}`);
-            logger.info('Agency Template Data:', JSON.stringify(redactForLog(data), null, 2));
-        }
-        logger.info('-----------------------------------------------------------------------');
-        const simulatedRecipients: RecipientDeliveryResult[] = [
-            {
-                label: customerLabel,
-                to: data.to,
-                subject: data.t('preview', { tourName: data.tourName }),
-                success: true,
-                id: 'simulated_' + Date.now(),
-            },
-            {
-                label: adminLabel,
-                to: adminEmail,
-                subject: adminSubject,
-                success: true,
-                id: 'simulated_' + Date.now(),
-            },
-        ];
-        if (agencyEmail) {
-            simulatedRecipients.push({
-                label: agencyLabel,
-                to: agencyEmail,
-                subject: agencySubject,
-                success: true,
-                id: 'simulated_' + Date.now(),
-            });
-        }
-        return { success: true, recipients: simulatedRecipients };
+        logger.error('Transactional email unavailable: Plunk not configured');
+        return { success: false, recipients: [], error: new Error('PLUNK_SECRET_KEY is not configured') };
     }
 
     try {
@@ -1069,45 +1010,8 @@ export async function sendShuttleConfirmationEmails(data: SendShuttleConfirmatio
     const agencyEmail = data.agencyEmail?.trim() || null;
 
     if (!plunk) {
-        logger.info('📧 [SHUTTLE CONFIRMATION SIMULATION] ----------------------------');
-        logger.info(`To Customer: ${data.customerEmail}`);
-        logger.info(`Subject: ${data.t('subject', { origin: data.origin, destination: data.destination })}`);
-        logger.info('Customer Template Data:', JSON.stringify(redactForLog(data), null, 2));
-        logger.info(`To Admin: ${adminEmail}`);
-        logger.info(`Subject: ${buildShuttleOpsSubject('Nueva reserva de shuttle', data.origin, data.destination, data.travelDate)}`);
-        logger.info('Admin Template Data:', JSON.stringify(redactForLog(data), null, 2));
-        if (agencyEmail) {
-            logger.info(`To Agency: ${agencyEmail}`);
-            logger.info(`Subject: ${buildShuttleOpsSubject('¿Puedes operar este shuttle?', data.origin, data.destination, data.travelDate)}`);
-            logger.info('Agency Template Data:', JSON.stringify(redactForLog(data), null, 2));
-        }
-        logger.info('----------------------------------------------------------------');
-        const simulatedRecipients: RecipientDeliveryResult[] = [
-            {
-                label: 'shuttle_customer',
-                to: data.customerEmail,
-                subject: data.t('subject', { origin: data.origin, destination: data.destination }),
-                success: true,
-                id: 'simulated_' + Date.now(),
-            },
-            {
-                label: 'shuttle_admin',
-                to: adminEmail,
-                subject: buildShuttleOpsSubject('Nueva reserva de shuttle', data.origin, data.destination, data.travelDate),
-                success: true,
-                id: 'simulated_' + Date.now(),
-            },
-        ];
-        if (agencyEmail) {
-            simulatedRecipients.push({
-                label: 'shuttle_agency',
-                to: agencyEmail,
-                subject: buildShuttleOpsSubject('¿Puedes operar este shuttle?', data.origin, data.destination, data.travelDate),
-                success: true,
-                id: 'simulated_' + Date.now(),
-            });
-        }
-        return { success: true, recipients: simulatedRecipients };
+        logger.error('Transactional email unavailable: Plunk not configured');
+        return { success: false, recipients: [], error: new Error('PLUNK_SECRET_KEY is not configured') };
     }
 
     try {
