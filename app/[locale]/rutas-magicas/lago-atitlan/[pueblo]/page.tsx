@@ -40,7 +40,7 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
   return (
     <div className="min-h-screen bg-background pb-16 text-foreground">
       <section aria-labelledby="nf-town-title" className="relative isolate flex min-h-[440px] overflow-hidden bg-[#101923] text-white sm:min-h-[600px]">
-        <Image src={town.cover_image} alt="" fill priority sizes="100vw" className="object-cover object-center" />
+        <Image src={town.cover_image?.trim() || "/images/placeholder.svg"} alt="" fill priority sizes="100vw" className="object-cover object-center" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#08131f] via-[#08131f]/25 to-[#08131f]/65" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#08131f]/70 via-transparent to-transparent" />
         <div className="relative mx-auto flex w-full max-w-[1440px] flex-col px-5 sm:px-8 lg:px-12">

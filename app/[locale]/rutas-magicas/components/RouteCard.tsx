@@ -32,9 +32,8 @@ export default function RouteCard({ route, featured = false }: RouteCardProps) {
       featured ? "border-primary/25 shadow-[0_10px_40px_-24px_hsl(var(--primary)/0.3)]" : "border-border/80",
       !soon && "transition-[border-color,box-shadow] duration-300 hover:border-primary/50 hover:shadow-[0_12px_40px_-22px_hsl(var(--primary)/0.28)] focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/30 motion-reduce:transition-none"
     )}>
-      <div className={cn("relative isolate overflow-hidden bg-muted", featured ? "aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(220px,21vw,300px)]" : "aspect-[4/3] lg:aspect-auto lg:h-[clamp(220px,21vw,300px)]")}>
-        <Image src={route.coverImage} alt="" fill
-          unoptimized={route.coverImage === "/images/rutas/coban.jpg"}
+      <div className={cn("relative isolate overflow-hidden bg-muted", featured ? "aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(240px,23vw,320px)]" : "aspect-[4/3] lg:aspect-auto lg:h-[clamp(220px,21vw,300px)]")}>
+        <Image src={route.coverImage?.trim() || "/images/placeholder.svg"} alt="" fill
           sizes={featured ? "(min-width: 1280px) 538px, (min-width: 1024px) 42vw, (min-width: 768px) calc(100vw - 50px), (min-width: 640px) calc(100vw - 50px), calc(100vw - 34px)" : "(min-width: 1280px) 358px, (min-width: 1024px) 28vw, (min-width: 768px) 45vw, (min-width: 640px) calc(100vw - 50px), calc(100vw - 34px)"}
           className={cn("object-cover", !soon && "transition-transform duration-700 ease-out group-hover:scale-[1.035] group-focus-within:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none")}
         />
@@ -68,7 +67,7 @@ export default function RouteCard({ route, featured = false }: RouteCardProps) {
             ))}
           </ul>
         )}
-        {(route.entityType === "town" || !vibe) && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+        {(route.entityType !== "town" || !vibe) && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
           {route.entityType !== "town" && (
             <span className="inline-flex items-center gap-1.5"><Compass aria-hidden="true" className="h-4 w-4 text-primary" />{t(`regions.${route.region}`)}</span>
           )}
