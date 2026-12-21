@@ -1074,6 +1074,37 @@ html.dark .leaflet-tile {
   background: transparent;
 }
 
+/* A coarse-pointer map starts in page-scroll mode. Keep browser pinch zoom
+   available and do not capture swipes until map movement is explicitly enabled. */
+.leaflet-container.nf-map-page-scroll {
+  touch-action: pan-y pinch-zoom;
+  cursor: auto;
+}
+
+.leaflet-container .nf-place-popup .leaflet-popup-content-wrapper,
+.leaflet-container .nf-place-popup .leaflet-popup-tip {
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+}
+
+.leaflet-container .nf-place-popup .leaflet-popup-content {
+  margin: 14px 44px 14px 16px;
+  overflow-wrap: anywhere;
+}
+
+.leaflet-container .nf-place-popup a.leaflet-popup-close-button {
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+  line-height: 44px;
+  color: hsl(var(--muted-foreground));
+}
+
+.leaflet-container .nf-place-popup a.leaflet-popup-close-button:hover,
+.leaflet-container .nf-place-popup a.leaflet-popup-close-button:focus-visible {
+  color: hsl(var(--foreground));
+}
+
 .leaflet-control-attribution {
   opacity: .7;
 }

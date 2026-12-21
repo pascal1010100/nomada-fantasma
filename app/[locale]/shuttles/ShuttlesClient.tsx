@@ -12,7 +12,7 @@ type ShuttlesClientProps = {
 };
 
 const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const controlClass = 'min-h-[52px] w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+const controlClass = 'min-h-[52px] w-full rounded-xl border border-border bg-background px-3.5 text-base sm:text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 const primaryClass = 'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#a9eaf0] bg-[#97e5ec] px-6 text-sm font-semibold text-[#080f13] hover:bg-[#b4eef0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary';
 
 export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps) {

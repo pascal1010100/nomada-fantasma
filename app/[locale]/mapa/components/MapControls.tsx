@@ -29,6 +29,7 @@ const MapControlButton = ({ label, Icon, onClick, active, mode }: MapControlButt
 );
 
 interface MapControlsProps {
+  compact?: boolean;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onLocate: () => void;
@@ -42,6 +43,7 @@ interface MapControlsProps {
 const groupClass = "flex w-[58px] flex-col items-center gap-0.5 rounded-xl border border-border/80 bg-card p-1 shadow-sm";
 
 export const MapControls = ({
+  compact = false,
   onZoomIn,
   onZoomOut,
   onLocate,
@@ -54,17 +56,17 @@ export const MapControls = ({
   const t = useTranslations("Map");
   const locale = useLocale();
   return (
-    <div data-map-controls className="absolute left-3 top-3 z-[30] flex flex-col gap-2">
-      <div role="group" aria-label="Zoom" className={groupClass}>
+    <div data-map-controls className={cn("absolute left-3 top-3 z-[30] flex flex-col gap-2", compact && "right-3 pointer-events-none")}>
+      <div role="group" aria-label="Zoom" className={cn(groupClass, compact && "pointer-events-auto")}>
         <MapControlButton label={t("controls.zoomIn")} Icon={Plus} onClick={onZoomIn} />
         <div aria-hidden="true" className="h-px w-6 bg-border/70" />
         <MapControlButton label={t("controls.zoomOut")} Icon={Minus} onClick={onZoomOut} />
       </div>
-      <div role="group" aria-label={locale === "es" ? "Ubicación y orientación" : "Location and orientation"} className={groupClass}>
+      <div role="group" aria-label={locale === "es" ? "Ubicación y orientación" : "Location and orientation"} className={cn(groupClass, compact && "pointer-events-auto")}>
         <MapControlButton label={t("controls.locate")} Icon={Crosshair} onClick={onLocate} />
         <MapControlButton label={t("controls.recenter")} Icon={RotateCcw} onClick={onRecenter} />
       </div>
-      <div role="group" aria-label={locale === "es" ? "Modos de exploración" : "Exploration modes"} className={groupClass}>
+      <div role="group" aria-label={locale === "es" ? "Modos de exploración" : "Exploration modes"} className={cn(groupClass, compact && "absolute right-0 top-0 pointer-events-auto")}>
         <MapControlButton label={t("controls.ghostMode")} Icon={Ghost} onClick={onToggleGhost} active={isGhostMode} mode="ghost" />
         <MapControlButton label={t("controls.nomadMode")} Icon={Wifi} onClick={onToggleNomad} active={isNomadMode} mode="nomad" />
       </div>

@@ -12,7 +12,7 @@ import { atitlanTowns } from '../rutas-magicas/lago-atitlan/data';
 
 function MapLoading() {
   const t = useTranslations('Map');
-  return <div role="status" className="grid h-[62vh] min-h-[420px] w-full place-items-center bg-muted/40 text-sm text-muted-foreground">{t('locating')}</div>;
+  return <div role="status" className="grid h-[56svh] min-h-[420px] sm:h-[62vh] w-full place-items-center bg-muted/40 text-sm text-muted-foreground">{t('locating')}</div>;
 }
 
 const MapClient = dynamic(() => import('./MapClient'), {
@@ -34,9 +34,9 @@ export function MapSearch({ searchQuery, onSearchChange }: MapSearchProps) {
       <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
       <label htmlFor={id} className="sr-only">{t('search')}</label>
       <input ref={ref} id={id} type="search" autoComplete="off" value={searchQuery}
-        placeholder={t('search')}
+        placeholder={t('searchPlaceholder')}
         onChange={event => onSearchChange(event.target.value)}
-        className="min-h-[52px] w-full rounded-full border border-border bg-card py-3 pl-12 pr-14 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-search-cancel-button]:appearance-none"
+        className="min-h-[52px] w-full rounded-full border border-border bg-card py-3 pl-12 pr-14 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-search-cancel-button]:appearance-none"
       />
       {searchQuery && <button type="button" aria-label={t('clearSearch')} onClick={() => { onSearchChange(''); ref.current?.focus(); }}
         className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
