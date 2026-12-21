@@ -200,7 +200,7 @@ export async function sendShuttleRequestEmail(data: SendShuttleRequestEmailProps
         logger.info(`Subject: Nueva Solicitud de Shuttle [${data.type?.toUpperCase() || 'SHARED'}]: ${data.routeOrigin} -> ${data.routeDestination}`);
         logger.info('Template Data:', JSON.stringify(redactForLog(data), null, 2));
         logger.info('-----------------------------------------------------------------------');
-        return { success: true, id: 'simulated_' + Date.now() };
+        return { success: false, error: new Error('Email provider not configured') };
     }
 
     try {
@@ -225,14 +225,14 @@ export async function sendShuttleRequestEmail(data: SendShuttleRequestEmailProps
 }
 
 export async function sendConfirmationEmail(data: SendConfirmationEmailProps) {
-    // SIMULATION MODE: If no API key, log to console and return success
+    // Missing provider must be reported as a failed delivery
     if (!resend) {
         logger.info('📧 [EMAIL SIMULATION] ---------------------------------------------------');
         logger.info(`To: ${data.to}`);
         logger.info(`Subject: ${data.t('preview', { tourName: data.tourName })}`);
         logger.info('Template Data:', JSON.stringify(redactForLog(data), null, 2));
         logger.info('-----------------------------------------------------------------------');
-        return { success: true, id: 'simulated_' + Date.now() };
+        return { success: false, error: new Error('Email provider not configured') };
     }
 
     try {
@@ -257,7 +257,7 @@ export async function sendManualCustomerEmail(data: ManualCustomerEmailProps): P
         logger.info(`Subject: ${data.subject}`);
         logger.info(`Label: ${data.label}`);
         logger.info('----------------------------------------------------------------');
-        return { success: true, id: 'simulated_' + Date.now() };
+        return { success: false, error: new Error('Email provider not configured') };
     }
 
     try {
@@ -636,7 +636,7 @@ export async function sendTourCancellationAgencyEmail(data: TourCancellationAgen
         logger.info(`To: ${data.to}`);
         logger.info(`Subject: ${subjectPrefix}: ${data.tourName}`);
         logger.info('----------------------------------------------------------------');
-        return { success: true, id: 'simulated_' + Date.now() };
+        return { success: false, error: new Error('Email provider not configured') };
     }
 
     try {
@@ -665,7 +665,7 @@ export async function sendTourProviderConfirmationEmail(data: TourProviderConfir
         logger.info(`Subject: ${subjectPrefix}: ${data.tourName}`);
         logger.info('Agency Template Data:', JSON.stringify(redactForLog(data), null, 2));
         logger.info('-------------------------------------------------------------------');
-        return { success: true, id: 'simulated_' + Date.now() };
+        return { success: false, error: new Error('Email provider not configured') };
     }
 
     try {
@@ -690,7 +690,7 @@ export async function sendShuttleProviderConfirmationEmail(data: ShuttleProvider
         logger.info(`Subject: Reserva de shuttle confirmada: ${data.origin} -> ${data.destination}`);
         logger.info('Agency Template Data:', JSON.stringify(redactForLog(data), null, 2));
         logger.info('----------------------------------------------------------------');
-        return { success: true, id: 'simulated_' + Date.now() };
+        return { success: false, error: new Error('Email provider not configured') };
     }
 
     try {
@@ -714,7 +714,7 @@ export async function sendShuttleCancellationAgencyEmail(data: ShuttleCancellati
         logger.info(`To: ${data.to}`);
         logger.info(`Subject: Reserva de shuttle cancelada: ${data.origin} -> ${data.destination}`);
         logger.info('----------------------------------------------------------------');
-        return { success: true, id: 'simulated_' + Date.now() };
+        return { success: false, error: new Error('Email provider not configured') };
     }
 
     try {
@@ -786,8 +786,8 @@ export async function sendTourInitialNotificationEmail(
             label: data.label,
             to: data.recipientEmail,
             subject,
-            success: true,
-            id: 'simulated_' + Date.now(),
+            success: false,
+            error: new Error('Email provider not configured'),
         };
     }
 
@@ -864,8 +864,8 @@ export async function sendShuttleInitialNotificationEmail(
             label: data.label,
             to: data.recipientEmail,
             subject,
-            success: true,
-            id: 'simulated_' + Date.now(),
+            success: false,
+            error: new Error('Email provider not configured'),
         };
     }
 
@@ -968,15 +968,15 @@ export async function sendTourConfirmationEmails(data: SendConfirmationEmailProp
                 label: customerLabel,
                 to: data.to,
                 subject: data.t('preview', { tourName: data.tourName }),
-                success: true,
-                id: 'simulated_' + Date.now(),
+                success: false,
+                error: new Error('Email provider not configured'),
             },
             {
                 label: adminLabel,
                 to: adminEmail,
                 subject: adminSubject,
-                success: true,
-                id: 'simulated_' + Date.now(),
+                success: false,
+                error: new Error('Email provider not configured'),
             },
         ];
         if (agencyEmail) {
@@ -984,11 +984,11 @@ export async function sendTourConfirmationEmails(data: SendConfirmationEmailProp
                 label: agencyLabel,
                 to: agencyEmail,
                 subject: agencySubject,
-                success: true,
-                id: 'simulated_' + Date.now(),
+                success: false,
+                error: new Error('Email provider not configured'),
             });
         }
-        return { success: true, recipients: simulatedRecipients };
+        return { success: false, recipients: simulatedRecipients, error: new Error('Email provider not configured') };
     }
 
     try {
@@ -1116,15 +1116,15 @@ export async function sendShuttleConfirmationEmails(data: SendShuttleConfirmatio
                 label: 'shuttle_customer',
                 to: data.customerEmail,
                 subject: data.t('subject', { origin: data.origin, destination: data.destination }),
-                success: true,
-                id: 'simulated_' + Date.now(),
+                success: false,
+                error: new Error('Email provider not configured'),
             },
             {
                 label: 'shuttle_admin',
                 to: adminEmail,
                 subject: buildShuttleOpsSubject('Nueva reserva de shuttle', data.origin, data.destination, data.travelDate),
-                success: true,
-                id: 'simulated_' + Date.now(),
+                success: false,
+                error: new Error('Email provider not configured'),
             },
         ];
         if (agencyEmail) {
@@ -1132,11 +1132,11 @@ export async function sendShuttleConfirmationEmails(data: SendShuttleConfirmatio
                 label: 'shuttle_agency',
                 to: agencyEmail,
                 subject: buildShuttleOpsSubject('¿Puedes operar este shuttle?', data.origin, data.destination, data.travelDate),
-                success: true,
-                id: 'simulated_' + Date.now(),
+                success: false,
+                error: new Error('Email provider not configured'),
             });
         }
-        return { success: true, recipients: simulatedRecipients };
+        return { success: false, recipients: simulatedRecipients, error: new Error('Email provider not configured') };
     }
 
     try {
