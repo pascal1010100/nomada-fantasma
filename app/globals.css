@@ -1755,3 +1755,9 @@ html.dark .card-lift:hover {
   --nf-exp-duration: 240ms;
   --nf-exp-sonar-period: 7.2s;
 }
+
+/* Keep anchored content clear of the fixed navigation on every viewport. */
+html { scroll-padding-top: calc(var(--nf-page-top) + 12px); }
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { font-size: max(16px, 1em); }
+}

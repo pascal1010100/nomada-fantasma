@@ -124,7 +124,7 @@ export default function Navbar() {
 
       <div
         suppressHydrationWarning
-        className={`fixed left-0 right-0 top-0 z-[90] pt-[env(safe-area-inset-top)] transition-colors duration-300 motion-reduce:transition-none ${scrolled || !hasHero
+        className={`fixed left-0 right-0 top-0 z-[90] pt-[env(safe-area-inset-top)] transition-[background-color,border-color,box-shadow] duration-300 motion-reduce:transition-none ${scrolled || !hasHero
           ? "bg-background/90 backdrop-blur-xl border-b border-border/60 shadow-sm"
           : "bg-transparent border-b border-transparent"
           }`}
@@ -134,7 +134,7 @@ export default function Navbar() {
             <span className="inline-flex h-8 w-8 shrink-0 items-center sm:h-9 sm:w-9 justify-center rounded-full border border-primary/20 bg-card/70 transition-colors group-hover:border-primary/50">
               <Ghost aria-hidden="true" className="h-4 w-4 text-primary" />
             </span>
-            <span className="text-sm font-semibold leading-tight tracking-[-0.035em] [overflow-wrap:normal]">{t("brandName")}</span>
+            <span className="min-w-0 text-sm font-semibold leading-tight tracking-[-0.035em] max-[360px]:text-xs">{t("brandName")}</span>
           </Link>
 
           <ul className="hidden items-center gap-1 xl:flex">
@@ -158,7 +158,7 @@ export default function Navbar() {
             <li className="pl-1"><ThemeToggle /></li>
           </ul>
 
-          <div className="flex shrink-0 items-center gap-1 xl:hidden">
+          <div className="flex shrink-0 items-center gap-1 max-[360px]:gap-0.5 xl:hidden">
             <LanguageSwitcher compact />
             <ThemeToggle compact />
             <button
@@ -214,7 +214,7 @@ export default function Navbar() {
                     <X className="h-5 w-5" />
                   </button>
                 </div>
-                <ul className="grid min-h-0 gap-1 overflow-y-auto p-3">
+                <ul className="grid min-h-0 gap-1 overflow-y-auto overscroll-contain p-3">
                   {getLinks(t).map(({ href, label, icon: Icon }) => {
                     const active = isActive(href);
                     const localizedHref = href === "/" ? `/${locale}` : `/${locale}${href}`;
