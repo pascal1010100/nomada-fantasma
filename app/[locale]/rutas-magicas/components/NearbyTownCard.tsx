@@ -28,7 +28,7 @@ export default function NearbyTownCard({ town, locale }: NearbyTownCardProps) {
     <Link
       href={`/${locale}/rutas-magicas/lago-atitlan/${town.slug}`}
       prefetch={false}
-      className="group relative flex min-h-[300px] overflow-hidden rounded-2xl border border-white/10 bg-gray-950 shadow-sm outline-none transition duration-300 motion-safe:hover:-translate-y-0.5 hover:border-cyan-300/40 hover:shadow-md focus-visible:ring-2 focus-visible:ring-cyan-300/70 sm:min-h-[340px]"
+      className="group relative flex min-h-[300px] overflow-hidden rounded-[24px] border border-white/10 bg-gray-950 shadow-sm outline-none transition duration-300 motion-safe:hover:-translate-y-0.5 hover:border-cyan-300/40 hover:shadow-md focus-visible:ring-2 focus-visible:ring-cyan-300/70 motion-safe:active:scale-[0.99] motion-reduce:transition-none sm:min-h-[340px]"
     >
       <Image src={town.coverImage?.trim() || "/images/placeholder.svg"} alt="" fill sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw" className="object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-[1.035]" />
       <div className="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-950/45 to-gray-950/5" aria-hidden="true" />

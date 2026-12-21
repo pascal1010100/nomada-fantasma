@@ -4,7 +4,9 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import { MessageCircle, Globe, Compass, MapPin } from 'lucide-react';
 import { Guide } from '../lago-atitlan/data';
-import BookingModal from './BookingModal';
+import dynamic from 'next/dynamic';
+import { cardAction } from '@/app/components/ui/cardStyles';
+const BookingModal = dynamic(() => import('./BookingModal'), { ssr: false });
 import { trackEvent } from '../../../lib/analytics';
 import { useTranslations } from 'next-intl';
 
@@ -99,13 +101,13 @@ const GuideCard: React.FC<GuideCardProps> = ({ guide }) => {
                         <p className="text-sm font-semibold text-foreground">{bookingNoteLabel}</p>
                         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{bookingNote}</p>
                     </div>
-                    <button type="button" onClick={handleOpenBooking} className="inline-flex min-h-[48px] w-full shrink-0 items-center justify-center gap-2 rounded-full border border-[#a9eaf0] bg-[#97e5ec] px-6 text-sm font-semibold text-[#080f13] transition-colors hover:bg-[#b4eef0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none sm:w-auto">
+                    <button type="button" onClick={handleOpenBooking} className={`${cardAction} shrink-0 border-[#a9eaf0] bg-[#97e5ec] text-[#080f13] hover:bg-[#b4eef0]`}>
                         <MessageCircle aria-hidden="true" className="h-4 w-4 shrink-0" />{requestBookingLabel}
                     </button>
                 </div>
             </article>
 
-            <BookingModal
+            {isModalOpen && <BookingModal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 guideId={guide.id}
@@ -113,7 +115,7 @@ const GuideCard: React.FC<GuideCardProps> = ({ guide }) => {
                 guidePhone={guide.contact}
                 guideTown={guide.townName}
                 services={services}
-            />
+            />}
         </>
     );
 };

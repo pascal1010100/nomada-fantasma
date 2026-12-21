@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { cardAction, cardSurface } from "@/app/components/ui/cardStyles";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, Compass, MapPin } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -28,7 +29,7 @@ export default function RouteCard({ route, featured = false }: RouteCardProps) {
 
   return (
     <article data-route-card={route.slug} className={cn(
-      "group relative isolate flex h-full min-w-0 flex-col overflow-hidden rounded-[24px] border bg-card text-foreground",
+      cardSurface,
       featured ? "border-primary/25 shadow-[0_10px_40px_-24px_hsl(var(--primary)/0.3)]" : "border-border/80",
       !soon && "transition-[border-color,box-shadow] duration-300 hover:border-primary/50 hover:shadow-[0_12px_40px_-22px_hsl(var(--primary)/0.28)] focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/30 motion-reduce:transition-none"
     )}>
@@ -71,7 +72,7 @@ export default function RouteCard({ route, featured = false }: RouteCardProps) {
           {route.entityType !== "town" && (
             <span className="inline-flex items-center gap-1.5"><Compass aria-hidden="true" className="h-4 w-4 text-primary" />{t(`regions.${route.region}`)}</span>
           )}
-          {!vibe && <span className="inline-flex items-center gap-1.5"><CalendarDays aria-hidden="true" className="h-4 w-4 text-primary" />{route.durationDays} {route.durationDays === 1 ? t("day") : t("days")}</span>}
+          {route.entityType !== "town" && !vibe && <span className="inline-flex items-center gap-1.5"><CalendarDays aria-hidden="true" className="h-4 w-4 text-primary" />{route.durationDays} {route.durationDays === 1 ? t("day") : t("days")}</span>}
         </div>}
         {soon ? (
           <div className="mt-auto flex min-h-[44px] items-center gap-2 border-t border-border/70 pt-3 text-sm font-medium text-muted-foreground">
@@ -80,8 +81,8 @@ export default function RouteCard({ route, featured = false }: RouteCardProps) {
           </div>
         ) : (
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
-            <span className="text-xs text-muted-foreground">{vibe ? t("viewFullGuide") : <>{t("from")} <strong className="text-base font-semibold text-foreground">{Number.isFinite(route.price) && route.price > 0 ? `Q${route.price.toLocaleString(locale)}` : (locale === "es" ? "Consultar precio" : "Request a quote")}</strong></>}</span>
-            <Link href={href} aria-label={t("viewDetailsOf", { title })} className="group/link inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 text-sm font-semibold text-foreground transition-colors after:absolute after:inset-0 after:z-20 after:rounded-[24px] after:content-[''] group-hover:border-primary/60 group-hover:bg-primary/10 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none">
+            <span className="text-xs text-muted-foreground">{route.entityType === "town" || vibe ? t("viewFullGuide") : <>{t("from")} <strong className="text-base font-semibold text-foreground">{Number.isFinite(route.price) && route.price > 0 ? `Q${route.price.toLocaleString(locale)}` : (locale === "es" ? "Consultar precio" : "Request a quote")}</strong></>}</span>
+            <Link href={href} aria-label={t("viewDetailsOf", { title })} className={cn(cardAction, "border-primary/30 bg-primary/5 text-foreground after:absolute after:inset-0 after:z-20 after:rounded-[24px] after:content-[''] group-hover:border-primary/60 group-hover:bg-primary/10")}>
               {t("viewDestination")}<ArrowUpRight aria-hidden="true" className="h-4 w-4 text-primary transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-focus-within:-translate-y-0.5 group-focus-within:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
             </Link>
           </div>

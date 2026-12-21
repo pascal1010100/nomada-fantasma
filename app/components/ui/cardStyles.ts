@@ -1,0 +1,2 @@
+export const cardSurface = "group relative isolate flex h-full min-w-0 flex-col overflow-hidden rounded-[24px] border bg-card text-foreground";
+export const cardAction = "inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-safe:active:scale-[0.98] motion-reduce:transition-none sm:w-auto";
