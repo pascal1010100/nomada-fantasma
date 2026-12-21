@@ -1,322 +1,42 @@
 "use client";
+import Image from "next/image";
+import Link from "next/link";
+import { useLocale,useTranslations } from "next-intl";
+import { motion,useReducedMotion } from "framer-motion";
+import { ArrowUpRight,Mail,MessageCircle,MapPin,Compass } from "lucide-react";
+import { CONTACT_INFO } from "@/app/lib/constants";
+import { useState } from "react";
 
-import React, { useState } from 'react';
-import TerritoryHero from '@/app/components/TerritoryHero';
-import { motion, useReducedMotion } from 'framer-motion';
-import {
-  Mail,
-  MapPin,
-  Send,
-  Clock,
-  Globe,
-  User,
-  MessageSquare,
-  Sparkles,
-  ChevronRight,
-  Instagram,
-  Facebook,
-  Twitter,
-  Github
-} from 'lucide-react';
-import { RippleButton, FloatingInput } from '@/app/components/ui';
-import { useTranslations } from 'next-intl';
-import { CONTACT_INFO } from '@/app/lib/constants';
-
-const ContactoClient = () => {
-
-  const t = useTranslations('Contact');
-  const reduceMotion = useReducedMotion();
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    message: ''
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    // Simulación de envío
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    setIsSubmitting(false);
-    setSubmitted(true);
-    setFormData({ name: '', email: '', message: '' });
-  };
-
-  const contactCards = [
-    {
-      icon: <MessageSquare className="h-6 w-6" />,
-      title: t('cardChat.title'),
-      description: t('cardChat.desc'),
-      action: t('cardChat.action'),
-      color: "bg-blue-500",
-      href: CONTACT_INFO.whatsappLink,
-      isExternal: true
-    },
-    {
-      icon: <Mail className="h-6 w-6" />,
-      title: t('cardMail.title'),
-      description: t('cardMail.desc'),
-      action: t('cardMail.action'),
-      color: "bg-purple-500",
-      href: `mailto:${CONTACT_INFO.email}`,
-      isExternal: false
-    },
-    {
-      icon: <MapPin className="h-6 w-6" />,
-      title: t('cardVisit.title'),
-      description: t('cardVisit.desc'),
-      action: t('cardVisit.action'),
-      color: "bg-cyan-500",
-      href: "",
-      isExternal: false
-    }
-  ];
-
-  return (
-    <div className="min-h-screen nf-page-safe-loose pb-20 bg-background overflow-hidden relative isolate">
-      {/* Background Decorative Elements */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none -z-10">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-accent/10 rounded-full blur-[120px]" />
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="mb-10">
-          <TerritoryHero image="/images/rutas/santa-cruz.jpg" badge={t('badge')} title={<>{t('titleTop')}<span className="block text-[#b4e5df]">{t('titleGradient')}</span></>} description={t('description')}>
-            <a href={CONTACT_INFO.whatsappLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[52px] items-center gap-3 rounded-full bg-[#b4e5df] px-7 text-sm font-semibold text-[#08151c]"><MessageSquare className="h-4 w-4"/>WhatsApp</a>
-            <a href="#contact-message" className="inline-flex min-h-[52px] items-center rounded-full border border-white/40 bg-black/20 px-7 text-sm font-medium text-white">{t('formTitle')}</a>
-          </TerritoryHero>
-        </div>
-
-        {/* Contact Method Cards */}
-        <div className="grid grid-cols-1 divide-y divide-border/70 border-y border-border/70 mb-10 md:mb-16 md:grid-cols-3 md:divide-x md:divide-y-0">
-          {contactCards.map((card, index) => (
-            <motion.div
-              key={index}
-              className="group relative isolate p-6 sm:p-8 transition-colors hover:bg-primary/5"
-              initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 + index * 0.1 }}
-              
-            >
-              <div className={"w-12 h-12 rounded-full flex items-center justify-center text-primary mb-6 border border-primary/25 bg-primary/10"}>
-                {card.icon}
-              </div>
-              <h3 className="text-xl font-bold mb-3">{card.title}</h3>
-              <p className="text-muted-foreground mb-6 text-sm leading-relaxed">
-                {card.description}
-              </p>
-              {card.href ? (
-                <a href={card.href} target={card.isExternal ? "_blank" : "_self"} rel="noopener noreferrer" className="flex items-center text-sm font-bold text-primary group-hover:gap-2 transition-all">
-                  {card.action} <ChevronRight className="h-4 w-4" />
-                </a>
-              ) : (
-                <button className="flex items-center text-sm font-bold text-primary group-hover:gap-2 transition-all">
-                  {card.action} <ChevronRight className="h-4 w-4" />
-                </button>
-              )}
-            </motion.div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-5 lg:gap-8 items-start">
-          {/* Contact Form */}
-          <motion.div
-            id="contact-message" className="scroll-mt-28 bg-card rounded-[24px] border border-border/80 p-5 sm:p-8 md:p-10"
-            initial={reduceMotion ? false : { opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.6 }}
-          >
-            <div className="mb-8">
-              <span className="text-xs font-bold uppercase tracking-widest text-primary mb-2 block">{t('formBadge')}</span>
-              <h2 className="text-3xl font-bold">{t('formTitle')}</h2>
-              <p className="text-muted-foreground mt-2">{t('formDesc')}</p>
-            </div>
-
-            {submitted ? (
-              <motion.div
-                className="bg-primary/10 border border-primary/20 p-8 rounded-2xl text-center"
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-              >
-                <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center text-white mx-auto mb-4">
-                  <Sparkles className="h-8 w-8" />
-                </div>
-                <h3 className="text-xl font-bold mb-2">{t('formSuccess')}</h3>
-                <button
-                  onClick={() => setSubmitted(false)}
-                  className="text-primary font-bold hover:underline"
-                >
-                  {t('btnProtocol')}
-                </button>
-              </motion.div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <FloatingInput
-                  label={t('formName')}
-                  id="name"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  required
-                  icon={<User className="h-5 w-5" />}
-                />
-                <FloatingInput
-                  label={t('formEmail')}
-                  id="email"
-                  name="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  required
-                  icon={<Mail className="h-5 w-5" />}
-                />
-                <div className="space-y-2">
-                  <label htmlFor="message" className="text-sm font-medium ml-1">{t('formMessage')}</label>
-                  <div className="relative group">
-                    <textarea
-                      id="message"
-                      name="message"
-                      rows={5}
-                      value={formData.message}
-                      onChange={handleChange}
-                      required
-                      className="w-full resize-none rounded-2xl border border-border bg-background p-4 text-sm text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-primary/50 focus:ring-2 focus:ring-primary/30"
-                    ></textarea>
-                  </div>
-                </div>
-                <RippleButton
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full py-4 text-lg font-bold"
-                >
-                  {isSubmitting ? (
-                    <span className="flex items-center gap-2">
-                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-2">
-                      {t('formSubmit')} <Send className="h-5 w-5" />
-                    </span>
-                  )}
-                </RippleButton>
-              </form>
-            )}
-          </motion.div>
-
-          {/* Social & Info */}
-          <motion.div
-            className="space-y-8"
-            initial={reduceMotion ? false : { opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.7 }}
-          >
-            <div className="bg-card space-y-6 rounded-[24px] border border-border/80 p-5 sm:p-8">
-              <h3 className="text-2xl font-bold mb-6">{t('infoTitle')}</h3>
-
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary flex-shrink-0">
-                  <MapPin className="h-5 w-5" />
-                </div>
-                <div>
-                  <h4 className="font-bold">{t('infoLocation')}</h4>
-                  <p className="text-muted-foreground text-sm">{t('infoLocationCity')}</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary flex-shrink-0">
-                  <MessageSquare className="h-5 w-5" />
-                </div>
-                <div>
-                  <h4 className="font-bold">WhatsApp Directo</h4>
-                  <a href={CONTACT_INFO.whatsappLink} target="_blank" rel="noopener noreferrer" className="text-muted-foreground text-sm hover:text-primary transition-colors">+{CONTACT_INFO.whatsapp}</a>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary flex-shrink-0">
-                  <Mail className="h-5 w-5" />
-                </div>
-                <div>
-                  <h4 className="font-bold">{t('infoEmail')}</h4>
-                  <a href={`mailto:${CONTACT_INFO.email}`} className="text-muted-foreground text-sm hover:text-primary transition-colors">{CONTACT_INFO.email}</a>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary flex-shrink-0">
-                  <Clock className="h-5 w-5" />
-                </div>
-                <div>
-                  <h4 className="font-bold">{t('infoSchedule')}</h4>
-                  <p className="text-muted-foreground text-sm">{t('infoScheduleWeek')}</p>
-                  <p className="text-muted-foreground text-sm">{t('infoScheduleSat')}</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-card rounded-[24px] border border-border/80 p-5 sm:p-8">
-              <h3 className="text-xl font-bold mb-6">{t('infoSocial')}</h3>
-              <div className="flex gap-4">
-                {[
-                  { icon: <Instagram className="h-5 w-5" />, color: "hover:bg-pink-500" },
-                  { icon: <Facebook className="h-5 w-5" />, color: "hover:bg-blue-600" },
-                  { icon: <Twitter className="h-5 w-5" />, color: "hover:bg-cyan-400" },
-                  { icon: <Github className="h-5 w-5" />, color: "hover:bg-slate-800" }
-                ].map((social, i) => (
-                  <button
-                    key={i}
-                    className={`flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-background/70 transition-all ${social.color} hover:scale-110 hover:text-white active:scale-95`}
-                  >
-                    {social.icon}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Newsletter Minimal */}
-            <div className="bg-primary/20 p-8 rounded-3xl border border-primary/20 relative overflow-hidden group">
-              <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                <Globe className="w-24 h-24 rotate-12" />
-              </div>
-              <h3 className="text-xl font-bold mb-2">Ghost Nomad Syndicate</h3>
-              <p className="mb-4 text-sm text-foreground/75">Recibe actualizaciones tácticas y nuevas rutas antes que nadie.</p>
-              <div className="flex gap-2">
-                <input
-                  type="email"
-                  placeholder="Tu correo de élite..."
-                  className="w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-primary/40"
-                />
-                <button className="rounded-xl bg-foreground p-2 text-background transition-all hover:scale-105 active:scale-95">
-                  <ChevronRight className="h-5 w-5" />
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </div>
-
-      {/* Aesthetic styling */}
-      <style jsx>{`
-        @keyframes gradient {
-          0% { background-position: 0% 50%; }
-          50% { background-position: 100% 50%; }
-          100% { background-position: 0% 50%; }
-        }
-        .animate-gradient {
-          animation: gradient 8s linear infinite;
-        }
-      `}</style>
-    </div>
-  );
-};
-
-export default ContactoClient;
+export default function ContactoClient(){
+ const t=useTranslations("Contact"),locale=useLocale(),es=locale==="es",reduced=useReducedMotion();
+ const [name,setName]=useState(""),[email,setEmail]=useState(""),[message,setMessage]=useState("");
+ return <div className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 pb-20 sm:px-6 lg:px-8">
+ <section className="relative isolate grid overflow-hidden rounded-[28px] border border-border/80 bg-card/70 lg:grid-cols-[1fr_1fr]">
+ <div className="relative isolate flex min-h-[540px] flex-col justify-end overflow-hidden px-7 py-12 text-[#f0f5f2] sm:px-12 lg:min-h-[740px] lg:px-14">
+ <Image src="/images/rutas/santa-cruz.jpg" alt="" fill priority sizes="(min-width:1024px) 50vw,100vw" className="object-cover"/>
+ <div className="absolute inset-0 bg-gradient-to-t from-[#07151c] via-[#07151c]/70 to-[#07151c]/15"/>
+ <svg aria-hidden="true" viewBox="0 0 500 700" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full text-[#b4e5df]">
+ <g transform="translate(340 200)" fill="none" stroke="currentColor">{[35,70,110,155].map(r=><circle key={r} r={r} strokeOpacity=".4" strokeDasharray={r===110?"3 7":undefined}/>)}<path d="M-170 0H170M0-170V170" strokeOpacity=".3"/><circle r="4" fill="currentColor"/><motion.circle r="155" initial={false} animate={reduced?{opacity:.3}:{opacity:[.55,0],scale:[.25,1]}} transition={{duration:4,repeat:reduced?0:2}}/></g>
+ </svg>
+ <div className="relative"><div className="mb-7 flex items-center gap-3 text-xs uppercase tracking-[.2em] text-[#b4e5df]"><span className="h-px w-8 bg-current"/>{t("badge")} · Atitlán</div>
+ <h1 className="text-[clamp(3rem,5.5vw,5.6rem)] font-semibold leading-[.99] tracking-[-.055em]">{es?"Detrás de cada ruta,":"Behind every route,"}<span className="mt-2 block text-[#b4e5df]">{es?"estamos contigo.":"we’re here for you."}</span></h1>
+ <p className="mt-6 max-w-lg leading-relaxed text-[#d9e5e3]">{t("description")}</p>
+ <a href={CONTACT_INFO.whatsappLink} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex min-h-12 items-center gap-3 rounded-full bg-[#b4e5df] px-6 font-semibold text-[#07151c]"><MessageCircle size={19}/>WhatsApp<ArrowUpRight size={16}/></a>
+ <div className="mt-10 flex items-center justify-between border-t border-white/20 pt-5 text-xs uppercase tracking-widest text-[#d9e5e3]"><span>Atitlán · Guatemala</span><Compass size={20}/></div></div>
+ </div>
+ <div className="relative flex flex-col justify-center px-7 py-12 sm:px-12 lg:px-16">
+ <span className="text-xs uppercase tracking-[.2em] text-primary">{t("formBadge")}</span>
+ <h2 className="mt-4 text-4xl font-semibold tracking-[-.045em]">{t("formTitle")}</h2>
+ <p className="mt-4 text-muted-foreground">{es?"Cuéntanos qué tienes en mente. Abre WhatsApp con tu mensaje preparado o escríbenos por correo.":"Tell us what you have in mind. Open WhatsApp with your message ready, or email us."}</p>
+ <form className="mt-8 space-y-6" onSubmit={e=>{e.preventDefault();const url=new URL(CONTACT_INFO.whatsappLink);url.searchParams.set("text",name+"\n"+email+"\n\n"+message);window.location.assign(url.toString());}}>
+ <label className="block text-sm font-medium">{t("formName")}<input required value={name} onChange={e=>setName(e.target.value)} autoComplete="name" className="mt-2 block w-full border-b border-border bg-transparent px-1 py-3 text-foreground outline-none focus:border-primary"/></label>
+ <label className="block text-sm font-medium">{t("formEmail")}<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" className="mt-2 block w-full border-b border-border bg-transparent px-1 py-3 text-foreground outline-none focus:border-primary"/></label>
+ <label className="block text-sm font-medium">{t("formMessage")}<textarea required rows={4} value={message} onChange={e=>setMessage(e.target.value)} className="mt-2 block w-full resize-y rounded-xl border border-border bg-background/60 p-3 text-foreground outline-none focus:border-primary"/></label>
+ <button type="submit" className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-primary px-6 font-semibold text-primary-foreground">{es?"Continuar en WhatsApp":"Continue in WhatsApp"}<ArrowUpRight size={18}/></button>
+ </form>
+ <a href={`mailto:${CONTACT_INFO.email}`} className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-primary"><Mail size={17}/>{CONTACT_INFO.email}</a>
+ </div>
+ </section>
+ <section className="grid gap-8 py-16 lg:grid-cols-[1fr_1fr] lg:px-12 lg:py-24"><div><span className="text-xs uppercase tracking-[.2em] text-primary">Nómada Fantasma</span><h2 className="mt-5 text-4xl font-semibold tracking-[-.045em]">{es?"Conecta con el territorio.":"Connect with the territory."}</h2></div><div className="divide-y divide-border border-y border-border"><Link href={`/${locale}/mapa`} className="flex min-h-20 items-center gap-4 py-4"><MapPin className="text-primary"/><div className="flex-1"><h3 className="font-semibold">{t("cardVisit.action")}</h3><p className="text-sm text-muted-foreground">{t("cardVisit.desc")}</p></div><ArrowUpRight size={18}/></Link><a href={`mailto:${CONTACT_INFO.email}`} className="flex min-h-20 items-center gap-4 py-4"><Mail className="text-primary"/><div className="flex-1"><h3 className="font-semibold">{t("cardMail.title")}</h3><p className="text-sm text-muted-foreground">{CONTACT_INFO.email}</p></div><ArrowUpRight size={18}/></a></div></section>
+ </div>;
+}

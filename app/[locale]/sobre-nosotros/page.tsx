@@ -1,251 +1,70 @@
-"use client"
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { useRef } from "react";
+import { ArrowUpRight, Compass, MapPin, Calendar, MessageCircle } from "lucide-react";
 
-import React from 'react'
-import TerritoryHero from '@/app/components/TerritoryHero'
-import { useLocale } from 'next-intl'
-import { motion, useReducedMotion } from 'framer-motion'
-import { Rocket, Users, Heart, Calendar, Star, Compass, MapPin, MessageCircle } from 'lucide-react'
-import Link from 'next/link'
-import { RippleButton } from '@/app/components/ui'
-import { useTranslations } from 'next-intl'
-
-const AboutPage = () => {
-  const t = useTranslations('About')
-  const locale = useLocale()
-  const reduceMotion = useReducedMotion()
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1
-      }
-    }
-  }
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0 }
-  }
-
-  const features = [
-    {
-      icon: <Star className="w-6 h-6" />,
-      title: t('features.curated.title'),
-      description: t('features.curated.desc')
-    },
-    {
-      icon: <Calendar className="w-6 h-6" />,
-      title: t('features.booking.title'),
-      description: t('features.booking.desc')
-    },
-    {
-      icon: <Users className="w-6 h-6" />,
-      title: t('features.guides.title'),
-      description: t('features.guides.desc')
-    },
-    {
-      icon: <Rocket className="w-6 h-6" />,
-      title: t('features.transport.title'),
-      description: t('features.transport.desc')
-    }
-  ]
-  const steps = [
-    {
-      icon: <Compass className="w-6 h-6" />,
-      title: t('steps.explore.title'),
-      description: t('steps.explore.desc')
-    },
-    {
-      icon: <MapPin className="w-6 h-6" />,
-      title: t('steps.choose.title'),
-      description: t('steps.choose.desc')
-    },
-    {
-      icon: <Calendar className="w-6 h-6" />,
-      title: t('steps.book.title'),
-      description: t('steps.book.desc')
-    },
-    {
-      icon: <MessageCircle className="w-6 h-6" />,
-      title: t('steps.support.title'),
-      description: t('steps.support.desc')
-    }
-  ]
-  const services = [
-    { title: t('services.tours.title'), description: t('services.tours.desc') },
-    { title: t('services.shuttles.title'), description: t('services.shuttles.desc') },
-    { title: t('services.routes.title'), description: t('services.routes.desc') },
-    { title: t('services.stays.title'), description: t('services.stays.desc') },
-    { title: t('services.guides.title'), description: t('services.guides.desc') },
-    { title: t('services.map.title'), description: t('services.map.desc') },
-    { title: t('services.chat.title'), description: t('services.chat.desc') },
-    { title: t('services.support.title'), description: t('services.support.desc') }
-  ]
-
-  return (
-    <div className="relative min-h-screen overflow-hidden bg-background">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[720px] bg-[radial-gradient(ellipse_at_75%_15%,hsl(var(--primary)/0.12),transparent_65%)]" />
-
-      <div className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-        <TerritoryHero image="/images/rutas/atitlan.jpg" badge={t('badge')} title={<>{t('titleTop')}<span className="block text-[#b4e5df]">{t('titleGradient')}</span></>} description={t('description')}>
-          <Link href={`/${locale}/rutas-magicas`} className="inline-flex min-h-[52px] items-center rounded-full bg-[#b4e5df] px-7 text-sm font-semibold text-[#08151c]">{t('btnExplore')}</Link>
-          <Link href={`/${locale}/contacto`} className="inline-flex min-h-[52px] items-center rounded-full border border-white/40 bg-black/20 px-7 text-sm font-medium text-white">{t('btnContact')}</Link>
-        </TerritoryHero>
-      </div>
-
-      {/* Philosophy Section */}
-      <section className="py-24 relative z-10">
-        <div className="container px-4 mx-auto">
-          <div className="max-w-4xl mx-auto text-center">
-            <motion.div
-              initial={{ opacity: 0, y: 50 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8 }}
-            >
-              <h2 className="text-3xl md:text-5xl font-bold mb-8">{t('philosophyTitle')}</h2>
-              <p className="text-lg text-muted-foreground leading-relaxed">
-                {t('philosophyDesc')}
-              </p>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* A connected, decorative journey rather than independent cards. */}
-      <section className="relative mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-        <div className="relative isolate overflow-hidden rounded-[28px] border border-border/80 bg-card/70 px-6 py-12 sm:px-12 lg:px-16 lg:py-20">
-          <div aria-hidden="true" className="nf-grid pointer-events-none absolute inset-0 opacity-50" />
-          <div aria-hidden="true" className="nf-vignette pointer-events-none absolute inset-0" />
-          <div className="relative max-w-2xl">
-            <h2 className="text-[clamp(2rem,5vw,4rem)] font-semibold leading-tight tracking-[-0.045em]">{t('stepsTitle')}</h2>
-            <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{t('stepsDesc')}</p>
-          </div>
-          <div className="relative mt-12 lg:mt-16">
-            <svg aria-hidden="true" viewBox="0 0 1000 380" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 hidden h-full w-full overflow-visible text-primary lg:block">
-              <g fill="none" stroke="currentColor" strokeWidth="0.8" opacity=".18">
-                {Array.from({length:8},(_,i)=><path key={i} d="M-40 330Q190 10 350 130T720 160T1050 30" transform={`translate(0 ${i*18-80})`} />)}
-              </g>
-              <path d="M30 36 C180 36 180 210 280 210 S430 36 530 36 S680 210 780 210" fill="none" stroke="currentColor" strokeOpacity=".3" strokeDasharray="3 8" />
-              <motion.path d="M30 36 C180 36 180 210 280 210 S430 36 530 36 S680 210 780 210" fill="none" stroke="currentColor" strokeWidth="1.6" initial={reduceMotion ? false : {pathLength:0}} whileInView={{pathLength:1}} viewport={{once:true}} transition={{duration:reduceMotion ? 0 : 2.4,ease:"easeInOut"}} />
-            </svg>
-            <ol className="relative grid gap-8 border-l border-primary/30 pl-6 lg:min-h-[380px] lg:grid-cols-4 lg:gap-5 lg:border-0 lg:pl-0">
-              {steps.map((step,index)=>(
-                <li key={index} className={`relative lg:pl-1 ${index%2 ? "lg:pt-[174px]" : ""}`}>
-                  <div className="absolute -left-[30px] top-5 h-3 w-3 rounded-full border border-primary bg-background lg:hidden" />
-                  <div className="mb-4 flex h-[72px] items-center gap-3">
-                    <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-primary/40 bg-background text-primary shadow-[0_0_24px_hsl(var(--primary)/0.16)]">{step.icon}</div>
-                    <span aria-hidden="true" className="text-xs tracking-[0.18em] text-muted-foreground">{String(index+1).padStart(2,"0")}</span>
-                  </div>
-                  <h3 className="text-xl font-semibold tracking-tight">{step.title}</h3>
-                  <p className="mt-2 max-w-[15rem] text-sm leading-relaxed text-muted-foreground">{step.description}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-      </section>
-
-      {/* Services Section */}
-      <section className="py-24">
-        <div className="container px-4 mx-auto">
-          <div className="max-w-4xl mx-auto text-center mb-12">
-            <h2 className="text-3xl md:text-5xl font-bold mb-6">{t('servicesTitle')}</h2>
-            <p className="text-lg text-muted-foreground">{t('servicesDesc')}</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            {services.map((service, index) => (
-              <motion.div
-                key={index}
-                className="rounded-[24px] bg-card p-6 border border-border/80"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.04 }}
-              >
-                <h3 className="text-lg font-semibold mb-2">{service.title}</h3>
-                <p className="text-sm text-muted-foreground">{service.description}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Features Grid */}
-      <section className="py-24">
-        <div className="container px-4 mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-5xl font-bold">{t('featuresTitle')}</h2>
-          </div>
-          <motion.div
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8"
-            variants={containerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-          >
-            {features.map((feature, index) => (
-              <motion.div
-                key={index}
-                variants={itemVariants}
-                className="p-8 glass-enhanced rounded-2xl border border-white/5 hover:border-primary/30 transition-all duration-300 group text-center"
-              >
-                <div className="w-16 h-16 bg-primary/10 rounded-xl flex items-center justify-center mb-6 text-primary group-hover:scale-110 transition-transform mx-auto">
-                  {feature.icon}
-                </div>
-                <h3 className="text-xl font-bold mb-4">{feature.title}</h3>
-                <p className="text-muted-foreground leading-relaxed">
-                  {feature.description}
-                </p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-24">
-        <div className="container px-4 mx-auto">
-          <motion.div
-            className="p-12 md:p-20 glass-enhanced rounded-[3rem] border border-primary/20 relative overflow-hidden text-center"
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-          >
-            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[100px] -mr-32 -mt-32" />
-            <div className="absolute bottom-0 left-0 w-64 h-64 bg-accent/10 blur-[100px] -ml-32 -mb-32" />
-
-            <Heart className="w-16 h-16 text-primary mx-auto mb-8 motion-safe:animate-pulse" />
-            <h2 className="text-3xl md:text-6xl font-bold mb-8">{t('ctaTitle')}</h2>
-            <p className="text-muted-foreground mb-10 max-w-xl mx-auto">
-              {t('ctaDesc')}
-            </p>
-            <div className="flex justify-center gap-4">
-              <Link href="/rutas-magicas">
-                <RippleButton className="px-10 py-5 text-xl font-bold min-w-[200px]">
-                  {t('ctaAction')}
-                </RippleButton>
-              </Link>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Gradient animation CSS */}
-      <style jsx>{`
-        @keyframes gradient {
-          0% { background-position: 0% 50%; }
-          50% { background-position: 100% 50%; }
-          100% { background-position: 0% 50%; }
-        }
-        .animate-gradient {
-          animation: gradient 8s linear infinite;
-        }
-      `}</style>
-    </div>
-  )
+export default function AboutPage(){
+ const t=useTranslations("About"), locale=useLocale(), es=locale==="es", reduced=useReducedMotion();
+ const journey=useRef<HTMLElement>(null);
+ const {scrollYProgress}=useScroll({target:journey,offset:["start 80%","end 70%"]});
+ const progress=useTransform(scrollYProgress,[0,1],[0,1]);
+ const chapters=[
+ {key:"explore",image:"/images/rutas/atitlan.jpg",icon:Compass,services:["map","routes"],href:"mapa"},
+ {key:"choose",image:"/images/rutas/san-juan.jpg",icon:MapPin,services:["tours","stays"],href:"rutas-magicas"},
+ {key:"book",image:"/images/rutas/antigua.jpg",icon:Calendar,services:["shuttles","guides"],href:"shuttles"},
+ {key:"support",image:"/images/rutas/santa-cruz.jpg",icon:MessageCircle,services:["chat","support"],href:"contacto"}
+ ] as const;
+ return <div className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 pb-20 sm:px-6 lg:px-8">
+ <section className="relative isolate grid min-h-[620px] overflow-hidden rounded-[28px] border border-border/80 bg-card/70 lg:grid-cols-[1.05fr_1fr]">
+ <div aria-hidden="true" className="nf-grid absolute inset-0 opacity-50"/>
+ <div className="relative z-10 flex flex-col justify-center px-7 py-14 sm:px-12 lg:px-16">
+ <span className="mb-8 flex items-center gap-3 text-xs uppercase tracking-[.22em] text-primary"><span className="h-px w-8 bg-current"/>{t("badge")} · Atitlán</span>
+ <h1 className="text-[clamp(3rem,6.2vw,6.5rem)] font-semibold leading-[.98] tracking-[-.06em]">{es?"Viajar empieza":"Travel begins"}<span className="mt-2 block text-primary">{es?"por descubrir.":"with discovery."}</span></h1>
+ <p className="mt-7 max-w-lg text-lg leading-relaxed text-muted-foreground">{t("description")}</p>
+ <Link href={`/${locale}/rutas-magicas`} className="mt-8 inline-flex min-h-12 w-fit items-center gap-3 rounded-full bg-primary px-6 font-semibold text-primary-foreground">{t("btnExplore")}<ArrowUpRight size={18}/></Link>
+ </div>
+ <div className="relative min-h-[340px] overflow-hidden lg:min-h-full">
+ <Image src="/images/rutas/atitlan.jpg" alt="" fill priority sizes="(min-width:1024px) 50vw,100vw" className="object-cover"/>
+ <div className="absolute inset-0 bg-gradient-to-t from-[#08151c]/80 via-transparent to-[#08151c]/10"/>
+ <svg aria-hidden="true" viewBox="0 0 500 600" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full text-[#c0f3e9]">
+ <g fill="none" stroke="currentColor" strokeWidth=".8" opacity=".5">{Array.from({length:12},(_,i)=><path key={i} d="M-80 440Q140 290 90 160T420 -60" transform={`translate(${i*18} ${i*12})`}/>)}</g>
+ <motion.path d="M90 480Q380 390 230 260T390 100" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 7" initial={false} animate={reduced?{}:{strokeDashoffset:[0,-44]}} transition={{duration:8,repeat:reduced?0:3,ease:"linear"}}/>
+ {[ [90,480],[230,260],[390,100] ].map(([x,y])=><g key={x}><circle cx={x} cy={y} r="14" fill="none" stroke="currentColor"/><circle cx={x} cy={y} r="4" fill="currentColor"/></g>)}
+ </svg>
+ <div className="absolute inset-x-6 bottom-6 flex justify-between text-xs uppercase tracking-widest text-white"><span>Atitlán · Guatemala</span><Compass size={22}/></div>
+ </div>
+ </section>
+ <section className="grid gap-8 py-20 lg:grid-cols-[1fr_1fr] lg:items-end lg:px-12 lg:py-28">
+ <h2 className="max-w-xl text-[clamp(2.3rem,5vw,4.6rem)] font-semibold leading-[1.05] tracking-[-.05em]">{es?"Conocimiento local. Viajes con sentido.":"Local knowledge. Meaningful journeys."}</h2>
+ <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">{t("philosophyDesc")}</p>
+ </section>
+ <section ref={journey} className="relative grid gap-8 lg:grid-cols-[.7fr_1.3fr] lg:gap-16">
+ <div className="lg:sticky lg:top-28 lg:self-start lg:pl-12">
+ <span className="text-xs uppercase tracking-[.22em] text-primary">01 — 04</span>
+ <h2 className="mt-5 text-4xl font-semibold tracking-[-.045em] lg:text-6xl">{t("stepsTitle")}</h2>
+ <p className="mt-5 max-w-sm text-muted-foreground">{t("stepsDesc")}</p>
+ <div className="mt-8 h-px w-full max-w-xs bg-border"><motion.div style={{scaleX:reduced?1:progress,transformOrigin:"left"}} className="h-px bg-primary"/></div>
+ </div>
+ <ol className="relative space-y-12 border-l border-primary/25 pl-5 sm:pl-9">
+ {chapters.map((c,i)=><li key={c.key} className="relative">
+ <span className="absolute -left-[26px] top-8 h-3 w-3 rounded-full border border-primary bg-background sm:-left-[42px]"/>
+ <motion.div initial={reduced?false:{opacity:0,y:24}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={{duration:reduced?0:.65}}>
+ <div className="relative aspect-[16/9] overflow-hidden rounded-[24px] bg-card">
+ <Image src={c.image} alt="" fill sizes="(min-width:1024px) 60vw,100vw" className="object-cover"/>
+ <div className="absolute inset-0 bg-gradient-to-t from-[#07151c]/85 via-transparent to-transparent"/>
+ <div className="absolute bottom-5 left-6 flex items-center gap-3 text-white"><c.icon size={22}/><span className="text-3xl font-semibold tracking-tight">{String(i+1).padStart(2,"0")} / {t(`steps.${c.key}.title`)}</span></div>
+ </div>
+ <p className="mt-5 text-lg leading-relaxed text-muted-foreground">{t(`steps.${c.key}.desc`)}</p>
+ <div className="mt-5 divide-y divide-border border-y border-border">{c.services.map(s=><div key={s} className="grid gap-1 py-4 sm:grid-cols-[1fr_1.4fr]"><h3 className="font-semibold">{t(`services.${s}.title`)}</h3><p className="text-sm text-muted-foreground">{t(`services.${s}.desc`)}</p></div>)}</div>
+ <Link href={`/${locale}/${c.href}`} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary">{es?"Explorar":"Explore"}<ArrowUpRight size={16}/></Link>
+ </motion.div></li>)}
+ </ol>
+ </section>
+ <section className="relative mt-24 overflow-hidden rounded-[28px] border border-border bg-card px-7 py-16 sm:px-12 lg:px-20">
+ <div aria-hidden="true" className="nf-grid absolute inset-0 opacity-40"/>
+ <div className="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between"><div><h2 className="text-4xl font-semibold tracking-[-.045em]">{t("ctaTitle")}</h2><p className="mt-4 text-muted-foreground">{t("ctaDesc")}</p></div><Link href={`/${locale}/rutas-magicas`} className="inline-flex min-h-12 w-fit items-center gap-3 rounded-full bg-primary px-7 font-semibold text-primary-foreground">{t("ctaAction")}<ArrowUpRight size={18}/></Link></div>
+ </section></div>;
 }
-
-export default AboutPage
