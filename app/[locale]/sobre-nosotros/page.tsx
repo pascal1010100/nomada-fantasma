@@ -161,32 +161,36 @@ const AboutPage = () => {
         </div>
       </section>
 
-      {/* Steps Section */}
-      <section className="relative py-16 md:py-24 bg-primary/5">
-        <div className="container px-4 mx-auto">
-          <div className="max-w-4xl mx-auto text-center mb-12">
-            <h2 className="text-3xl md:text-5xl font-bold mb-6">{t('stepsTitle')}</h2>
-            <p className="text-lg text-muted-foreground">{t('stepsDesc')}</p>
+      {/* A connected, decorative journey rather than independent cards. */}
+      <section className="relative mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+        <div className="relative isolate overflow-hidden rounded-[28px] border border-border/80 bg-card/70 px-6 py-12 sm:px-12 lg:px-16 lg:py-20">
+          <div aria-hidden="true" className="nf-grid pointer-events-none absolute inset-0 opacity-50" />
+          <div aria-hidden="true" className="nf-vignette pointer-events-none absolute inset-0" />
+          <div className="relative max-w-2xl">
+            <h2 className="text-[clamp(2rem,5vw,4rem)] font-semibold leading-tight tracking-[-0.045em]">{t('stepsTitle')}</h2>
+            <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{t('stepsDesc')}</p>
           </div>
-          <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-            {steps.map((step, index) => (
-              <motion.div
-                key={index}
-                className="relative isolate overflow-hidden rounded-[24px] p-6 sm:p-8 border border-border/80 bg-card text-left"
-                initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.05 }}
-              >
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_100%_0%,hsl(var(--primary)/0.1),transparent_65%)]" />
-                <div className="relative mb-8 flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full border border-primary/25 bg-background text-primary">{step.icon}</div>
-                  <span aria-hidden="true" className="text-3xl font-light tracking-tight text-primary/70">{String(index + 1).padStart(2, "0")}</span>
-                </div>
-                <h3 className="text-lg font-semibold mb-2">{step.title}</h3>
-                <p className="text-sm text-muted-foreground">{step.description}</p>
-              </motion.div>
-            ))}
+          <div className="relative mt-12 lg:mt-16">
+            <svg aria-hidden="true" viewBox="0 0 1000 380" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 hidden h-full w-full overflow-visible text-primary lg:block">
+              <g fill="none" stroke="currentColor" strokeWidth="0.8" opacity=".18">
+                {Array.from({length:8},(_,i)=><path key={i} d="M-40 330Q190 10 350 130T720 160T1050 30" transform={`translate(0 ${i*18-80})`} />)}
+              </g>
+              <path d="M30 36 C180 36 180 210 280 210 S430 36 530 36 S680 210 780 210" fill="none" stroke="currentColor" strokeOpacity=".3" strokeDasharray="3 8" />
+              <motion.path d="M30 36 C180 36 180 210 280 210 S430 36 530 36 S680 210 780 210" fill="none" stroke="currentColor" strokeWidth="1.6" initial={reduceMotion ? false : {pathLength:0}} whileInView={{pathLength:1}} viewport={{once:true}} transition={{duration:reduceMotion ? 0 : 2.4,ease:"easeInOut"}} />
+            </svg>
+            <ol className="relative grid gap-8 border-l border-primary/30 pl-6 lg:min-h-[380px] lg:grid-cols-4 lg:gap-5 lg:border-0 lg:pl-0">
+              {steps.map((step,index)=>(
+                <li key={index} className={`relative lg:pl-1 ${index%2 ? "lg:pt-[174px]" : ""}`}>
+                  <div className="absolute -left-[30px] top-5 h-3 w-3 rounded-full border border-primary bg-background lg:hidden" />
+                  <div className="mb-4 flex h-[72px] items-center gap-3">
+                    <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-primary/40 bg-background text-primary shadow-[0_0_24px_hsl(var(--primary)/0.16)]">{step.icon}</div>
+                    <span aria-hidden="true" className="text-xs tracking-[0.18em] text-muted-foreground">{String(index+1).padStart(2,"0")}</span>
+                  </div>
+                  <h3 className="text-xl font-semibold tracking-tight">{step.title}</h3>
+                  <p className="mt-2 max-w-[15rem] text-sm leading-relaxed text-muted-foreground">{step.description}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       </section>

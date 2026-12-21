@@ -87,53 +87,43 @@ const ContactoClient = () => {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Header Section */}
-        <div className="text-left mb-10 md:mb-14 max-w-4xl">
-          <motion.div
-            className="inline-flex items-center px-4 py-2 text-sm font-medium glass-enhanced rounded-full border border-primary/20"
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 100 }}
-          >
-            <span className="relative flex h-2 w-2 mr-2">
-              <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-            </span>
-            <span className="text-primary font-semibold tracking-wide uppercase text-xs">{t('badge')}</span>
-          </motion.div>
-
-          <motion.h1
-            className="text-[clamp(2.5rem,6vw,5rem)] font-semibold tracking-[-0.045em] leading-[1.06] mb-6 mt-6"
-            initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-          >
-            <span className="block text-foreground">{t('titleTop')}</span>
-            <span className="block mt-2 bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent motion-safe:animate-gradient bg-[length:200%_auto]">
-              {t('titleGradient')}
-            </span>
-          </motion.h1>
-
-          <motion.p
-            className="text-base sm:text-lg text-muted-foreground max-w-2xl leading-relaxed"
-            initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-          >
-            {t('description')}
-          </motion.p>
-        </div>
+        {/* Cartographic contact signal, using the home visual vocabulary. */}
+        <section className="hero-halo relative isolate mb-8 overflow-hidden rounded-[28px] border border-border/80 bg-card/70 px-6 py-12 sm:px-12 lg:min-h-[380px] lg:px-16 lg:py-20">
+          <div aria-hidden="true" className="nf-grid pointer-events-none absolute inset-0 opacity-60" />
+          <div aria-hidden="true" className="nf-vignette pointer-events-none absolute inset-0" />
+          <svg aria-hidden="true" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" className="pointer-events-none absolute inset-0 h-full w-full text-primary opacity-35 lg:opacity-70">
+            <g fill="none" stroke="currentColor" strokeWidth=".8" opacity=".35">
+              {Array.from({length:8},(_,i)=><path key={i} d="M580 -30Q450 110 630 170T850 300T1050 400" transform={`translate(${i*22} ${i*12})`} />)}
+            </g>
+            <g transform="translate(790 210)" fill="none" stroke="currentColor">
+              {[44,82,124,170].map(r=><circle key={r} r={r} strokeOpacity=".35" strokeDasharray={r===124?"3 7":undefined}/>)}
+              <path d="M-190 0H190M0-190V190" strokeOpacity=".3" strokeDasharray="3 7"/>
+              <circle r="5" fill="currentColor"/>
+              <motion.circle r="170" initial={false} whileInView={reduceMotion ? {opacity:.2} : {opacity:[.6,0],scale:[.25,1]}} viewport={{once:true}} transition={{duration:reduceMotion?0:2.8,ease:"easeOut"}} />
+            </g>
+          </svg>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-background/95 via-background/65 to-transparent" />
+          <div className="relative max-w-2xl">
+            <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-primary"><span className="h-2 w-2 rounded-full bg-primary"/>{t('badge')}</span>
+            <h1 className="mt-5 text-[clamp(2.5rem,6vw,5rem)] font-semibold leading-[1.06] tracking-[-0.05em]">
+              <span className="block text-foreground">{t('titleTop')}</span>
+              <span className="block bg-gradient-to-r from-[#7928a1] via-[#6946be] to-[#087c95] bg-clip-text pb-1 text-transparent dark:from-[#d6a3fa] dark:via-[#b4b3fa] dark:to-[#6ce0ee]">{t('titleGradient')}</span>
+            </h1>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-foreground/85 sm:text-lg">{t('description')}</p>
+          </div>
+          <span className="relative mt-8 block text-[10px] uppercase tracking-[0.18em] text-muted-foreground lg:absolute lg:bottom-6 lg:right-8">Atitlán · Guatemala</span>
+        </section>
 
         {/* Contact Method Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mb-10 md:mb-16">
+        <div className="grid grid-cols-1 divide-y divide-border/70 border-y border-border/70 mb-10 md:mb-16 md:grid-cols-3 md:divide-x md:divide-y-0">
           {contactCards.map((card, index) => (
             <motion.div
               key={index}
-              className="bg-card group relative isolate overflow-hidden rounded-[24px] border border-border/80 p-6 sm:p-8 transition-colors hover:border-primary/40"
+              className="group relative isolate p-6 sm:p-8 transition-colors hover:bg-primary/5"
               initial={reduceMotion ? false : { opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 + index * 0.1 }}
-              whileHover={reduceMotion ? undefined : { y: -3 }}
+              
             >
               <div className={"w-12 h-12 rounded-full flex items-center justify-center text-primary mb-6 border border-primary/25 bg-primary/10"}>
                 {card.icon}
