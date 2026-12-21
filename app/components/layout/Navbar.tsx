@@ -43,7 +43,7 @@ export default function Navbar() {
   const isActive = (href: string) => {
     // Standardize href and pathname to compare without locale prefix
     const cleanPath = pathname === `/${locale}` ? "/" : pathname.replace(`/${locale}`, "") || "/";
-    return href === "/" ? cleanPath === "/" : cleanPath.startsWith(href);
+    return href === "/" ? cleanPath === "/" : (cleanPath === href || cleanPath.startsWith(href + "/"));
   };
 
   useEffect(() => {
@@ -125,8 +125,8 @@ export default function Navbar() {
       <div
         suppressHydrationWarning
         className={`fixed left-0 right-0 top-0 z-[90] pt-[env(safe-area-inset-top)] transition-colors duration-300 motion-reduce:transition-none ${scrolled || !hasHero
-          ? "bg-background/95 backdrop-blur-md border-b border-border/70"
-          : "bg-transparent border-transparent"
+          ? "bg-background/90 backdrop-blur-xl border-b border-border/60 shadow-sm"
+          : "bg-transparent border-b border-transparent"
           }`}
       >
         <nav aria-label={locale === "es" ? "Principal" : "Main navigation"} className="mx-auto flex min-h-[var(--nf-navbar-height)] max-w-[1440px] items-center justify-between gap-2 py-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:gap-3 sm:px-6 sm:py-2.5 lg:px-8">
@@ -187,7 +187,7 @@ export default function Navbar() {
               animate={{ opacity: 0.5 }}
               exit={{ opacity: 0 }}
               transition={{ duration: prefersReduced ? 0 : 0.18 }}
-              className="xl:hidden fixed inset-0 z-[95] bg-black/50"
+              className="xl:hidden fixed inset-0 z-[95] bg-black/60 backdrop-blur-sm"
             />
             <motion.div
               key="drawer"
@@ -201,11 +201,11 @@ export default function Navbar() {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "tween", duration: prefersReduced ? 0 : 0.22 }}
-              className="xl:hidden fixed right-0 top-0 z-[100] h-dvh w-[min(88vw,420px)] bg-background/95 backdrop-blur-md border-l border-border shadow-xl"
+              className="xl:hidden fixed right-0 top-0 z-[100] h-dvh w-[min(88vw,420px)] overflow-hidden bg-background border-l border-border/70 shadow-2xl"
             >
-              <nav className="flex h-full flex-col">
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 nf-grid opacity-[0.12]" /><nav className="relative flex h-full flex-col">
                 <div className="flex items-center justify-between border-b border-border px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
-                  <span id="mobile-menu-title" className="font-semibold">{t("menu")}</span>
+                  <div><span className="block text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Atitlán · Guatemala</span><span id="mobile-menu-title" className="text-lg font-semibold tracking-tight">{t("menu")}</span></div>
                   <button
                     onClick={() => setOpen(false)}
                     aria-label={t("closeMenu")}
