@@ -15,12 +15,13 @@ export default function EliteActionBar({ title, slug, onExperiencesClick }: Elit
   const locale = useLocale();
 
   return (
-    <div className="mb-8 flex flex-col items-start justify-between gap-5 rounded-[24px] border border-border/80 bg-card p-5 sm:mb-10 sm:p-6 lg:flex-row lg:items-center">
-      <div>
+    <div className="relative isolate mb-8 flex flex-col items-start justify-between gap-5 overflow-hidden rounded-[24px] border border-border/80 bg-card p-5 sm:mb-10 sm:p-6 lg:flex-row lg:items-center">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 nf-grid opacity-[0.08]" />
+      <div className="min-w-0">
         <h2 className="text-xl font-semibold tracking-tight text-foreground">{t('actionTitle', { name: title })}</h2>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t('actionSubtitle')}</p>
       </div>
-      <div className="flex w-full flex-wrap gap-3 lg:w-auto">
+      <div className="grid w-full gap-2 sm:flex sm:flex-wrap sm:gap-3 lg:w-auto">
         <Link href={`/${locale}/mapa?town=${slug}`} className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full border border-border bg-background/70 px-5 text-sm font-semibold text-foreground hover:border-primary/50 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:flex-none">
           <Map aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />{t('actionMap')}
         </Link>
