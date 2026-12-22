@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { shuttleRouteSlug, localizeShuttlePlace } from '../utils/routeSlugs';
 import { cardSurface, cardAction } from '@/app/components/ui/cardStyles';
 import { Users, ArrowRight, Clock, CalendarClock, MapPin } from 'lucide-react';
 import { ShuttleRoute } from '@/types/shuttle';
@@ -11,9 +13,10 @@ import { getDestinationImage } from '../utils/destinationImages';
 interface ShuttleCardProps {
     shuttle: ShuttleRoute;
     onBook: (shuttle: ShuttleRoute) => void;
+    showRouteLink?: boolean;
 }
 
-export default function ShuttleCard({ shuttle, onBook }: ShuttleCardProps) {
+export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: ShuttleCardProps) {
     const t = useTranslations('Shuttles.card');
     const locale = useLocale();
     const [imageError, setImageError] = useState(false);
@@ -29,6 +32,8 @@ export default function ShuttleCard({ shuttle, onBook }: ShuttleCardProps) {
             .replace(/^Opción\s*(\d+)/i, 'Option $1')
             .replace(/^Directo:/i, 'Direct:')
             .replace(/\bpernocta en antigua\b/gi, 'overnight in Antigua')
+            .replace(/\b4h en mercado\b/gi, '4h at the market')
+            .replace(/\b1h stop \+ cambio\b/gi, '1h stop + transfer')
             .replace(/\bdía siguiente\b/gi, 'next day')
             .replace(/\bsolo jueves y domingos\b/gi, 'Only Thu & Sun')
             .replace(/\bcambio\b/gi, 'transfer')
@@ -37,10 +42,11 @@ export default function ShuttleCard({ shuttle, onBook }: ShuttleCardProps) {
     const translateDuration = (value: string) => {
         if (!locale.startsWith('en')) return value;
         return value
-            .replace(/\bnoche\b/gi, 'Night')
+            .replace(/\bnoche\b/gi, 'night')
+            .replace(/\bcon 4h en mercado\b/gi, 'with 4h at the market')
             .replace(/\bdía completo\b/gi, 'Full day')
             .replace(/\bhoras\b/gi, 'hours')
-            .replace(/\baprox\.\b/gi, 'approx.')
+            .replace(/\baprox\./gi, 'approx.')
             .replace(/\bpernocta\b/gi, 'overnight');
     };
     // Usar imagen del destino específico
@@ -78,8 +84,8 @@ export default function ShuttleCard({ shuttle, onBook }: ShuttleCardProps) {
                     <p className="mb-2 text-xs font-medium text-muted-foreground">{isEnglish ? 'Route' : 'Trayecto'}</p>
                     <h3 className="relative grid gap-3 pl-6 text-lg font-semibold leading-snug tracking-[-0.025em] sm:text-xl">
                         <span aria-hidden="true" className="absolute bottom-3 left-[5px] top-3 border-l border-dashed border-primary/60" />
-                        <span className="relative break-words"><span aria-hidden="true" className="absolute -left-6 top-2 h-3 w-3 rounded-full border-2 border-primary bg-card" />{shuttle.origin}</span>
-                        <span className="relative break-words"><span aria-hidden="true" className="absolute -left-6 top-2 h-3 w-3 rounded-full bg-primary" />{shuttle.destination}</span>
+                        <span className="relative break-words"><span aria-hidden="true" className="absolute -left-6 top-2 h-3 w-3 rounded-full border-2 border-primary bg-card" />{localizeShuttlePlace(shuttle.origin, locale)}</span>
+                        <span className="relative break-words"><span aria-hidden="true" className="absolute -left-6 top-2 h-3 w-3 rounded-full bg-primary" />{localizeShuttlePlace(shuttle.destination, locale)}</span>
                     </h3>
                     {flags.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{flags.map(flag => <span key={flag} className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">{flag}</span>)}</div>}
                 </header>
@@ -115,6 +121,9 @@ export default function ShuttleCard({ shuttle, onBook }: ShuttleCardProps) {
                         {isEnglish ? 'Request booking' : 'Solicitar reserva'}
                         <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                     </button>
+                    {showRouteLink && <Link href={`/${locale}/shuttles/${shuttleRouteSlug(shuttle)}`} aria-label={isEnglish ? `Route details: ${localizeShuttlePlace(shuttle.origin, locale)} to ${localizeShuttlePlace(shuttle.destination, locale)}` : `Detalles: ${shuttle.origin} a ${shuttle.destination}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
+                        {isEnglish ? 'Route details' : 'Detalles de la ruta'}
+                    </Link>}
                     <p className="basis-full text-xs leading-relaxed text-muted-foreground">{isEnglish ? 'Availability is confirmed after your request.' : 'La disponibilidad se confirma después de tu solicitud.'}</p>
                 </div>
             </div>
