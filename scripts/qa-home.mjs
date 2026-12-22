@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { mapPlaces, inactiveMapPlace } from "./fixtures/map-places.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.NF_PLAYWRIGHT_MODULE || "playwright");
@@ -290,29 +291,23 @@ try {
     }
   }
 
-  // Map interaction checks with deterministic mock places, never live API requests.
-  const mapPlaces = [
-    { id: "qa-wifi", name: "QA Cafe", category: "wifi", lat: 14.6907, lng: -91.2025, town_slug: "san-pedro", is_active: true },
-    { id: "qa-cowork", name: "QA Cowork", category: "cowork", lat: 14.695, lng: -91.210, town_slug: "san-pedro", is_active: true },
-    { id: "qa-dock", name: "QA Dock", category: "puerto", lat: 14.685, lng: -91.195, town_slug: "san-pedro", is_active: true },
-  ];
+  // Map interaction checks use the loopback-only server-side QA fixture, never live Supabase.
   for (const width of [375, 1440]) {
     for (const locale of ["es", "en"]) {
       await check(`map ${locale} ${width} controls, search, filters and themes`, async () => {
         const touch = width === 375;
         const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: "dark", reducedMotion: "reduce", isMobile: touch, hasTouch: touch, deviceScaleFactor: 1 });
         try {
+          let browserPlaceRequests = 0;
           await ctx.addInitScript(() => localStorage.setItem("nf-theme", "dark"));
           await ctx.route("**/*", async route => {
             const request = route.request();
             const url = new URL(request.url());
             if (url.origin === base.origin && ["GET", "HEAD"].includes(request.method())) return route.continue();
-            if (url.hostname.endsWith(".supabase.co") && url.pathname === "/rest/v1/places" && ["GET", "OPTIONS"].includes(request.method())) {
-              return route.fulfill({ status: 200, contentType: "application/json", headers: {
-                "access-control-allow-origin": base.origin,
-                "access-control-allow-headers": "*",
-                "access-control-allow-methods": "GET, OPTIONS"
-              }, body: JSON.stringify(mapPlaces) });
+            // The catalog is SSR; a request from the browser is a regression.
+            if (url.pathname === "/rest/v1/places") {
+              browserPlaceRequests++;
+              return route.abort();
             }
             // Use a local PNG fixture for standard fallback tiles, never hit a public tile service in CI.
             if (url.hostname === "tile.openstreetmap.org" && request.method() === "GET" && /^\/\d+\/\d+\/\d+\.png$/.test(url.pathname)) {
@@ -328,10 +323,19 @@ try {
           const p = await ctx.newPage();
           const response = await p.goto(new URL("/" + locale + "/mapa?town=san-pedro", base).href, { waitUntil: "domcontentloaded" });
           assert(response?.ok(), "Map page failed");
+          const initialHtml = (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+          const directoryHtml = initialHtml.match(/<section id="map-directory"[\s\S]*?<\/section>/i)?.[0];
+          assert(directoryHtml, "SSR map directory missing from initial HTML");
+          for (const place of mapPlaces) assert(directoryHtml.includes(place.name), "Missing SSR place: " + place.name);
+          assert(!directoryHtml.includes(inactiveMapPlace.name), "Inactive place leaked into SSR directory");
+          const directory = p.locator("#map-directory");
+          await directory.waitFor();
+          assert.equal(await directory.locator("li").count(), mapPlaces.length);
           const controls = p.locator("[data-map-controls]");
           await controls.waitFor();
           const waitMarkers = count => p.waitForFunction(n => document.querySelectorAll(".leaflet-marker-icon.nf-map-point").length === n, count, { timeout: 10000 });
           await waitMarkers(3);
+          assert.equal(browserPlaceRequests, 0, "Browser should not fetch the public catalog");
           await p.waitForFunction(() => {
             const pane = document.querySelector(".leaflet-map-pane");
             return pane && getComputedStyle(pane).position === "absolute";
@@ -373,10 +377,14 @@ try {
           }
           await search.fill("QA Dock");
           await waitMarkers(1);
+          assert.equal(await directory.locator("li").count(), 1, "Directory must share the map search");
+          assert.equal((await directory.locator("li").textContent()).trim(), "QA Dock");
           const clear = p.getByRole("button", { name: locale === "es" ? "Limpiar búsqueda" : "Clear search", exact: true });
           await clear.click();
           assert.equal(await search.inputValue(), "");
           await waitMarkers(2);
+          assert.equal(await directory.locator("li").count(), mapPlaces.length, "Directory should restore the town catalog");
+          assert.equal(browserPlaceRequests, 0, "Browser should not fetch places during filtering");
           assert(await search.evaluate(el => document.activeElement === el), "Search focus not restored");
           await p.getByRole("button", { name: locale === "es" ? "Acercar" : "Zoom in", exact: true }).click();
           await p.getByRole("button", { name: locale === "es" ? "Volver al inicio" : "Back to start", exact: true }).click();
