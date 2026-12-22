@@ -53,6 +53,9 @@ jobs:
 
       - name: Build Next.js
         id: build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3101
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: qa-anon-key
         run: pnpm build
         if: ${{ !cancelled() }}
 
@@ -66,10 +69,21 @@ jobs:
       - name: Home browser smoke tests
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         timeout-minutes: 6
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3101
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: qa-anon-key
         run: |
+          node scripts/qa-supabase-fixture.mjs > "$RUNNER_TEMP/nf-supabase-fixture.log" 2>&1 &
+          fixture_pid=$!
+          trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:3101/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3101/health >/dev/null
           pnpm start --hostname 127.0.0.1 --port 3100 > "$RUNNER_TEMP/nf-server.log" 2>&1 &
           server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          trap 'kill "$server_pid" "$fixture_pid" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 45); do
             if curl -fsS http://127.0.0.1:3100/es >/dev/null; then break; fi
             sleep 2
@@ -85,5 +99,6 @@ jobs:
           path: |
             test-results/home/
             ${{ runner.temp }}/nf-server.log
+            ${{ runner.temp }}/nf-supabase-fixture.log
           if-no-files-found: warn
           retention-days: 7
