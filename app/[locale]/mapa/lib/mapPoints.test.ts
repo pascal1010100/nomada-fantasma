@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { filterMapPoints, groupMapPoints, mapAccommodationRows, mapPlaceRows, selectMapPoints } from './mapPoints';
+import { atitlanTowns } from '../../rutas-magicas/lago-atitlan/data';
+
+const row = { id: '1', name: 'Café local', category: 'wifi', lat: 14.69, lng: -91.27, town_slug: 'san-pedro-la-laguna', is_active: true };
+
+describe('public map catalog', () => {
+    it('includes only active records with valid coordinates and category', () => {
+        const result = mapPlaceRows([
+            row,
+            { ...row, id: '2', is_active: false },
+            { ...row, id: '3', lat: NaN },
+            { ...row, id: '4', category: 'unknown' },
+            { ...row, id: '5', name: ' ' },
+        ]);
+        expect(result).toHaveLength(1);
+        expect(result[0]).toMatchObject({ id: '1', townSlug: 'san-pedro', category: 'wifi' });
+    });
+    it('preserves the previous accommodations fallback category', () => {
+        const points = mapAccommodationRows([{ id: 'accommodation', name: 'Local hotel', lat: 14.69, lng: -91.27, pueblo_slug: 'pana', type: 'hostel', amenities: ['Wi-Fi'], is_active: true }]);
+        expect(points[0]).toMatchObject({ category: 'wifi', townSlug: 'panajachel' });
+    });
+    it('filters the same data used for the map and directory with canonical town slugs', () => {
+        const points = mapPlaceRows([row, { ...row, id: '2', name: 'Otro lugar', town_slug: 'panajachel' }]);
+        expect(selectMapPoints(points, 'san-pedro', null)).toHaveLength(1);
+        expect(filterMapPoints(points, 'cafe')).toEqual([points[0]]);
+        expect(groupMapPoints(points).get('san-pedro')?.get('wifi')).toEqual([points[0]]);
+    });
+    it('retains editorial micro routes and does not mix them with catalog places', () => {
+        const town = atitlanTowns.find(t => t.microRoutes.length > 0)!;
+        const route = town.microRoutes[0];
+        const points = selectMapPoints(mapPlaceRows([row]), town.slug, route.id);
+        expect(points.map(p => p.id)).toEqual(route.points.map(p => p.id));
+        expect(points.every(p => p.townSlug === town.slug)).toBe(true);
+    });
+});
