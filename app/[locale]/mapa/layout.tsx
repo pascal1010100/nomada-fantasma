@@ -1,21 +1,12 @@
 // app/mapa/layout.tsx
-import { Metadata } from 'next';
+import { localizedMetadata } from '@/app/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'Mapa Nómada Fantasma',
-  description: 'Mapa útil de Guatemala: Wi-Fi, hospedaje, cowork, bancos, muelles y experiencias locales.',
-  openGraph: {
-    title: 'Mapa Nómada Fantasma',
-    description: 'Mapa útil de Guatemala: Wi-Fi, hospedaje, cowork, bancos, muelles y experiencias locales.',
-    images: [
-      {
-        url: '/og-image.jpg',
-        width: 1200,
-        height: 630,
-      },
-    ],
-  },
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+    const { locale } = await params;
+    return locale === 'en'
+        ? localizedMetadata(locale, "/mapa", "Lake Atitlán Travel Map | Nómada Fantasma", "Explore useful places in Lake Atitlán: Wi-Fi, lodging, coworking, ATMs, docks and local activities.")
+        : localizedMetadata(locale, "/mapa", "Mapa del Lago de Atitlán | Nómada Fantasma", "Encuentra Wi-Fi, hospedaje, coworking, bancos, muelles y actividades locales en el mapa.");
+}
 
 export default function MapLayout({
   children,

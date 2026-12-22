@@ -1,20 +1,13 @@
 // app/contacto/page.tsx
-import type { Metadata } from "next";
+import { localizedMetadata } from '@/app/lib/seo';
 import ContactoClient from "../../components/contact/ContactoClient";
 
-export const metadata: Metadata = {
-  title: "Contacto | Nómada Fantasma - Conecta con Nuestro Equipo",
-  description:
-    "¿Tienes preguntas o necesitas asistencia? Nuestro equipo está listo para ayudarte a planificar tu viaje por Guatemala.",
-  openGraph: {
-    title: "Contacto | Nómada Fantasma - Conecta con Nuestro Equipo",
-    description: "¿Tienes preguntas o necesitas asistencia? Nuestro equipo está listo para ayudarte a planificar tu viaje por Guatemala.",
-    url: "https://nomadafantasma.com/contacto",
-    siteName: "Nómada Fantasma",
-    locale: "es_ES",
-    type: "website",
-  },
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+    const { locale } = await params;
+    return locale === 'en'
+        ? localizedMetadata(locale, "/contacto", "Contact & Travel Assistance | Nómada Fantasma", "Contact our team for help planning local experiences and shuttle transfers in Guatemala.")
+        : localizedMetadata(locale, "/contacto", "Contacto y asistencia de viaje | Nómada Fantasma", "Contacta con nuestro equipo para planificar experiencias locales y transporte en Guatemala.");
+}
 
 export default function ContactoPage() {
   return <ContactoClient />;
