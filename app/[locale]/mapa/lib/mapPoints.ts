@@ -75,3 +75,10 @@ export function groupMapPoints(points: Point[]): Map<string, Map<CategoryKey, Po
     }
     return groups;
 }
+
+/** Shared by the map renderer and the server-rendered directory. */
+export function filterMapVisibility(points: Point[], categories: ReadonlySet<CategoryKey>, ghost: boolean, nomad: boolean): Point[] {
+    return points.filter(point => categories.has(point.category)
+        && (!point.isGhost || ghost)
+        && (!nomad || point.category === 'wifi' || point.category === 'cowork'));
+}

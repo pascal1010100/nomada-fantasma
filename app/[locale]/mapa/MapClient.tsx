@@ -2,17 +2,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { Point } from "./points";
-
-type Props = {
-  points?: Point[];
-  initialCenter?: [number, number];
-  compact?: boolean;
-  zoom?: number;
-  hideControls?: boolean;
-  hideFilters?: boolean;
-  hideAtmosphere?: boolean;
-};
+import type { MapCanvasProps } from "./MapCanvas";
 
 import { useTranslations } from 'next-intl';
 
@@ -28,6 +18,6 @@ const LeafletMap = dynamic(() => import("./MapCanvas"), {
   },
 });
 
-export default function MapClient(props: Props) {
+export default function MapClient(props: MapCanvasProps) {
   return <LeafletMap {...props} />;
 }

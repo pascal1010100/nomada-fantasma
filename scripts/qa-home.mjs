@@ -383,9 +383,12 @@ try {
           await clear.click();
           assert.equal(await search.inputValue(), "");
           await waitMarkers(2);
-          assert.equal(await directory.locator("li").count(), mapPlaces.length, "Directory should restore the town catalog");
+          assert.equal(await directory.locator("li").count(), 2, "Directory should preserve the active category filters");
           assert.equal(browserPlaceRequests, 0, "Browser should not fetch places during filtering");
           assert(await search.evaluate(el => document.activeElement === el), "Search focus not restored");
+          await directory.getByRole("button", { name: "QA Dock", exact: true }).click();
+          await p.locator(".nf-place-popup").waitFor({ state: "visible" });
+          assert.equal(await directory.getByRole("button", { name: "QA Dock", exact: true }).getAttribute("aria-pressed"), "true");
           await p.getByRole("button", { name: locale === "es" ? "Acercar" : "Zoom in", exact: true }).click();
           await p.getByRole("button", { name: locale === "es" ? "Volver al inicio" : "Back to start", exact: true }).click();
           const map = p.locator(".leaflet-container").first();

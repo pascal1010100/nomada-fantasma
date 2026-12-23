@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterMapPoints, groupMapPoints, mapAccommodationRows, mapPlaceRows, selectMapPoints } from './mapPoints';
+import { filterMapPoints, filterMapVisibility, groupMapPoints, mapAccommodationRows, mapPlaceRows, selectMapPoints } from './mapPoints';
 import { atitlanTowns } from '../../rutas-magicas/lago-atitlan/data';
 
 const row = { id: '1', name: 'Café local', category: 'wifi', lat: 14.69, lng: -91.27, town_slug: 'san-pedro-la-laguna', is_active: true };
@@ -25,6 +25,14 @@ describe('public map catalog', () => {
         expect(selectMapPoints(points, 'san-pedro', null)).toHaveLength(1);
         expect(filterMapPoints(points, 'cafe')).toEqual([points[0]]);
         expect(groupMapPoints(points).get('san-pedro')?.get('wifi')).toEqual([points[0]]);
+    });
+    it('shares category, nomad and ghost visibility across map and directory', () => {
+        const points = mapPlaceRows([row, { ...row, id: 'dock', category: 'puerto' }, { ...row, id: 'hidden' }]);
+        points[2].isGhost = true;
+        const categories = new Set(['wifi', 'puerto'] as const);
+        expect(filterMapVisibility(points, categories, false, false).map(point => point.id)).toEqual(['1', 'dock']);
+        expect(filterMapVisibility(points, categories, true, true).map(point => point.id)).toEqual(['1', 'hidden']);
+        expect(filterMapVisibility(points, new Set(), true, false)).toEqual([]);
     });
     it('retains editorial micro routes and does not mix them with catalog places', () => {
         const town = atitlanTowns.find(t => t.microRoutes.length > 0)!;
