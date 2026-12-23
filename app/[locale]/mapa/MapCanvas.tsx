@@ -270,7 +270,7 @@ export default function MapCanvas({
   return (
     <div id={explorer ? "map-viewport" : undefined} className={`relative overflow-hidden z-0 ${compact ? 'h-[300px]' : explorer ? 'h-[54svh] min-h-[420px] lg:h-[min(65vh,720px)] lg:min-h-[540px]' : 'h-[56svh] min-h-[420px] sm:h-[62vh]'}`}>
       {/* MAP */}
-      <div className="absolute inset-0 z-0">
+      <div className={`absolute inset-0 z-0${tileSource.provider === "osm" ? " nf-map-osm" : ""}`}>
         <MapContainer
           ref={mapRef}
           center={initialCenter || HOME_CENTER}
