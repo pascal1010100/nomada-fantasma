@@ -400,6 +400,8 @@ try {
           await p.waitForFunction(() => document.documentElement.classList.contains("dark"));
           await waitFallbackTile();
           assert(await map.getByRole("link", { name: "OpenStreetMap contributors", exact: true }).isVisible(), "Missing fallback attribution");
+          await p.waitForFunction(() => Array.from(document.querySelectorAll(".nf-map-osm .leaflet-tile-loaded")).some(el => getComputedStyle(el).filter.includes("invert(1)")));
+
           const gesture = p.locator("[data-map-gesture-toggle]");
           if (touch) {
             // Use real touch events, not a mouse drag/idealized click.
@@ -470,6 +472,7 @@ try {
           await p.waitForFunction(() => !document.documentElement.classList.contains("dark"));
           await waitFallbackTile();
           await waitMarkers(2);
+          await p.waitForFunction(() => Array.from(document.querySelectorAll(".nf-map-osm .leaflet-tile-loaded")).some(el => !getComputedStyle(el).filter.includes("invert(")));
           await p.screenshot({ path: join(output, `map-fixture-${locale}-${width}-light.png`), animations: "disabled" });
         } finally {
           await ctx.close();

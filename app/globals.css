@@ -1028,6 +1028,16 @@ html.dark .leaflet-tile {
   filter: saturate(0.82) contrast(0.93) brightness(0.96);
 }
 
+/* The raster fallback uses light OSM tiles. Give only this basemap a
+   dark palette at render time; never recolor vector maps or MapTiler. */
+html.dark .nf-map-osm {
+  background: #121e2a;
+}
+
+html.dark .nf-map-osm .leaflet-tile {
+  filter: invert(1) hue-rotate(180deg) saturate(0.78) contrast(0.9);
+}
+
 /* Icono con pulso para “mi ubicación” */
 .nf-pulse-icon {
   transform: translate(-50%, -50%);
