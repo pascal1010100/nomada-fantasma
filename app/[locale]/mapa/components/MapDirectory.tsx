@@ -6,7 +6,7 @@ import type { Point } from '../points';
 import { groupMapPoints } from '../lib/mapPoints';
 import { atitlanTowns } from '../../rutas-magicas/lago-atitlan/data';
 
-export function MapDirectory({ points, selectedTown, selectedPointId, onSelectPoint, emptyMessage }: { points: Point[]; selectedTown: string; selectedPointId?: string; onSelectPoint?: (id: string) => void; emptyMessage?: string }) {
+export function MapDirectory({ points, panoramic = false, selectedTown, selectedPointId, onSelectPoint, emptyMessage }: { points: Point[]; panoramic?: boolean; selectedTown: string; selectedPointId?: string; onSelectPoint?: (id: string) => void; emptyMessage?: string }) {
     const locale = useLocale();
     const t = useTranslations('Map');
     const tRoutes = useTranslations('Data.routes');
@@ -14,13 +14,14 @@ export function MapDirectory({ points, selectedTown, selectedPointId, onSelectPo
 
     const groups = groupMapPoints(points);
     return (
-        <section id="map-directory" aria-labelledby="map-directory-title" className="min-w-0 scroll-mt-24 border-t border-border/70 bg-background/30 lg:h-[min(65vh,720px)] lg:min-h-[540px] lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0">
+        <section id="map-directory" aria-labelledby="map-directory-title" className={`min-w-0 scroll-mt-24 border-t border-border/70 bg-background/30 ${panoramic ? "" : "nf-map-directory-standard lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0"}`}>
             <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border/70 bg-card px-4 py-4">
                 <MapPinned aria-hidden="true" className="h-5 w-5 text-primary" />
                 <h2 id="map-directory-title" className="text-base font-semibold tracking-tight">{en ? 'Places on the map' : 'Lugares en el mapa'}</h2>
                 <span className="ml-auto text-xs tabular-nums text-muted-foreground">{points.length}</span>
             </div>
             {!points.length && <p className="p-5 text-sm leading-relaxed text-muted-foreground">{emptyMessage}</p>}
+            <div className={panoramic ? "lg:grid lg:grid-cols-2 lg:divide-x lg:divide-border/70" : undefined}>
             {Array.from(groups, ([slug, categories]) => {
                 const title = slug && tRoutes.has(`${slug}.title`)
                     ? tRoutes(`${slug}.title`)
@@ -57,6 +58,7 @@ export function MapDirectory({ points, selectedTown, selectedPointId, onSelectPo
                     </div>
                 );
             })}
+            </div>
         </section>
     );
 }

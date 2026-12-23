@@ -32,6 +32,7 @@ export interface MapCanvasProps {
   hideFilters?: boolean; // Hide category filters
   hideAtmosphere?: boolean; // Hide atmospheric effects
   explorer?: boolean;
+  panoramic?: boolean;
   selectedPointId?: string;
   focusRequest?: { id: string } | null;
   onSelectPoint?: (id: string) => void;
@@ -79,8 +80,8 @@ const getMarkerIcon = (color: string, dark: boolean, touch: boolean, selected: b
   const existing = markerIcons.get(key);
   if (existing) return existing;
   const icon = L.divIcon({
-    className: "nf-map-point",
-    html: `<span aria-hidden="true" style="display:grid;width:${size}px;height:${size}px;place-items:center;border-radius:50%;background:transparent;"><span style="display:grid;place-items:center;width:${selected ? 30 : 19}px;height:${selected ? 30 : 19}px;border-radius:50%;background:${dark ? '#08121e' : '#ffffff'};border:2px solid ${color};box-shadow:0 0 0 ${selected ? 5 : 1}px ${selected ? color + '44' : '#0f172a33'},0 2px 9px #0005;"><span style="width:${selected ? 12 : 7}px;height:${selected ? 12 : 7}px;background:${color};border-radius:50%;"></span></span></span>`,
+    className: selected ? "nf-map-point nf-map-point-selected" : "nf-map-point",
+    html: `<span aria-hidden="true" style="display:grid;width:${size}px;height:${size}px;place-items:center;border-radius:50%;background:transparent;"><span class="nf-map-marker-core" style="position:relative;color:${color};display:grid;place-items:center;width:${selected ? 30 : 19}px;height:${selected ? 30 : 19}px;border-radius:50%;background:${dark ? '#08121e' : '#ffffff'};border:2px solid ${color};box-shadow:0 0 0 ${selected ? 5 : 1}px ${selected ? color + '44' : '#0f172a33'},0 2px 9px #0005;"><span style="width:${selected ? 12 : 7}px;height:${selected ? 12 : 7}px;background:${color};border-radius:50%;"></span></span></span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     popupAnchor: [0, -12],
@@ -128,14 +129,35 @@ function MapViewport({ explorer, fit, focusRequest, markerRefs }: {
     if (!explorer || !focusRequest) return;
     const marker = markerRefs.current.get(focusRequest.id);
     if (!marker) return;
-    map.setView(marker.getLatLng(), Math.max(15, map.getZoom()), { animate: false });
-    marker.openPopup();
+    const target = marker.getLatLng();
+    const targetZoom = Math.max(15, map.getZoom());
+    map.stop();
+    if (!allowMapMotion() || (map.getCenter().equals(target) && map.getZoom() === targetZoom)) {
+      map.setView(target, targetZoom, { animate: false });
+      marker.openPopup();
+      return;
+    }
+    const open = () => marker.openPopup();
+    map.once("moveend", open);
+    map.flyTo(target, targetZoom, { duration: 0.65 });
+    return () => { map.off("moveend", open); map.stop(); };
   }, [map, explorer, focusRequest, markerRefs]);
   React.useEffect(() => {
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: true, animate: false, debounceMoveend: true }));
     observer.observe(map.getContainer());
     return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
+/** A geographic scale follows the actual map projection and zoom. */
+function ExplorerScale() {
+  const map = useMap();
+  React.useEffect(() => {
+    const scale = L.control.scale({ position: "bottomleft", imperial: false, maxWidth: 100 });
+    scale.addTo(map);
+    return () => { scale.remove(); };
   }, [map]);
   return null;
 }
@@ -149,6 +171,7 @@ export default function MapCanvas({
   hideFilters = false,
   hideAtmosphere = false,
   explorer = false,
+  panoramic = false,
   selectedPointId,
   focusRequest,
   onSelectPoint,
@@ -237,6 +260,7 @@ export default function MapCanvas({
   const fitVisiblePoints = React.useCallback((mapOverride?: L.Map) => {
     const map = mapOverride ?? mapRef.current;
     if (!map) return;
+    map.stop();
     map.closePopup();
     if (!filteredPoints.length) {
       map.setView(initialCenter || HOME_CENTER, zoom || HOME_ZOOM, { animate: false });
@@ -268,7 +292,7 @@ export default function MapCanvas({
   }, [points, isGhostMode]);
 
   return (
-    <div id={explorer ? "map-viewport" : undefined} className={`relative overflow-hidden z-0 ${compact ? 'h-[300px]' : explorer ? 'h-[54svh] min-h-[420px] lg:h-[min(65vh,720px)] lg:min-h-[540px]' : 'h-[56svh] min-h-[420px] sm:h-[62vh]'}`}>
+    <div id={explorer ? "map-viewport" : undefined} className={`relative overflow-hidden z-0 ${compact ? 'h-[300px]' : explorer ? `nf-map-explorer ${panoramic ? "nf-map-panoramic-height" : "nf-map-standard-height"}` : 'h-[56svh] min-h-[420px] sm:h-[62vh]'}`}>
       {/* MAP */}
       <div className={`absolute inset-0 z-0${tileSource.provider === "osm" ? " nf-map-osm" : ""}`}>
         <MapContainer
@@ -292,6 +316,7 @@ export default function MapCanvas({
           className="h-full w-full"
         >
           <MapGestures allow={allowGestures} />
+          {explorer && <ExplorerScale />}
           {tileSource.provider === "openfreemap" ? (
             <OpenFreeMapLayer
               key={tileSource.id}
@@ -394,7 +419,7 @@ export default function MapCanvas({
           <button type="button" onClick={() => setLocationError(null)} className="min-h-[44px] shrink-0 rounded-lg px-2 font-medium text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{t('close')}</button>
         </div>
       )}
-      {!compact && !hideFilters && <div role="status" className="pointer-events-none absolute bottom-8 left-3 z-20 rounded-full border border-border/70 bg-card/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-sm">{filteredPoints.length} / {points.length} {t('stats.places')}</div>}
+      {!explorer && !compact && !hideFilters && <div role="status" className="pointer-events-none absolute bottom-8 left-3 z-20 rounded-full border border-border/70 bg-card/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-sm">{filteredPoints.length} / {points.length} {t('stats.places')}</div>}
 
       {/* Map Controls */}
       {!hideControls && (
