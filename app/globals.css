@@ -1777,3 +1777,37 @@ html { scroll-padding-top: calc(var(--nf-page-top) + 12px); }
 @media (pointer: coarse) {
   input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { font-size: max(16px, 1em); }
 }
+
+
+/* Atitlán explorer: the map is the primary canvas, not a decorative card. */
+.nf-map-standard-height { height: 56svh; min-height: 420px; }
+.nf-map-panoramic-height { height: 74svh; min-height: 420px; }
+@media (min-width: 1024px) {
+  .nf-map-standard-height, .nf-map-directory-standard {
+    height: clamp(540px, calc(100svh - 245px), 820px);
+  }
+  .nf-map-panoramic-height { height: clamp(600px, calc(100svh - 125px), 1000px); }
+}
+.nf-map-explorer .leaflet-control-scale {
+  margin-left: 12px;
+  margin-bottom: 32px;
+}
+.nf-map-explorer .leaflet-control-scale-line {
+  color: hsl(var(--foreground));
+  background: hsl(var(--card) / .92);
+  border-color: hsl(var(--foreground) / .7);
+  text-shadow: none;
+  font: 600 11px/1.4 system-ui, sans-serif;
+  border-radius: 3px 3px 0 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nf-map-point-selected .nf-map-marker-core::after {
+    content: ""; position: absolute; inset: -3px; border-radius: 50%;
+    border: 1px solid currentColor; color: inherit; pointer-events: none;
+    animation: nf-map-selection-wave .85s ease-out 2;
+  }
+  @keyframes nf-map-selection-wave {
+    from { transform: scale(1); opacity: .75; }
+    to { transform: scale(1.65); opacity: 0; }
+  }
+}
