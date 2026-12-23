@@ -199,17 +199,6 @@ try {
             await p.waitForFunction(dark => document.documentElement.classList.contains("dark") === dark, theme === "dark", { timeout: 10000 }).catch(error => { throw new Error("Routes theme did not initialize: " + theme, { cause: error }); });
             await p.evaluate(() => document.fonts.ready);
             assert.equal(await p.locator("h1").count(), 1);
-          const panorama = p.getByRole("button", { name: locale === "es" ? "Mapa panorámico" : "Panoramic map", exact: true });
-          const viewport = p.locator("#map-viewport");
-          const normalHeight = await viewport.evaluate(el => el.getBoundingClientRect().height);
-          await panorama.click();
-          assert.equal(await panorama.getAttribute("aria-pressed"), "true");
-          await p.waitForFunction(height => document.getElementById("map-viewport").getBoundingClientRect().height > height + 30, normalHeight, { timeout: 10000 });
-          assert(await directory.isVisible(), "Panoramic mode must preserve the directory");
-          assert(await viewport.locator(".leaflet-control-scale-line").isVisible(), "Map scale missing");
-          await panorama.click();
-          assert.equal(await panorama.getAttribute("aria-pressed"), "false");
-          await p.waitForFunction(height => Math.abs(document.getElementById("map-viewport").getBoundingClientRect().height - height) < 2, normalHeight, { timeout: 10000 });
             const layout = await hero.evaluate(el => {
               const title = el.querySelector("h1");
               const search = el.querySelector('input[type="search"]');
@@ -353,6 +342,17 @@ try {
             return pane && getComputedStyle(pane).position === "absolute";
           }, undefined, { timeout: 10000 });
           assert.equal(await p.locator("h1").count(), 1);
+          const panorama = p.getByRole("button", { name: locale === "es" ? "Mapa panorámico" : "Panoramic map", exact: true });
+          const viewport = p.locator("#map-viewport");
+          const normalHeight = await viewport.evaluate(el => el.getBoundingClientRect().height);
+          await panorama.click();
+          assert.equal(await panorama.getAttribute("aria-pressed"), "true");
+          await p.waitForFunction(height => document.getElementById("map-viewport").getBoundingClientRect().height > height + 30, normalHeight, { timeout: 10000 });
+          assert(await directory.isVisible(), "Panoramic mode must preserve the directory");
+          assert(await viewport.locator(".leaflet-control-scale-line").isVisible(), "Map scale missing");
+          await panorama.click();
+          assert.equal(await panorama.getAttribute("aria-pressed"), "false");
+          await p.waitForFunction(height => Math.abs(document.getElementById("map-viewport").getBoundingClientRect().height - height) < 2, normalHeight, { timeout: 10000 });
           assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Map page overflows");
           for (const button of await controls.locator("button").all()) {
             assert(await button.evaluate(el => { const r = el.getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }), "Control below 44px");
