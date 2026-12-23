@@ -16,6 +16,14 @@ describe('public map catalog', () => {
         expect(result).toHaveLength(1);
         expect(result[0]).toMatchObject({ id: '1', townSlug: 'san-pedro', category: 'wifi' });
     });
+    it('repairs only exact legacy catalog rows and suppresses unverified access pins', () => {
+        const stale = { ...row, id: '0ff4ad03-65c2-4e22-b2d8-2d66f9867fcc', name: 'Selina Atitlan (SP area)', category: 'hospedaje', lat: 14.691, lng: -91.2698 };
+        expect(mapPlaceRows([stale])[0]).toMatchObject({ name: 'Socialtel Atitlán', townSlug: 'panajachel', lat: 14.74255, lng: -91.16125 });
+        expect(mapPlaceRows([{ ...stale, lat: 14.6908 }])[0].lat).toBe(14.6908);
+        expect(mapPlaceRows([{ ...stale, is_active: false }])).toEqual([]);
+        expect(mapPlaceRows([{ ...row, id: '08e62051-0d50-41b8-8ed2-7ac468a011ac', lat: 14.6885, lng: -91.279, category: 'activity' }])).toEqual([]);
+        expect(mapPlaceRows([{ ...row, lat: 14.6885, lng: -91.279 }])).toHaveLength(1);
+    });
     it('preserves the previous accommodations fallback category', () => {
         const points = mapAccommodationRows([{ id: 'accommodation', name: 'Local hotel', lat: 14.69, lng: -91.27, pueblo_slug: 'pana', type: 'hostel', amenities: ['Wi-Fi'], is_active: true }]);
         expect(points[0]).toMatchObject({ category: 'wifi', townSlug: 'panajachel' });

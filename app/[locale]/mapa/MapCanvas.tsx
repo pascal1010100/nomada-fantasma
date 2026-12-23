@@ -115,6 +115,31 @@ function MapGestures({ allow }: { allow: boolean }) {
   return null;
 }
 
+/** Runs inside the map context, after Leaflet creates its actual instance. */
+function MapViewport({ explorer, fit, focusRequest, markerRefs }: {
+  explorer: boolean;
+  fit: (map: L.Map) => void;
+  focusRequest?: { id: string } | null;
+  markerRefs: React.RefObject<Map<string, L.Marker>>;
+}) {
+  const map = useMap();
+  React.useEffect(() => { if (explorer) fit(map); }, [map, explorer, fit]);
+  React.useEffect(() => {
+    if (!explorer || !focusRequest) return;
+    const marker = markerRefs.current.get(focusRequest.id);
+    if (!marker) return;
+    map.setView(marker.getLatLng(), Math.max(15, map.getZoom()), { animate: false });
+    marker.openPopup();
+  }, [map, explorer, focusRequest, markerRefs]);
+  React.useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
 export default function MapCanvas({
   points = [],
   initialCenter,
@@ -209,9 +234,10 @@ export default function MapCanvas({
     [points, activeCats, isGhostMode, isNomadMode]
   );
 
-  const fitVisiblePoints = React.useCallback(() => {
-    const map = mapRef.current;
+  const fitVisiblePoints = React.useCallback((mapOverride?: L.Map) => {
+    const map = mapOverride ?? mapRef.current;
     if (!map) return;
+    map.closePopup();
     if (!filteredPoints.length) {
       map.setView(initialCenter || HOME_CENTER, zoom || HOME_ZOOM, { animate: false });
       return;
@@ -225,27 +251,6 @@ export default function MapCanvas({
       maxZoom: 15, paddingTopLeft: [78, 68], paddingBottomRight: [42, 74], animate: false,
     });
   }, [filteredPoints, initialCenter, zoom]);
-
-  React.useEffect(() => {
-    if (explorer) fitVisiblePoints();
-  }, [explorer, fitVisiblePoints]);
-
-  React.useEffect(() => {
-    if (!explorer || !focusRequest) return;
-    const marker = markerRefs.current.get(focusRequest.id);
-    const map = mapRef.current;
-    if (!marker || !map) return;
-    map.setView(marker.getLatLng(), Math.max(15, map.getZoom()), { animate: false });
-    marker.openPopup();
-  }, [explorer, focusRequest]);
-
-  React.useEffect(() => {
-    const map = mapRef.current;
-    if (!map || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
-    observer.observe(map.getContainer());
-    return () => observer.disconnect();
-  }, []);
 
   const recenter = React.useCallback(() => {
     if (explorer) fitVisiblePoints();
@@ -336,12 +341,13 @@ export default function MapCanvas({
                 <Tooltip direction="top" offset={[0, -6]} opacity={0.95}>
                   {getPointName(p)}
                 </Tooltip>
-                <Popup className="nf-place-popup" maxWidth={220} autoPanPaddingTopLeft={[68, 12]} autoPanPaddingBottomRight={[12, touch ? 76 : 36]}>
+                <Popup className="nf-place-popup" maxWidth={touch ? 180 : 220} autoPanPaddingTopLeft={[68, 12]} autoPanPaddingBottomRight={[12, touch ? 76 : 36]}>
                   <div className="min-w-[140px] space-y-2 py-1 pr-2">
                     <div className="text-base font-semibold leading-tight">{getPointName(p)}</div>
                     <div className="text-xs opacity-80">
                       {t('legend.category')}: <span className="font-medium">{categoryLabel}</span>
                     </div>
+                    {explorer && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-[#087c95] dark:text-sky-300 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{locale === 'es' ? 'Abrir ubicación' : 'Open location'} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></a>}
                     {p.townSlug && (
                       <Link
                         href={`/${locale}/rutas-magicas/lago-atitlan/${p.townSlug}`}
@@ -355,6 +361,7 @@ export default function MapCanvas({
               </Marker>
             );
           })}
+          <MapViewport explorer={explorer} fit={fitVisiblePoints} focusRequest={focusRequest} markerRefs={markerRefs} />
         </MapContainer>
       </div>
 

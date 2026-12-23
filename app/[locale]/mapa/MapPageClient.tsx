@@ -122,7 +122,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
               <Compass aria-hidden="true" className="h-4 w-4" />{en ? 'Lake Atitlán · Guatemala' : 'Lago de Atitlán · Guatemala'}
             </div>
             <h1 className="text-[clamp(2.15rem,4.2vw,4rem)] font-semibold leading-[1.05] tracking-[-0.055em]">
-              {en ? 'Explore Atitlán' : 'Explora Atitlán'}<span className="text-primary">.</span>
+              {en ? 'Lake Atitlán map' : 'Mapa de Atitlán'}<span className="text-primary">.</span>
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">{en ? 'Find useful places and discover the lake at your own pace.' : 'Encuentra lugares útiles y descubre el lago a tu propio ritmo.'}</p>
           </div>
@@ -152,7 +152,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
             </div>
           </div>
           {selectedTown && <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-primary/5 px-4 py-2 sm:px-5">
-            <div className="min-w-0"><p className="text-sm font-semibold">{selectedTown}</p>{routeTitle && <p className="text-xs text-muted-foreground">{routeTitle}</p>}</div>
+            <div className="min-w-0"><p className="text-sm font-semibold">{selectedTown}</p>{routeTitle && <p className="text-xs text-muted-foreground">{en ? 'Walking route' : routeTitle}</p>}</div>
             <div className="flex flex-wrap items-center gap-3">{microRoute && <button type="button" onClick={() => changeTown(selectedSlug)} className="min-h-11 text-sm text-muted-foreground hover:text-primary">{en ? 'All town places' : 'Todos los lugares del pueblo'}</button>}<Link href={`/${locale}/rutas-magicas/lago-atitlan/${selectedSlug}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline">
               {en ? 'Town and experiences' : 'Pueblo y experiencias'}<ArrowUpRight aria-hidden="true" className="h-4 w-4" />
             </Link></div>

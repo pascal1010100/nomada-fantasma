@@ -17,12 +17,39 @@ function validCoordinates(lat: number | null, lng: number | null): boolean {
 function townSlug(value: string) {
     return getCanonicalTownSlug(value) || undefined;
 }
+// Temporary, exact-match reconciliation of the public 2026-12-23 data audit.
+// Supabase remains the primary catalog. An updated row automatically supersedes
+// the corresponding repair; never apply by name alone or to another record.
+// See docs/map-coordinate-audit.md for sources and the DB reconciliation plan.
+type AuditEntry = { from: readonly [number, number]; patch: Partial<Pick<PlaceRow, 'name' | 'lat' | 'lng' | 'town_slug'>> | null };
+const legacyPlaceAudit: Record<string, AuditEntry> = {
+    '56d2fd11-cff6-407d-b711-637f59ddfe76': { from: [14.692, -91.271], patch: { lat: 14.6911125, lng: -91.271359375 } },
+    '75788065-cff2-45c8-a22e-a6f90a41daaf': { from: [14.69503445, -91.27404193], patch: { name: 'Muelle San Pedro (Panajachel)' } },
+    '81751b91-c900-404a-9ce4-999f09bc0904': { from: [14.6922, -91.2705], patch: { lat: 14.69419, lng: -91.27402 } },
+    '0ff4ad03-65c2-4e22-b2d8-2d66f9867fcc': { from: [14.691, -91.2698], patch: { name: 'Socialtel Atitlán', town_slug: 'panajachel', lat: 14.74255, lng: -91.16125 } },
+    '7cc212a3-c1f6-445f-ae9a-e69f4eaa0f5c': { from: [14.6917, -91.2714], patch: { lat: 14.69576, lng: -91.27074 } },
+    // No reliable access coordinate available: suppress only the audited stale row.
+    '08e62051-0d50-41b8-8ed2-7ac468a011ac': { from: [14.6885, -91.279], patch: null },
+    '35d85366-a282-49a4-8130-3ff1a3ca7dbe': { from: [14.7005, -91.275], patch: null },
+};
+
+function reconcileAuditedPlace(row: PlaceRow): PlaceRow | null {
+    const audit = legacyPlaceAudit[row.id];
+    if (!audit || getCanonicalTownSlug(row.town_slug) !== 'san-pedro'
+        || Math.abs(row.lat - audit.from[0]) > 1e-8 || Math.abs(row.lng - audit.from[1]) > 1e-8) return row;
+    return audit.patch ? { ...row, ...audit.patch } : null;
+}
+
 export function mapPlaceRows(rows: PlaceRow[]): Point[] {
-    return rows.flatMap(row => row.is_active === true && row.name.trim() && isCategory(row.category)
-        && validCoordinates(row.lat, row.lng) ? [{
-        id: row.id, name: row.name, category: row.category, lat: row.lat, lng: row.lng,
-        townSlug: townSlug(row.town_slug),
-    }] : []);
+    return rows.flatMap(original => {
+        if (original.is_active !== true || !original.name.trim() || !isCategory(original.category)
+            || !validCoordinates(original.lat, original.lng)) return [];
+        const row = reconcileAuditedPlace(original);
+        return row ? [{
+            id: row.id, name: row.name, category: row.category as CategoryKey, lat: row.lat, lng: row.lng,
+            townSlug: townSlug(row.town_slug),
+        }] : [];
+    });
 }
 function accommodationCategory(typeValue: string, amenities: string[]): CategoryKey {
     const merged = [typeValue, ...amenities].join(' ').toLowerCase();
