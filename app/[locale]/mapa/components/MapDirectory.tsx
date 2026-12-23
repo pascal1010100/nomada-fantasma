@@ -1,24 +1,26 @@
 import Link from 'next/link';
-import { MapPin, ArrowUpRight } from 'lucide-react';
+import { MapPin, ArrowUpRight, MapPinned } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { CATEGORIES } from '../constants';
 import type { Point } from '../points';
 import { groupMapPoints } from '../lib/mapPoints';
 import { atitlanTowns } from '../../rutas-magicas/lago-atitlan/data';
 
-export function MapDirectory({ points, selectedTown }: { points: Point[]; selectedTown: string }) {
+export function MapDirectory({ points, selectedTown, selectedPointId, onSelectPoint, emptyMessage }: { points: Point[]; selectedTown: string; selectedPointId?: string; onSelectPoint?: (id: string) => void; emptyMessage?: string }) {
     const locale = useLocale();
     const t = useTranslations('Map');
     const tRoutes = useTranslations('Data.routes');
     const en = locale === 'en';
-    if (!points.length) return null;
 
     const groups = groupMapPoints(points);
     return (
-        <section id="map-directory" aria-labelledby="map-directory-title" className="mt-8 scroll-mt-24 space-y-5">
-            <h2 id="map-directory-title" className="text-[clamp(1.6rem,3vw,2.5rem)] font-semibold tracking-[-0.035em]">
-                {en ? 'Places on the map' : 'Lugares en el mapa'}
-            </h2>
+        <section id="map-directory" aria-labelledby="map-directory-title" className="min-w-0 scroll-mt-24 border-t border-border/70 bg-background/30 lg:h-[min(65vh,720px)] lg:min-h-[540px] lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0">
+            <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border/70 bg-card px-4 py-4">
+                <MapPinned aria-hidden="true" className="h-5 w-5 text-primary" />
+                <h2 id="map-directory-title" className="text-base font-semibold tracking-tight">{en ? 'Places on the map' : 'Lugares en el mapa'}</h2>
+                <span className="ml-auto text-xs tabular-nums text-muted-foreground">{points.length}</span>
+            </div>
+            {!points.length && <p className="p-5 text-sm leading-relaxed text-muted-foreground">{emptyMessage}</p>}
             {Array.from(groups, ([slug, categories]) => {
                 const title = slug && tRoutes.has(`${slug}.title`)
                     ? tRoutes(`${slug}.title`)
@@ -27,26 +29,26 @@ export function MapDirectory({ points, selectedTown }: { points: Point[]; select
                 const label = slug && slug !== selectedTown
                     ? (en ? `View map of ${title}` : `Ver mapa de ${title}`) : null;
                 return (
-                    <div key={slug || 'other'} className="rounded-[24px] border border-border/80 bg-card/70 p-5 sm:p-6">
-                        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3">
-                            <h3 className="flex items-center gap-2 text-lg font-semibold"><MapPin aria-hidden="true" className="h-4 w-4 text-primary" />{title}</h3>
+                    <div key={slug || 'other'} className="border-b border-border/70 px-4 py-4">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="flex items-center gap-2 text-sm font-semibold"><MapPin aria-hidden="true" className="h-4 w-4 text-primary" />{title}</h3>
                             {label && <Link href={`/${locale}/mapa?town=${encodeURIComponent(slug)}`}
                                 className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline">
                                 {label}<ArrowUpRight aria-hidden="true" className="h-4 w-4" />
                             </Link>}
                         </div>
-                        <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="space-y-4">
                             {CATEGORIES.map(({ key, icon: Icon, color }) => {
                                 const entries = categories.get(key);
                                 if (!entries?.length) return null;
                                 return (
                                     <div key={key} className="min-w-0">
-                                        <h4 className="mb-2 flex items-center gap-2 text-sm font-semibold">
+                                        <h4 className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                                             <Icon aria-hidden="true" className="h-4 w-4 shrink-0" style={{ color }} />
                                             {t(`categories.${key}`)}
                                         </h4>
-                                        <ul className="space-y-1.5 border-l border-border/80 pl-3 text-sm leading-relaxed text-muted-foreground">
-                                            {entries.map(point => <li key={point.id} className="break-words">{point.name}</li>)}
+                                        <ul className="space-y-1 text-sm leading-relaxed">
+                                            {entries.map(point => <li key={point.id} className="min-w-0 break-words">{onSelectPoint ? <button type="button" aria-pressed={selectedPointId === point.id} onClick={() => onSelectPoint(point.id)} className={`flex min-h-11 w-full items-center gap-2 rounded-xl border px-3 py-2 text-left font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none ${selectedPointId === point.id ? "border-primary/50 bg-primary/10 text-foreground" : "border-transparent hover:border-border hover:bg-card text-muted-foreground hover:text-foreground"}`}><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} aria-hidden="true" /><span className="min-w-0 flex-1">{point.name}</span><ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /></button> : point.name}</li>)}
                                         </ul>
                                     </div>
                                 );

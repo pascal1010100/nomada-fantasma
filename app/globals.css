@@ -1093,6 +1093,12 @@ html.dark .leaflet-tile {
 }
 
 .leaflet-container .nf-place-popup a.leaflet-popup-close-button {
+  position: absolute;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: hsl(var(--card));
+  border-radius: 0 12px 0 12px;
   width: 44px;
   height: 44px;
   font-size: 22px;

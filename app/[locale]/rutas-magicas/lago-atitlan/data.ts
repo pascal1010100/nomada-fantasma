@@ -105,7 +105,8 @@ export const atitlanTowns: Town[] = [
                 points: [
                     { id: 'p1', title: 'Muelle Principal', description: 'Punto de partida con vista a los volcanes.', lat: 14.7250, lng: -91.2620, type: 'viewpoint' },
                     { id: 'p2', title: 'El Bosque de Yoga', description: 'Centro de retiro y paz.', lat: 14.7265, lng: -91.2615, type: 'activity' },
-                    { id: 'p3', title: 'Reserva Cerro Tzankujil', description: 'Naturaleza sagrada y altar maya.', lat: 14.7260, lng: -91.2640, type: 'viewpoint' }
+                    // Location reference: PPCQ+CX4, San Marcos (reserve listing; not a surveyed entrance).
+                    { id: 'p3', title: 'Reserva Cerro Tzankujil', description: 'Naturaleza sagrada y altar maya.', lat: 14.72101, lng: -91.26005, type: 'viewpoint' }
                 ]
             }
         ]
@@ -224,7 +225,8 @@ export const atitlanTowns: Town[] = [
                 points: [
                     { id: 'sj1', title: 'Calle de los Sombreros', description: 'Decoración colorida y tiendas.', lat: 14.6930, lng: -91.2870, type: 'viewpoint' },
                     { id: 'sj2', title: 'Cooperativa Casa Flor', description: 'Demostración de tejido.', lat: 14.6940, lng: -91.2860, type: 'culture' },
-                    { id: 'sj3', title: 'Mirador Kaqasiiwaan', description: 'Vista panorámica del pueblo y el lago.', lat: 14.6910, lng: -91.2890, type: 'viewpoint' }
+                    // OSM way 931882697: the viewpoint itself, not the ticket office.
+                    { id: 'sj3', title: 'Mirador Kaqasiiwaan', description: 'Vista panorámica del pueblo y el lago.', lat: 14.70031, lng: -91.28944, type: 'viewpoint' }
                 ]
             }
         ]

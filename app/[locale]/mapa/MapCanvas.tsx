@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useRef } from "react";
-import { MapContainer, TileLayer, Marker, Tooltip, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Tooltip, Popup, CircleMarker, Circle, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import Link from "next/link";
 import { Skull, ArrowRight, Hand, LockOpen } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import type { Point } from "./points";
+import { filterMapVisibility } from "./lib/mapPoints";
 import { MapControls } from "./components/MapControls";
 import { CategoryFilter } from "./components/CategoryFilter";
 import { useMapControls } from "./hooks/useMapControls";
@@ -22,7 +23,7 @@ import {
   type CategoryKey
 } from "./constants";
 
-interface MapCanvasProps {
+export interface MapCanvasProps {
   points?: Point[];
   initialCenter?: [number, number];
   compact?: boolean; // Compact mode for sidebar
@@ -30,6 +31,12 @@ interface MapCanvasProps {
   hideControls?: boolean; // Hide map controls
   hideFilters?: boolean; // Hide category filters
   hideAtmosphere?: boolean; // Hide atmospheric effects
+  explorer?: boolean;
+  selectedPointId?: string;
+  focusRequest?: { id: string } | null;
+  onSelectPoint?: (id: string) => void;
+  modes?: { ghost: boolean; nomad: boolean };
+  onToggleMode?: (mode: "ghost" | "nomad") => void;
 }
 
 function useThemeDark(): boolean {
@@ -66,14 +73,14 @@ const isCategoryKey = (value: Point["category"]): value is CategoryKey =>
 
 // Static, centered markers: shared icons avoid per-marker animations and style tags.
 const markerIcons = new Map<string, L.DivIcon>();
-const getMarkerIcon = (color: string, dark: boolean, touch: boolean) => {
+const getMarkerIcon = (color: string, dark: boolean, touch: boolean, selected: boolean) => {
   const size = touch ? 44 : 30;
-  const key = `${color}-${dark}-${size}`;
+  const key = `${color}-${dark}-${size}-${selected}`;
   const existing = markerIcons.get(key);
   if (existing) return existing;
   const icon = L.divIcon({
     className: "nf-map-point",
-    html: `<span aria-hidden="true" style="display:grid;width:${size}px;height:${size}px;place-items:center;border-radius:50%;background:transparent;"><span style="display:block;width:14px;height:14px;border-radius:50%;background:${color};border:2px solid ${dark ? '#111827' : '#ffffff'};box-shadow:0 0 0 1px ${dark ? '#ffffff55' : '#11182755'},0 2px 7px #0005;"></span></span>`,
+    html: `<span aria-hidden="true" style="display:grid;width:${size}px;height:${size}px;place-items:center;border-radius:50%;background:transparent;"><span style="display:grid;place-items:center;width:${selected ? 30 : 19}px;height:${selected ? 30 : 19}px;border-radius:50%;background:${dark ? '#08121e' : '#ffffff'};border:2px solid ${color};box-shadow:0 0 0 ${selected ? 5 : 1}px ${selected ? color + '44' : '#0f172a33'},0 2px 9px #0005;"><span style="width:${selected ? 12 : 7}px;height:${selected ? 12 : 7}px;background:${color};border-radius:50%;"></span></span></span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     popupAnchor: [0, -12],
@@ -108,6 +115,31 @@ function MapGestures({ allow }: { allow: boolean }) {
   return null;
 }
 
+/** Runs inside the map context, after Leaflet creates its actual instance. */
+function MapViewport({ explorer, fit, focusRequest, markerRefs }: {
+  explorer: boolean;
+  fit: (map: L.Map) => void;
+  focusRequest?: { id: string } | null;
+  markerRefs: React.RefObject<Map<string, L.Marker>>;
+}) {
+  const map = useMap();
+  React.useEffect(() => { if (explorer) fit(map); }, [map, explorer, fit]);
+  React.useEffect(() => {
+    if (!explorer || !focusRequest) return;
+    const marker = markerRefs.current.get(focusRequest.id);
+    if (!marker) return;
+    map.setView(marker.getLatLng(), Math.max(15, map.getZoom()), { animate: false });
+    marker.openPopup();
+  }, [map, explorer, focusRequest, markerRefs]);
+  React.useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
 export default function MapCanvas({
   points = [],
   initialCenter,
@@ -115,7 +147,13 @@ export default function MapCanvas({
   zoom,
   hideControls = false,
   hideFilters = false,
-  hideAtmosphere = false
+  hideAtmosphere = false,
+  explorer = false,
+  selectedPointId,
+  focusRequest,
+  onSelectPoint,
+  modes,
+  onToggleMode,
 }: MapCanvasProps) {
   const isDark = useThemeDark();
   const touch = React.useSyncExternalStore(subscribeTouch, getTouch, getServerTouch);
@@ -127,6 +165,8 @@ export default function MapCanvas({
   const onBasemapFailure = React.useCallback(() => setBasemapFailed(true), []);
   const onBasemapReady = React.useCallback((style: string) => setReadyStyle(style), []);
   const mapRef = useRef<L.Map | null>(null);
+  const markerRefs = useRef(new Map<string, L.Marker>());
+  const [userPosition, setUserPosition] = React.useState<{ lat: number; lng: number; accuracy: number } | null>(null);
   const { activeCats, toggleCat } = useMapControls();
   const [locationError, setLocationError] = React.useState<string | null>(null);
   const t = useTranslations('Map');
@@ -158,11 +198,8 @@ export default function MapCanvas({
   const zoomIn = React.useCallback(() => mapRef.current?.zoomIn(), []);
   const zoomOut = React.useCallback(() => mapRef.current?.zoomOut(), []);
 
-  const recenter = React.useCallback(() => {
-    mapRef.current?.setView(initialCenter || HOME_CENTER, zoom || HOME_ZOOM, { animate: allowMapMotion() });
-  }, [initialCenter, zoom]);
 
-  const locate = React.useCallback(() => {
+  const locate = () => {
     setLocationError(null);
     if (!navigator.geolocation) {
       setLocationError(t('locationError.notSupported'));
@@ -171,37 +208,54 @@ export default function MapCanvas({
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const ll: L.LatLngExpression = [pos.coords.latitude, pos.coords.longitude];
+        setUserPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy });
         mapRef.current?.setView(ll, Math.max(12, mapRef.current?.getZoom() ?? 12), { animate: allowMapMotion() });
       },
       () => setLocationError(t('locationError.failed')),
       { enableHighAccuracy: true, timeout: 5000 }
     );
-  }, [t]);
+  };
 
-  const [isGhostMode, setIsGhostMode] = React.useState(false);
-  const toggleGhost = React.useCallback(() => setIsGhostMode(prev => !prev), []);
+  const [localGhost, setLocalGhost] = React.useState(false);
+  const [localNomad, setLocalNomad] = React.useState(false);
+  const isGhostMode = modes?.ghost ?? localGhost;
+  const isNomadMode = modes?.nomad ?? localNomad;
+  const toggleGhost = React.useCallback(() => {
+    if (onToggleMode) onToggleMode("ghost");
+    else setLocalGhost(prev => !prev);
+  }, [onToggleMode]);
+  const toggleNomad = React.useCallback(() => {
+    if (onToggleMode) onToggleMode("nomad");
+    else setLocalNomad(prev => !prev);
+  }, [onToggleMode]);
 
-  const [isNomadMode, setIsNomadMode] = React.useState(false);
-  const toggleNomad = React.useCallback(() => setIsNomadMode(prev => !prev), []);
+  const filteredPoints = React.useMemo(
+    () => filterMapVisibility(points, activeCats, isGhostMode, isNomadMode),
+    [points, activeCats, isGhostMode, isNomadMode]
+  );
 
-  // Filter points based on active categories and ghost/nomad mode
-  const filteredPoints = React.useMemo(() => {
-    if (activeCats.size === 0) return [];
-
-    return points.filter((p) => {
-      // Ghost logic: if point is ghost, only show if mode is ON
-      if (p.isGhost && !isGhostMode) return false;
-
-      const categoryKey = isCategoryKey(p.category) ? p.category : undefined;
-
-      // Nomad logic: if mode is ON, only show wifi and cowork
-      if (isNomadMode) {
-        return Boolean(categoryKey && activeCats.has(categoryKey) && (categoryKey === 'wifi' || categoryKey === 'cowork'));
-      }
-
-      return categoryKey ? activeCats.has(categoryKey) : false;
+  const fitVisiblePoints = React.useCallback((mapOverride?: L.Map) => {
+    const map = mapOverride ?? mapRef.current;
+    if (!map) return;
+    map.closePopup();
+    if (!filteredPoints.length) {
+      map.setView(initialCenter || HOME_CENTER, zoom || HOME_ZOOM, { animate: false });
+      return;
+    }
+    if (filteredPoints.length === 1) {
+      const point = filteredPoints[0];
+      map.setView([point.lat, point.lng], 15, { animate: false });
+      return;
+    }
+    map.fitBounds(L.latLngBounds(filteredPoints.map(point => L.latLng(point.lat, point.lng))), {
+      maxZoom: 15, paddingTopLeft: [78, 68], paddingBottomRight: [42, 74], animate: false,
     });
-  }, [points, activeCats, isGhostMode, isNomadMode]);
+  }, [filteredPoints, initialCenter, zoom]);
+
+  const recenter = React.useCallback(() => {
+    if (explorer) fitVisiblePoints();
+    else mapRef.current?.setView(initialCenter || HOME_CENTER, zoom || HOME_ZOOM, { animate: allowMapMotion() });
+  }, [explorer, fitVisiblePoints, initialCenter, zoom]);
 
   const categoryCounts = React.useMemo(() => {
     return points.reduce<Partial<Record<CategoryKey, number>>>((acc, point) => {
@@ -214,7 +268,7 @@ export default function MapCanvas({
   }, [points, isGhostMode]);
 
   return (
-    <div className={`relative overflow-hidden z-0 ${compact ? 'h-[300px]' : 'h-[56svh] min-h-[420px] sm:h-[62vh]'}`}>
+    <div id={explorer ? "map-viewport" : undefined} className={`relative overflow-hidden z-0 ${compact ? 'h-[300px]' : explorer ? 'h-[54svh] min-h-[420px] lg:h-[min(65vh,720px)] lg:min-h-[540px]' : 'h-[56svh] min-h-[420px] sm:h-[62vh]'}`}>
       {/* MAP */}
       <div className="absolute inset-0 z-0">
         <MapContainer
@@ -255,6 +309,16 @@ export default function MapCanvas({
             />
           )}
 
+          {userPosition && (
+            <>
+              <Circle center={[userPosition.lat, userPosition.lng]} radius={userPosition.accuracy}
+                pathOptions={{ color: "#38bdf8", weight: 1, fillOpacity: 0.12 }} interactive={false} />
+              <CircleMarker center={[userPosition.lat, userPosition.lng]} radius={7}
+                pathOptions={{ color: "#ffffff", fillColor: "#0284c7", fillOpacity: 1, weight: 2 }}>
+                <Tooltip>{t("controls.locate")}</Tooltip>
+              </CircleMarker>
+            </>
+          )}
           {filteredPoints.map((p, i) => {
             const category = p.category;
             const categoryLabel = getCategoryLabel(category);
@@ -266,7 +330,10 @@ export default function MapCanvas({
               <Marker
                 key={p.id ?? `${p.lat}-${p.lng}-${i}`}
                 position={[p.lat, p.lng]}
-                icon={getMarkerIcon(color, isDark, touch)}
+                icon={getMarkerIcon(color, isDark, touch, selectedPointId === p.id)}
+                zIndexOffset={selectedPointId === p.id ? 1000 : 0}
+                ref={marker => { if (marker) markerRefs.current.set(p.id, marker); else markerRefs.current.delete(p.id); }}
+                eventHandlers={{ click: () => onSelectPoint?.(p.id) }}
                 title={getPointName(p)}
                 alt={getPointName(p)}
                 keyboard
@@ -274,12 +341,13 @@ export default function MapCanvas({
                 <Tooltip direction="top" offset={[0, -6]} opacity={0.95}>
                   {getPointName(p)}
                 </Tooltip>
-                <Popup className="nf-place-popup" maxWidth={220} autoPanPaddingTopLeft={[68, 12]} autoPanPaddingBottomRight={[12, touch ? 76 : 36]}>
+                <Popup className="nf-place-popup" maxWidth={touch ? 180 : 220} autoPanPaddingTopLeft={[68, 12]} autoPanPaddingBottomRight={[12, touch ? 76 : 36]}>
                   <div className="min-w-[140px] space-y-2 py-1 pr-2">
                     <div className="text-base font-semibold leading-tight">{getPointName(p)}</div>
                     <div className="text-xs opacity-80">
                       {t('legend.category')}: <span className="font-medium">{categoryLabel}</span>
                     </div>
+                    {explorer && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-[#087c95] dark:text-sky-300 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{locale === 'es' ? 'Abrir ubicación' : 'Open location'} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></a>}
                     {p.townSlug && (
                       <Link
                         href={`/${locale}/rutas-magicas/lago-atitlan/${p.townSlug}`}
@@ -293,6 +361,7 @@ export default function MapCanvas({
               </Marker>
             );
           })}
+          <MapViewport explorer={explorer} fit={fitVisiblePoints} focusRequest={focusRequest} markerRefs={markerRefs} />
         </MapContainer>
       </div>
 
