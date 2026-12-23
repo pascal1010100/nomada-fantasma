@@ -204,12 +204,12 @@ try {
           const normalHeight = await viewport.evaluate(el => el.getBoundingClientRect().height);
           await panorama.click();
           assert.equal(await panorama.getAttribute("aria-pressed"), "true");
-          await p.waitForFunction(height => document.getElementById("map-viewport").getBoundingClientRect().height > height + 30, normalHeight);
+          await p.waitForFunction(height => document.getElementById("map-viewport").getBoundingClientRect().height > height + 30, normalHeight, { timeout: 10000 });
           assert(await directory.isVisible(), "Panoramic mode must preserve the directory");
           assert(await viewport.locator(".leaflet-control-scale-line").isVisible(), "Map scale missing");
           await panorama.click();
           assert.equal(await panorama.getAttribute("aria-pressed"), "false");
-          await p.waitForFunction(height => Math.abs(document.getElementById("map-viewport").getBoundingClientRect().height - height) < 2, normalHeight);
+          await p.waitForFunction(height => Math.abs(document.getElementById("map-viewport").getBoundingClientRect().height - height) < 2, normalHeight, { timeout: 10000 });
             const layout = await hero.evaluate(el => {
               const title = el.querySelector("h1");
               const search = el.querySelector('input[type="search"]');
@@ -308,6 +308,7 @@ try {
       await check(`map ${locale} ${width} controls, search, filters and themes`, async () => {
         const touch = width === 375;
         const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: "dark", reducedMotion: "reduce", isMobile: touch, hasTouch: touch, deviceScaleFactor: 1 });
+        ctx.setDefaultTimeout(15000);
         try {
           let browserPlaceRequests = 0;
           await ctx.addInitScript(() => localStorage.setItem("nf-theme", "dark"));

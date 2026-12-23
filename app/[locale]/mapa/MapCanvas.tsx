@@ -144,7 +144,7 @@ function MapViewport({ explorer, fit, focusRequest, markerRefs }: {
   }, [map, explorer, focusRequest, markerRefs]);
   React.useEffect(() => {
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: true, animate: false, debounceMoveend: true }));
     observer.observe(map.getContainer());
     return () => observer.disconnect();
   }, [map]);
