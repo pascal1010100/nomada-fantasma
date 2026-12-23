@@ -199,7 +199,7 @@ export default function MapCanvas({
   const zoomOut = React.useCallback(() => mapRef.current?.zoomOut(), []);
 
 
-  const locate = React.useCallback(() => {
+  const locate = () => {
     setLocationError(null);
     if (!navigator.geolocation) {
       setLocationError(t('locationError.notSupported'));
@@ -214,7 +214,7 @@ export default function MapCanvas({
       () => setLocationError(t('locationError.failed')),
       { enableHighAccuracy: true, timeout: 5000 }
     );
-  }, [t]);
+  };
 
   const [localGhost, setLocalGhost] = React.useState(false);
   const [localNomad, setLocalNomad] = React.useState(false);
