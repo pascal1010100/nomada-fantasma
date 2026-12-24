@@ -348,9 +348,11 @@ function getNotificationJobStatusClasses(status: InternalRequestItem['notificati
     return 'border-amber-400/25 bg-amber-500/10 text-amber-700 dark:text-amber-200';
 }
 
-function getChecklist(status: RequestStatus): string {
+function getChecklist(status: RequestStatus, paymentStatus: PaymentStatus): string {
     if (status === 'pending') return 'Revisar datos e iniciar seguimiento con el proveedor.';
-    if (status === 'processing') return 'Esperar respuesta del proveedor y decidir si se confirma o se cancela.';
+    if (status === 'processing') return paymentStatus === 'paid'
+        ? 'Verificar disponibilidad con el proveedor antes de confirmar.'
+        : 'Verificar disponibilidad con el proveedor, solicitar y registrar el pago antes de confirmar.';
     if (status === 'confirmed') return 'Revisar detalles finales y cerrar cuando el servicio termine.';
     if (status === 'cancelled') return 'Caso cancelado. Verificar motivo en nota.';
     return 'Caso finalizado. Sin acciones pendientes.';
@@ -969,6 +971,10 @@ export default function RecepcionRequestsPage() {
 
         // NEW: Open modern modal instead of using browser native methods
         if (nextStatus === 'confirmed') {
+            if (item.paymentStatus !== 'paid') {
+                pushToast('error', 'Pago pendiente', 'Registra y verifica el pago antes de confirmar la reserva.');
+                return;
+            }
             setModal({
                 isOpen: true,
                 item,
@@ -1631,6 +1637,7 @@ export default function RecepcionRequestsPage() {
                     const showTiming = shouldShowTiming(item);
                     const locationSummary = summarizeLocationLabel(item.locationLabel, item.kind);
                     const primaryActions = getActions(normalizedStatus);
+                    const requiresPayment = normalizedStatus === 'processing' && item.paymentStatus !== 'paid';
                     const manualEmailActions = getEmailActions(item, normalizedStatus);
                     const providerNotification = getLatestProviderNotification(item);
                     const providerEmailKey = `${item.kind}-${item.id}-provider_confirmation`;
@@ -1773,7 +1780,7 @@ export default function RecepcionRequestsPage() {
                                                         key={actionKey}
                                                         type="button"
                                                         onClick={() => updateStatus(item, action.to)}
-                                                        disabled={Boolean(actionLoadingId) || authLoading}
+                                                        disabled={Boolean(actionLoadingId) || Boolean(paymentActionLoadingId) || authLoading || (action.to === 'confirmed' && requiresPayment)}
                                                         className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition disabled:opacity-50 ${getActionButtonClasses(normalizedStatus, action.to)}`}
                                                     >
                                                         {actionLoadingId === actionKey ? 'Procesando...' : action.label}
@@ -1781,6 +1788,9 @@ export default function RecepcionRequestsPage() {
                                                 );
                                             })}
                                         </div>
+                                        {requiresPayment && (
+                                            <p className="text-xs font-medium text-amber-700 dark:text-amber-300">Verifica y registra el pago antes de confirmar.</p>
+                                        )}
                                         <button
                                             type="button"
                                             onClick={() => toggleCard(item)}
@@ -1933,7 +1943,7 @@ export default function RecepcionRequestsPage() {
                                                 <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_280px]">
                                                     <div className="rounded-xl border border-border bg-background px-3 py-2.5 dark:border-white/10 dark:bg-background/40">
                                                         <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Siguiente paso</p>
-                                                        <p className="mt-1 text-sm text-muted-foreground">{getChecklist(normalizedStatus)}</p>
+                                                        <p className="mt-1 text-sm text-muted-foreground">{getChecklist(normalizedStatus, item.paymentStatus)}</p>
                                                     </div>
                                                     <div className="rounded-xl border border-border bg-background px-3 py-2.5 dark:border-white/10 dark:bg-background/40">
                                                         <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Registro del caso</p>

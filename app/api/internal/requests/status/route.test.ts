@@ -231,7 +231,62 @@ describe('PATCH /api/internal/requests/status', () => {
     expect(json.error).toBe('Nota requerida para mover a cancelled.');
   });
 
-  it('confirms a shuttle without marking it as paid', async () => {
+  it.each([
+    ['shuttle', 'shuttle_bookings'],
+    ['tour', 'reservations'],
+    ['guide', 'reservations'],
+  ] as const)('rejects confirmation of an unpaid %s without updating or notifying', async (kind, table) => {
+    const selectQuery = createSingleSelectQuery({
+      data: { id: 'request-1', status: 'processing', payment_status: 'unpaid' },
+      error: null,
+    });
+    mocks.from.mockImplementation((name: string) => {
+      if (name === table) return selectQuery;
+      throw new Error(`Unexpected table ${name}`);
+    });
+    const response = await PATCH(createRequest({
+      kind, id: 'request-1', currentStatus: 'processing', nextStatus: 'confirmed',
+    }));
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ code: 'PAYMENT_REQUIRED' });
+    expect(mocks.from).toHaveBeenCalledTimes(1);
+    expect(mocks.sendShuttleProviderConfirmationEmail).not.toHaveBeenCalled();
+    expect(mocks.sendTourProviderConfirmationEmail).not.toHaveBeenCalled();
+    expect(mocks.sendManualCustomerEmail).not.toHaveBeenCalled();
+  });
+
+  it.each(['payment_requested', 'proof_received', 'failed', 'refunded', null, undefined])(
+    'rejects shuttle confirmation when payment status is %s', async (paymentStatus) => {
+      mocks.from.mockReturnValue(createSingleSelectQuery({
+        data: { id: 'shuttle-1', status: 'processing', payment_status: paymentStatus },
+        error: null,
+      }));
+      const response = await PATCH(createRequest({
+        kind: 'shuttle', id: 'shuttle-1', currentStatus: 'processing', nextStatus: 'confirmed',
+      }));
+      expect(response.status).toBe(422);
+      expect(mocks.from).toHaveBeenCalledTimes(1);
+      expect(mocks.sendShuttleProviderConfirmationEmail).not.toHaveBeenCalled();
+    }
+  );
+
+  it('refuses confirmation if payment changes concurrently', async () => {
+    const selectQuery = createSingleSelectQuery({
+      data: { id: 'shuttle-1', status: 'processing', payment_status: 'paid' },
+      error: null,
+    });
+    const statusUpdate = createStatusUpdateQuery({ data: null, error: null });
+    mocks.from.mockReturnValueOnce(selectQuery).mockReturnValueOnce(statusUpdate.query);
+    const response = await PATCH(createRequest({
+      kind: 'shuttle', id: 'shuttle-1', currentStatus: 'processing', nextStatus: 'confirmed',
+    }));
+    expect(response.status).toBe(409);
+    expect(statusUpdate.updateSpy.mock.results[0].value.eq).toHaveBeenCalledWith('payment_status', 'paid');
+    expect(mocks.from).toHaveBeenCalledTimes(2);
+    expect(mocks.sendShuttleProviderConfirmationEmail).not.toHaveBeenCalled();
+  });
+
+  it('confirms a paid shuttle without modifying the recorded payment', async () => {
     const updateSpy = vi.fn();
     const transitionInsert = createInsertQuery({ error: null });
     const statusUpdate = createStatusUpdateQuery({
@@ -257,9 +312,9 @@ describe('PATCH /api/internal/requests/status', () => {
       pickup_location: 'Hotel Unit',
       type: 'shared',
       price: 200,
-      payment_status: 'payment_requested',
+      payment_status: 'paid',
       payment_amount: 400,
-      payment_confirmed_at: null,
+      payment_confirmed_at: '2099-05-01T12:00:00.000Z',
     };
     let shuttleCalls = 0;
 
@@ -292,6 +347,7 @@ describe('PATCH /api/internal/requests/status', () => {
       status: 'confirmed',
       confirmed_at: expect.any(String),
     }));
+    expect(updateSpy.mock.results[0].value.eq).toHaveBeenCalledWith('payment_status', 'paid');
     const updatePayload = updateSpy.mock.calls[0]?.[0] as Record<string, unknown>;
     expect(updatePayload.payment_status).toBeUndefined();
     expect(updatePayload.payment_amount).toBeUndefined();

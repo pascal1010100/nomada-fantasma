@@ -10,7 +10,7 @@ export function calculateShuttleTotal(
   passengers: number | null | undefined,
   type: string | null | undefined
 ): number | null {
-  if (typeof unitOrTotalPrice !== 'number' || Number.isNaN(unitOrTotalPrice) || unitOrTotalPrice <= 0) {
+  if (typeof unitOrTotalPrice !== 'number' || !Number.isFinite(unitOrTotalPrice) || unitOrTotalPrice <= 0) {
     return null;
   }
 

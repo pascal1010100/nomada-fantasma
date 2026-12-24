@@ -226,6 +226,7 @@ async function main() {
         customerName: `E2E Shuttle ${runId}`,
         customerEmail: `e2e-shuttle-${runId}@example.com`,
         customerWhatsapp: '50255550002',
+        routeId: route.id,
         routeOrigin: route.origin,
         routeDestination: route.destination,
         date: travelDate,
