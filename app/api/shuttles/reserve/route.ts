@@ -183,65 +183,13 @@ export async function POST(request: Request) {
             price: price ?? null,
         };
 
-        let booking: ShuttleBookingRow | null = null;
-        let dbError: { message?: string } | null = null;
-
-        const insertWithLocale = await supabaseAdmin
+        // Production has all required booking columns. Fail closed on schema drift
+        // rather than silently dropping the authoritative route and price.
+        const { data: booking, error: dbError } = await supabaseAdmin
             .from('shuttle_bookings')
             .insert(payload)
             .select()
             .single<ShuttleBookingRow>();
-
-        booking = insertWithLocale.data;
-        dbError = insertWithLocale.error;
-
-        if (
-            dbError &&
-            typeof dbError.message === 'string' &&
-            (
-                dbError.message.includes('customer_locale') ||
-                dbError.message.includes('customer_whatsapp') ||
-                dbError.message.includes('route_id') ||
-                dbError.message.includes('agency_id') ||
-                dbError.message.includes('price')
-            )
-        ) {
-            const fallbackPayload: ShuttleBookingInsert = {
-                customer_name: data.customerName,
-                customer_email: data.customerEmail,
-                route_origin: data.routeOrigin,
-                route_destination: data.routeDestination,
-                travel_date: data.date,
-                travel_time: data.time,
-                passengers: data.passengers,
-                pickup_location: data.pickupLocation,
-                type: bookingType,
-                status: 'pending',
-                admin_notes: metadataNote,
-                route_id: routeId,
-                agency_id: agencyId,
-                price: price ?? null,
-            };
-            if ('customer_whatsapp' in fallbackPayload) {
-                delete fallbackPayload.customer_whatsapp;
-            }
-            if ('route_id' in fallbackPayload) {
-                delete fallbackPayload.route_id;
-            }
-            if ('agency_id' in fallbackPayload) {
-                delete fallbackPayload.agency_id;
-            }
-            if ('price' in fallbackPayload) {
-                delete fallbackPayload.price;
-            }
-            const fallbackInsert = await supabaseAdmin
-                .from('shuttle_bookings')
-                .insert(fallbackPayload)
-                .select()
-                .single<ShuttleBookingRow>();
-            booking = fallbackInsert.data;
-            dbError = fallbackInsert.error;
-        }
 
         if (dbError) {
             console.error('Error saving to Supabase:', dbError);
