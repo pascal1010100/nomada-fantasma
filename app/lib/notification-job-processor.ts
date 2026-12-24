@@ -8,6 +8,7 @@ import { normalizeLocale } from '@/app/lib/locale';
 import logger from '@/app/lib/logger';
 import { parseRequestMetadata } from '@/app/lib/request-metadata';
 import { supabaseAdmin } from '@/app/lib/supabase/server';
+import { runNotificationQueue, type QueueLease } from '@/app/lib/notification-queue';
 
 type NotificationJobRow = {
   id: string;
@@ -161,25 +162,30 @@ async function dispatchNotificationJob(job: NotificationJobRow) {
   return sendTourOrGuideJob(job);
 }
 
-async function markProcessing(job: NotificationJobRow, attempts: number): Promise<void> {
+async function markProcessing(job: NotificationJobRow, lease: QueueLease): Promise<boolean> {
   const result = await supabaseAdmin
     .from('notification_jobs' as never)
     .update({
       status: 'processing',
-      attempts,
-      locked_at: new Date().toISOString(),
+      attempts: lease.attempts,
+      locked_at: lease.lockedAt,
       updated_at: new Date().toISOString(),
     } as never)
-    .eq('id', job.id);
+    .eq('id', job.id)
+    .eq('status', job.status)
+    .eq('attempts', job.attempts)
+    .select('id')
+    .maybeSingle<{ id: string }>();
 
   if (result.error) throw result.error;
+  return Boolean(result.data);
 }
 
 async function markResult(
   job: NotificationJobRow,
-  attempts: number,
+  lease: QueueLease,
   result: Awaited<ReturnType<typeof dispatchNotificationJob>>
-): Promise<void> {
+): Promise<boolean> {
   const now = new Date().toISOString();
   const errorMessage = result.success ? null : getErrorMessage(result.error, 'No se pudo enviar el email.');
   const nextStatus = result.success ? 'sent' : 'failed';
@@ -191,13 +197,19 @@ async function markResult(
       provider_message_id: result.id ?? null,
       last_error: errorMessage,
       processed_at: result.success ? now : null,
-      scheduled_at: result.success ? now : getNextRetryAt(attempts),
+      scheduled_at: result.success ? now : getNextRetryAt(lease.attempts),
       locked_at: null,
       updated_at: now,
     } as never)
-    .eq('id', job.id);
+    .eq('id', job.id)
+    .eq('status', 'processing')
+    .eq('attempts', lease.attempts)
+    .eq('locked_at', lease.lockedAt)
+    .select('id')
+    .maybeSingle<{ id: string }>();
 
   if (updateResult.error) throw updateResult.error;
+  if (!updateResult.data) return false;
 
   await recordInternalNotification({
     requestKind: job.request_kind,
@@ -211,65 +223,59 @@ async function markResult(
     errorMessage,
     triggeredBy: 'notification_worker',
   });
+  return true;
 }
 
-async function markFailed(job: NotificationJobRow, attempts: number, error: unknown): Promise<void> {
-  const errorMessage = getErrorMessage(error);
-  const updateResult = await supabaseAdmin
+async function recoverExpiredJobs(now: string): Promise<void> {
+  // Each individual send has a 15-second timeout. A five-minute lease leaves
+  // headroom for rendering and limited rate-limit retries. Final writes are fenced.
+  const cutoff = new Date(Date.parse(now) - 5 * 60 * 1000).toISOString();
+  const result = await supabaseAdmin
     .from('notification_jobs' as never)
     .update({
-      status: 'failed',
-      last_error: errorMessage,
-      scheduled_at: getNextRetryAt(attempts),
+      status: 'cancelled',
+      last_error: 'Worker lease expired; quarantined until delivery is reconciled. Do not blindly resend.',
+      scheduled_at: now,
       locked_at: null,
       updated_at: new Date().toISOString(),
     } as never)
-    .eq('id', job.id);
+    .eq('status', 'processing')
+    .lt('locked_at', cutoff);
 
-  if (updateResult.error) {
-    logger.error('Unable to mark notification job failed:', updateResult.error);
-  }
+  if (result.error) throw result.error;
 }
 
 export async function processDueNotificationJobs(limit = 20): Promise<ProcessNotificationJobsResult> {
-  const now = new Date().toISOString();
-  const queryResult = await supabaseAdmin
-    .from('notification_jobs' as never)
-    .select('id, request_kind, request_id, recipient_type, recipient_email, template, status, attempts, max_attempts, payload')
-    .in('status', ['pending', 'failed'])
-    .lte('scheduled_at', now)
-    .order('scheduled_at', { ascending: true })
-    .limit(Math.max(limit * 3, limit));
+  return runNotificationQueue({
+    recoverExpired: recoverExpiredJobs,
+    async listDue(offset, take, now) {
+      const queryResult = await supabaseAdmin
+        .from('notification_jobs' as never)
+        .select('id, request_kind, request_id, recipient_type, recipient_email, template, status, attempts, max_attempts, payload')
+        .in('status', ['pending', 'failed'])
+        .lte('scheduled_at', now)
+        .order('scheduled_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(offset, offset + take - 1);
 
-  if (queryResult.error) throw queryResult.error;
-
-  const rawJobs = (queryResult.data ?? []) as unknown as NotificationJobRow[];
-  const jobs = rawJobs
-    .filter((job) => job.attempts < job.max_attempts)
-    .slice(0, limit);
-
-  const summary: ProcessNotificationJobsResult = {
-    processed: 0,
-    sent: 0,
-    failed: 0,
-    skipped: rawJobs.length - jobs.length,
-  };
-
-  for (const job of jobs) {
-    const attempts = job.attempts + 1;
+      if (queryResult.error) throw queryResult.error;
+      return (queryResult.data ?? []) as unknown as NotificationJobRow[];
+    },
+    claim: markProcessing,
+    finish: markResult,
+  }, async (job) => {
     try {
-      await markProcessing(job, attempts);
-      const result = await dispatchNotificationJob(job);
-      await markResult(job, attempts, result);
-      summary.processed += 1;
-      if (result.success) summary.sent += 1;
-      else summary.failed += 1;
+      return await dispatchNotificationJob(job);
     } catch (error) {
-      await markFailed(job, attempts, error);
-      summary.processed += 1;
-      summary.failed += 1;
+      logger.error('Notification dispatch failed:', error);
+      return {
+        label: job.request_kind === 'shuttle' ? getShuttleJobLabel(job) : getTourJobLabel(job),
+        to: job.recipient_email,
+        success: false,
+        subject: '',
+        error,
+      };
     }
-  }
-
-  return summary;
+  }, limit);
 }
+

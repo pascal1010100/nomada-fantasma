@@ -51,6 +51,10 @@ jobs:
         run: pnpm exec vitest run
         if: ${{ !cancelled() }}
 
+      - name: Notification queue policy regressions
+        run: node --experimental-strip-types --test scripts/notification-queue.regression.mjs
+        if: ${{ !cancelled() }}
+
       - name: Build Next.js
         id: build
         env:
@@ -102,3 +106,4 @@ jobs:
             ${{ runner.temp }}/nf-supabase-fixture.log
           if-no-files-found: warn
           retention-days: 7
+
