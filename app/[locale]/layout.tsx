@@ -99,7 +99,7 @@ export default async function LocaleLayout({
             </LocaleShell>
           </ThemeProvider>
         </NextIntlClientProvider>
-        {process.env.VERCEL_ENV === "production" && <Analytics />}
+        <Analytics />
       </body>
     </html>
   );
