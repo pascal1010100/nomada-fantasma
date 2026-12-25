@@ -46,6 +46,37 @@
         }
     },
     "HomeConversion": {
+    "journey": {
+      "eyebrow": "Sigue la señal",
+      "title": "Hay un Atitlán para ti.",
+      "description": "Volcanes, pueblos y caminos que se sienten distintos. Encuentra por dónde empezar.",
+      "choose": "Elige tu orilla",
+      "lakeTitle": "Lago de Atitlán",
+      "lakeSummary": "Pueblos a la orilla del lago, volcanes y experiencias locales por descubrir.",
+      "explore": "Explorar experiencias",
+      "allDestinations": "Ver todos los destinos",
+      "onMap": "Ver en el mapa",
+      "next": "Conecta el resto de tu viaje",
+      "tools": "Transporte y mapa",
+      "scroll": "Entra al lago",
+      "navigation": "Recorrido por Atitlán",
+      "place": "Explora",
+      "experience": "Vívelo",
+      "movement": "Continúa",
+      "experienceTitle": "La vista es solo el comienzo.",
+      "experienceCopy": "Sal a vivirlo. Estas experiencias empiezan en el pueblo que elegiste.",
+      "emptyExperiences": "Descubre el pueblo, sus lugares y lo que puedes hacer cerca.",
+      "meetTown": "Conocer el pueblo",
+      "from": "Desde",
+      "moveTitle": "Y después, sigue.",
+      "moveCopy": "El siguiente destino también es parte del viaje. Encuentra cómo llegar y qué tienes cerca.",
+      "transportTitle": "Tu siguiente destino",
+      "transportCopy": "Shuttles y traslados desde Atitlán.",
+      "mapTitle": "Encuentra tu camino",
+      "mapCopy": "Muelles, lugares y servicios en el mapa.",
+      "pause": "Pausar movimiento del paisaje",
+      "play": "Reanudar movimiento del paisaje"
+    },
         "quick": {
             "title": "Planifica tu viaje en minutos",
             "desc": "Empieza por lo que más impacto tiene en tu viaje: experiencias, transporte y puntos clave en mapa.",
@@ -1070,6 +1101,7 @@
                 ]
             },
             "amanecer-indian-nose-rostro-maya": {
+                "shortTitle": "Amanecer en Indian Nose",
                 "title": "Amanecer Indian Nose (Rostro Maya)",
                 "summary": "Una caminata corta de madrugada para ver el amanecer sobre el Lago de Atitlán.",
                 "description": "Sube al icónico mirador de Indian Nose para disfrutar un amanecer inolvidable sobre el Lago de Atitlán y los volcanes San Pedro, Tolimán y Atitlán. El tour incluye recojo temprano, guía local, ingreso al parque y bebida caliente en la cima.",
@@ -1135,6 +1167,7 @@
                 ]
             },
             "cabalgata-panoramica-san-pedro": {
+                "shortTitle": "Cabalgata con vistas al volcán",
                 "title": "Free Riders Horseback Volcano View Trail Adventure",
                 "name": "Free Riders Horseback Volcano View Trail Adventure",
                 "summary": "Cabalgata panorámica en San Pedro con rides grupales, split-private y privados desde Q350, con duración aproximada de 1.5 a 3 horas.",
