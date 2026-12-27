@@ -4,12 +4,12 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowUpRight, CheckCircle2, MapPin, MessageCircle } from 'lucide-react';
 import { CONTACT_INFO } from '@/app/lib/constants';
 import { localizedMetadata } from '@/app/lib/seo';
-import { findPartnerExperience, getPartnerCopy, partnerStatusLabel, partnerCategoryLabel, partnerInquiryMessage, PARTNER_PATH, PARTNER_EXPERIENCES } from '@/app/lib/partner-experiences';
+import { findPartnerExperience, getPartnerCopy, partnerStatusLabel, partnerCategoryLabel, partnerInquiryMessage, PARTNER_PATH } from '@/app/lib/partner-experiences';
 
 type Params = Promise<{ locale: string; experience: string }>;
-export function generateStaticParams() {
-  return PARTNER_EXPERIENCES.map(experience => ({ experience: experience.slug }));
-}
+// The shared locale layout reads the request locale through next-intl.
+// Render these pages per request, like the existing town/tour detail pages.
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Params }) {
   const { locale, experience: slug } = await params;
