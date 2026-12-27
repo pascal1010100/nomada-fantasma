@@ -1,3 +1,5 @@
+import { findLocalExperienceByName } from '@/app/lib/local-experiences';
+import { getRecurrenteQuote } from '@/app/lib/recurrente-payment';
 import { NextResponse } from 'next/server';
 import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
 import logger from '@/app/lib/logger';
@@ -97,6 +99,13 @@ export async function PATCH(request: Request) {
     }
 
     const existing = rowResult.data;
+    if (kind === 'tour' && findLocalExperienceByName((existing as ReservationRow).tour_name) && ['paid','proof_received'].includes(paymentStatus)) {
+      const row = existing as ReservationRow;
+      const quote = getRecurrenteQuote(row.total_price);
+      if (!quote || !['payment_requested','proof_received'].includes(row.payment_status ?? '') || row.payment_method !== 'card' || row.payment_amount !== quote.total || (typeof normalizedAmount === 'number' && normalizedAmount !== quote.total) || paymentMethod !== 'card') {
+        return NextResponse.json({ error: 'Primero prepara el enlace de Recurrente y verifica el importe exacto.' }, { status: 409 });
+      }
+    }
     const paymentAmount = kind === 'shuttle'
       ? resolveShuttleAmount(existing as ShuttleBookingRow, normalizedAmount)
       : resolveReservationAmount(existing as ReservationRow, normalizedAmount);

@@ -694,37 +694,28 @@ try {
   // Only the selected GuateRaw experiences. No external calls or writes.
   for (const width of [320, 1440]) {
     for (const locale of ["es", "en"]) {
-      await check(`selected partner experiences ${locale} ${width}`, async () => {
+      await check(`native town experiences ${locale} ${width}`, async () => {
         const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: width === 320 ? "light" : "dark", reducedMotion: "reduce" });
         try {
           await ctx.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
           const p = await ctx.newPage();
-          const prefix = "/" + locale + "/rutas-magicas/experiencias-aliadas/";
-          assert((await p.goto(new URL("/" + locale + "/rutas-magicas", base).href, { waitUntil: "domcontentloaded" }))?.ok());
-          const collection = p.locator("#experiencias-aliadas");
-          await collection.locator("article").first().waitFor({ state: "visible" });
-          assert.equal(await collection.locator("article").count(), 3);
-          for (const slug of ["altitude-diver", "learn-to-dive", "santiago-adventure"]) {
-            assert(await collection.locator('a[href="' + prefix + slug + '"]').isVisible());
+          const prefix = "/" + locale + "/rutas-magicas/lago-atitlan/";
+          for (const [town, slugs] of [["san-pedro",["altitude-diver","learn-to-dive"]],["santiago",["santiago-adventure"]]]) {
+            assert((await p.goto(new URL(prefix + town, base).href, {waitUntil:"domcontentloaded"}))?.ok());
+            const tab = p.getByRole("tab", {name: /experiencias|experiences/i});
+            if (await tab.count()) await tab.click();
+            for (const slug of slugs) await p.locator('a[href="' + prefix + town + '/tours/' + slug + '"]').waitFor({state:"visible"});
+            assert.equal(await p.locator('#experiencias-aliadas').count(),0);
+            for (const slug of slugs) {
+              assert((await p.goto(new URL(prefix + town + "/tours/" + slug,base).href,{waitUntil:"domcontentloaded"}))?.ok());
+              await p.locator("#tour-reservation form").waitFor();
+              assert.match(await p.locator("#tour-reservation").innerText(), /Recurrente/);
+              assert(!/Q0(?:[.,]00)?\b/.test(await p.locator("#tour-reservation").innerText()));
+              assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth+1));
+            }
           }
-          await p.getByRole("button", { name: locale === "es" ? "Buceo" : "Diving", exact: true }).click();
-          await p.waitForFunction(() => document.querySelectorAll("#experiencias-aliadas article").length === 2);
-          await collection.locator('a[href="' + prefix + 'altitude-diver"]').click();
-          await p.waitForURL(url => url.pathname === prefix + "altitude-diver");
-          const detail = p.locator('section[aria-labelledby="partner-experience-title"]');
-          await detail.waitFor();
-          assert.equal(await p.locator("h1").count(), 1);
-          const wa = p.locator('aside a[href^="https://wa.me/"]');
-          await wa.waitFor({state:"visible"});
-          const href = await wa.getAttribute("href");
-          assert(href && new URL(href).searchParams.get("text").includes("Altitude Diver"));
-          assert.equal(await p.locator('main a[href*="recurrente.com"]').count(), 0);
-          const heroImage = detail.locator("img");
-          await p.waitForFunction(img => img.complete && img.naturalWidth > 0, await heroImage.elementHandle(), { timeout: 15000 });
-          assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Partner detail overflow");
-          await p.locator('aside a[href="/' + locale + '/contacto?experience=altitude-diver"]').click();
-          await p.locator("textarea").waitFor();
-          assert.match(await p.locator("textarea").inputValue(), /Altitude Diver/);
+          await p.goto(new URL("/" + locale + "/rutas-magicas/experiencias-aliadas/altitude-diver",base).href);
+          assert.equal(new URL(p.url()).pathname,prefix+"san-pedro/tours/altitude-diver");
         } finally { await ctx.close(); }
       });
     }

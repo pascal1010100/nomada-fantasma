@@ -1,6 +1,7 @@
 'use client';
 
 import { normalizeId, normalizeSlug, Tour } from '@/app/lib/types';
+import { findLocalExperience, experienceLocale } from '@/app/lib/local-experiences';
 import { formatTourTimeDisplay } from '@/app/lib/tours';
 import { Clock, MapPin, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
@@ -24,19 +25,21 @@ export default function TourCard({ tour, puebloSlug, className = '' }: TourCardP
   const cover = tour.image_url?.trim() || '/images/tours/default-tour.svg';
   if (!tourSlug) return null;
 
+  const local = findLocalExperience(tourSlug, puebloSlug);
+  const language = experienceLocale(locale);
   // Fallback to original values if translation doesn't exist yet
-  const name = td.has(`${tourSlug}.title`) ? td(`${tourSlug}.title`) : td.has(`${tourSlug}.name`) ? td(`${tourSlug}.name`) : (tour.name ?? tour.title ?? 'Tour');
-  const description = td.has(`${tourSlug}.summary`) ? td(`${tourSlug}.summary`) : td.has(`${tourSlug}.description`) ? td(`${tourSlug}.description`) : tour.description;
-  const meeting_point = td.has(`${tourSlug}.meetingPoint`) ? td(`${tourSlug}.meetingPoint`) : td.has(`${tourSlug}.meeting_point`) ? td(`${tourSlug}.meeting_point`) : tour.meeting_point;
+  const name = local?.copy[language].title ?? (td.has(`${tourSlug}.title`) ? td(`${tourSlug}.title`) : td.has(`${tourSlug}.name`) ? td(`${tourSlug}.name`) : (tour.name ?? tour.title ?? 'Tour'));
+  const description = local?.copy[language].summary ?? (td.has(`${tourSlug}.summary`) ? td(`${tourSlug}.summary`) : td.has(`${tourSlug}.description`) ? td(`${tourSlug}.description`) : tour.description);
+  const meeting_point = local?.meeting[language] ?? (td.has(`${tourSlug}.meetingPoint`) ? td(`${tourSlug}.meetingPoint`) : td.has(`${tourSlug}.meeting_point`) ? td(`${tourSlug}.meeting_point`) : tour.meeting_point);
   const pickupTime = tour.pickup_time?.trim() || '';
   const pickupTimeLabel = formatTourTimeDisplay(pickupTime);
-  const durationLabel = td.has(`${tourSlug}.durationLabel`) ? td(`${tourSlug}.durationLabel`) : typeof tour.duration_hours === 'number' && tour.duration_hours > 0 ? `${tour.duration_hours} ${t('hours', { count: tour.duration_hours })}` : (locale === 'es' ? 'Duración por confirmar' : 'Duration to be confirmed');
+  const durationLabel = local?.duration[language] ?? (td.has(`${tourSlug}.durationLabel`) ? td(`${tourSlug}.durationLabel`) : typeof tour.duration_hours === 'number' && tour.duration_hours > 0 ? `${tour.duration_hours} ${t('hours', { count: tour.duration_hours })}` : (locale === 'es' ? 'Duración por confirmar' : 'Duration to be confirmed'));
   const timeLabel = pickupTime
     ? (locale === 'es' ? `Recogidas desde ${pickupTimeLabel}` : `Pickups start around ${pickupTimeLabel}`)
     : '';
   const priceValue = (tour.price_min ?? tour.price ?? 0);
   const priceMaxValue = (tour.price_max ?? tour.price_min ?? tour.price ?? 0);
-  const priceKnown = Number.isFinite(priceValue) && priceValue > 0;
+  const priceKnown = !local && Number.isFinite(priceValue) && priceValue > 0;
   const hasPriceRange = priceMaxValue > priceValue;
 
   const href = `/${locale}/rutas-magicas/lago-atitlan/${puebloSlug}/tours/${tourSlug}`;

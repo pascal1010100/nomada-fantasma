@@ -37,6 +37,7 @@ export const CreateReservationSchema = z.object({
     }),
 
     tourId: z.string().uuid().optional(),
+    tourSlug: z.string().regex(/^[a-z0-9-]+$/).max(80).optional(),
     accommodationId: z.string().uuid().optional(),
     guideId: z.string().uuid().optional(),
     guideServiceId: z.string().uuid().optional(),
@@ -52,7 +53,7 @@ export const CreateReservationSchema = z.object({
     bookingOptionId: z.string().max(100).optional(),
     bookingOptionName: z.string().max(200).optional(),
 }).superRefine((data, ctx) => {
-    if (data.type === 'tour' && !data.tourId && !data.tourName) {
+    if (data.type === 'tour' && !data.tourId && !data.tourSlug && !data.tourName) {
         ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ['tourId'],

@@ -24,6 +24,8 @@ const ReservationForm = dynamic(
 
 interface ReservationFormWrapperProps {
   tourId: string;
+  catalogSlug?: string;
+  quoteRequired?: boolean;
   tourName?: string;
   price: number;
   maxCapacity: number;
@@ -36,6 +38,8 @@ interface ReservationFormWrapperProps {
 
 export default function ReservationFormWrapper({
   tourId,
+  catalogSlug,
+  quoteRequired,
   tourName,
   price,
   maxCapacity,
@@ -57,6 +61,8 @@ export default function ReservationFormWrapper({
     <div className="reservation-form-container min-w-0">
       <ReservationForm
         tourId={tourId}
+        catalogSlug={catalogSlug}
+        quoteRequired={quoteRequired}
         tourName={tourName}
         price={price}
         minCapacity={minCapacity}

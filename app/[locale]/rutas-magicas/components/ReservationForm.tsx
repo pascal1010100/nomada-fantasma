@@ -15,6 +15,8 @@ import type { BookingOptionConfig as BookingOption } from '@/app/lib/tour-bookin
 
 type ReservationFormProps = {
   tourId: string;
+  catalogSlug?: string;
+  quoteRequired?: boolean;
   tourName?: string;
   price: number;
   childPrice?: number;
@@ -28,6 +30,8 @@ type ReservationFormProps = {
 
 export default function ReservationForm({
   tourId,
+  catalogSlug,
+  quoteRequired = false,
   tourName,
   price,
   minCapacity = 1,
@@ -62,7 +66,7 @@ export default function ReservationForm({
     }),
     [selectedOption, availableDays, startTimes, pickupTime, minCapacity, maxCapacity]
   );
-  const selectedAvailabilityMode = optionConfig.availabilityMode;
+  const selectedAvailabilityMode = quoteRequired ? 'request_based' : optionConfig.availabilityMode;
   const activeAvailableDays = optionConfig.availableDates;
   const activeAvailableDaysKey = useMemo(
     () => activeAvailableDays.join('|'),
@@ -314,13 +318,13 @@ export default function ReservationForm({
           'X-Locale': locale,
         },
         body: JSON.stringify({
-          tourId,
+          ...(catalogSlug ? { tourSlug: catalogSlug } : { tourId }),
           tourName,
           date,
           time: (activePickupTime || selectedTime) || undefined,
           guests,
           type: 'tour',
-          totalPrice: calculateTotal(),
+          totalPrice: quoteRequired ? null : calculateTotal(),
           name: formData.name,
           email: formData.email,
           phone: formData.phone,
@@ -355,11 +359,11 @@ export default function ReservationForm({
 
       // Redirigir a la página de confirmación con los parámetros necesarios
       const searchParams = new URLSearchParams({
-        tourId,
+        tourId: catalogSlug ?? tourId,
         date,
         ...((activePickupTime || selectedTime) ? { time: (activePickupTime || selectedTime) } : {}),
         adults: guests.toString(),
-        total: calculateTotal().toString(),
+        total: quoteRequired ? '' : calculateTotal().toString(),
         emailSent: emailStatus,
         name: encodeURIComponent(formData.name),
         ...(selectedOption?.name ? { option: selectedOption.name } : {})
@@ -740,7 +744,7 @@ export default function ReservationForm({
       </div>
 
       {/* Resumen del precio */}
-      <div className="rounded-xl border border-border/80 bg-background/50 p-4">
+      {quoteRequired ? <div className="rounded-xl border border-primary/25 bg-background/50 p-4 text-sm"><p className="font-semibold text-foreground">{locale === 'es' ? 'Precio por confirmar' : 'Price to be confirmed'}</p><p className="mt-2 text-muted-foreground">{locale === 'es' ? 'Envía tu solicitud de reserva. Recibirás el importe total y el enlace seguro de Recurrente tras confirmar disponibilidad.' : 'Submit your booking request. You will receive the total and secure Recurrente link once availability is confirmed.'}</p></div> : <div className="rounded-xl border border-border/80 bg-background/50 p-4">
         <div className="mb-2">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {selectedOption?.name ?? t('summaryTotal')}
@@ -761,7 +765,7 @@ export default function ReservationForm({
             <span className="text-2xl font-semibold tracking-tight tabular-nums text-foreground">Q{calculateTotal().toLocaleString()}</span>
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* Mensaje de error */}
       {error && (

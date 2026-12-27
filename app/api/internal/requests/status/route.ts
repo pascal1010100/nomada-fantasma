@@ -1,3 +1,5 @@
+import { findLocalExperienceByName } from '@/app/lib/local-experiences';
+import { getRecurrenteQuote } from '@/app/lib/recurrente-payment';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/lib/supabase/server';
 import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
@@ -699,6 +701,10 @@ export async function PATCH(request: Request) {
                 return NextResponse.json({ error: noteValidationError }, { status: 400 });
             }
 
+            if (kind === 'tour' && nextStatusRaw === 'confirmed' && findLocalExperienceByName(reservationResult.data.tour_name)) {
+                const quote = getRecurrenteQuote(reservationResult.data.total_price);
+                if (!quote || reservationResult.data.payment_status !== 'paid' || reservationResult.data.payment_method !== 'card' || reservationResult.data.payment_amount !== quote.total) return NextResponse.json({ error: 'Verifica y registra el pago exacto de Recurrente antes de confirmar la experiencia.' }, { status: 409 });
+            }
             const updatePayload: Database['public']['Tables']['reservations']['Update'] = {
                 status: nextStatusRaw,
             };

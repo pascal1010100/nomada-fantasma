@@ -5,6 +5,7 @@ import { getTourBySlugFromDB } from '@/app/lib/supabase/tours';
 import type { Database } from '@/types/database.types';
 import { getTranslations } from 'next-intl/server';
 import { CONTACT_INFO } from '@/app/lib/constants';
+import { findLocalExperience, experienceLocale } from '@/app/lib/local-experiences';
 import { formatTourTimeDisplay } from '@/app/lib/tours';
 
 
@@ -52,16 +53,18 @@ export default async function ConfirmationPage({
   }
 
   const typedTour = supabaseTour as Database['public']['Tables']['tours']['Row'];
+  const local = findLocalExperience(typedTour.slug);
+  const quoteRequired = Boolean(local);
   const coverImage = typedTour.cover_image;
   const images = typedTour.images?.length ? typedTour.images : (coverImage ? [coverImage] : []);
   const displayTour = {
-    title: locale === 'en' ? (typedTour.title_en ?? typedTour.title) : typedTour.title,
+    title: local?.copy[experienceLocale(locale)].title ?? (locale === 'en' ? (typedTour.title_en ?? typedTour.title) : typedTour.title),
     images,
     difficulty: typedTour.difficulty ?? t('difficultyFallback'),
     duration: typedTour.duration_hours
       ? `${typedTour.duration_hours} ${t('hoursLabel')}`
       : t('durationFallback'),
-    meetingPoint: typedTour.meeting_point ?? '',
+    meetingPoint: local?.meeting[experienceLocale(locale)] ?? typedTour.meeting_point ?? '',
     pickupTime: typedTour.pickup_time ?? '',
     adultPrice: typedTour.price_min ?? typedTour.price_max ?? 0,
   };
@@ -219,7 +222,7 @@ export default async function ConfirmationPage({
                       </p>
                     ) : null}
                     <p className="text-base font-medium text-gray-900 dark:text-white">
-                      {reservation.adults} {participantLabel} • Q{adultPrice.toFixed(2)} {t('perPerson')}
+                      {reservation.adults} {participantLabel}{!quoteRequired && <> • Q{adultPrice.toFixed(2)} {t('perPerson')}</>}
                     </p>
                   </div>
                 </div>
@@ -261,7 +264,7 @@ export default async function ConfirmationPage({
             {/* Resumen de pago */}
             <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
               <h4 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{t('paymentSummaryTitle')}</h4>
-              <div className="space-y-3 bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl">
+              {quoteRequired ? <p className="rounded-xl bg-gray-50 p-4 text-sm dark:bg-gray-800/50">{locale === 'es' ? 'Precio y disponibilidad por confirmar. Recibirás el enlace de Recurrente cuando esté listo; todavía no se ha efectuado ningún cobro.' : 'Price and availability to be confirmed. You will receive a Recurrente payment link when ready; no charge has been made.'}</p> : <div className="space-y-3 bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl">
                 <div className="flex justify-between">
                     <span className="text-sm text-gray-600 dark:text-gray-300">
                       {reservation.adults} {participantLabel}
@@ -279,7 +282,7 @@ export default async function ConfirmationPage({
                     <p className="text-xs text-gray-500 dark:text-gray-400">{t('taxesIncluded')}</p>
                   </div>
                 </div>
-              </div>
+              </div>}
 
               {/* Información de pago */}
               <div className="mt-6 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
@@ -292,7 +295,7 @@ export default async function ConfirmationPage({
                   <div className="ml-3">
                     <h4 className="text-sm font-medium text-amber-800 dark:text-amber-200">{t('paymentMethodTitle')}</h4>
                     <p className="text-sm text-amber-700 dark:text-amber-300 mt-1">
-                      {t('paymentMethodDesc')}
+                      {quoteRequired ? (locale === 'es' ? 'Paga únicamente con el enlace seguro de Recurrente que te enviaremos después de verificar disponibilidad.' : 'Pay only through the secure Recurrente link we send after verifying availability.') : t('paymentMethodDesc')}
                     </p>
                   </div>
                 </div>
