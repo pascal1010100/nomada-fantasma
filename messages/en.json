@@ -166,92 +166,108 @@
         }
     },
     "About": {
-        "badge": "How it works",
-        "titleTop": "Plan, book",
-        "titleGradient": "and travel smoothly",
-        "description": "Nómada Fantasma connects destinations, experiences, stays and transport in one flow. Explore, choose and book with local support.",
-        "btnExplore": "Explore destinations",
-        "btnContact": "Contact Us",
-        "philosophyTitle": "Business and service logic",
-        "philosophyDesc": "We curate local providers, centralize the offer and simplify bookings. The value is in selection, trust and coordination so the experience flows end to end.",
-        "stepsTitle": "Your journey in 4 steps",
-        "stepsDesc": "From discovery to confirmation, all in one place.",
-        "steps": {
-            "explore": {
-                "title": "Explore",
-                "desc": "Discover destinations, routes and key points on the map."
-            },
-            "choose": {
-                "title": "Choose",
-                "desc": "Compare experiences, stays and available services."
-            },
-            "book": {
-                "title": "Book",
-                "desc": "Send your request and receive confirmation by email."
-            },
-            "support": {
-                "title": "Support",
-                "desc": "Get local support before and during your trip."
+        "hero": {
+            "title": "Your trip, from start to finish.",
+            "description": "Explore Guatemala, request your transport or experience, and let a local team coordinate the details with you.",
+            "steps": "How to book",
+            "shuttles": "View transport",
+            "note": "We check availability first. You pay afterwards.",
+            "location": "Lake Atitlán, Guatemala"
+        },
+        "process": {
+            "title": "From idea to journey.",
+            "description": "You decide where to go. We help you with clear information and local coordination.",
+            "steps": {
+                "explore": {
+                    "title": "Explore",
+                    "desc": "Discover towns, activities and journeys in our map and catalog.",
+                    "link": "Explore destinations"
+                },
+                "request": {
+                    "title": "Request",
+                    "desc": "Choose your service, date, travelers and pickup point when applicable. A request does not guarantee a seat.",
+                    "link": "Find transport"
+                },
+                "coordinate": {
+                    "title": "We coordinate",
+                    "desc": "We check availability, schedules and special arrangements with the operator before requesting payment."
+                },
+                "pay": {
+                    "title": "Review and pay",
+                    "desc": "Receive your service details and total price. For shuttles, the private link lets you review your booking and continue to Recurrente."
+                },
+                "travel": {
+                    "title": "Travel",
+                    "desc": "After verifying payment and coordinating with the operator, we send confirmation and final instructions."
+                }
             }
         },
-        "servicesTitle": "Available services",
-        "servicesDesc": "Everything essential to plan and execute your trip.",
-        "services": {
-            "map": {
-                "title": "Smart map",
-                "desc": "Wi‑Fi, coworks, banks, docks, key spots and activities."
-            },
-            "routes": {
-                "title": "Magic routes",
-                "desc": "Explore destinations by town with detailed profiles."
-            },
-            "tours": {
-                "title": "Tours and experiences",
-                "desc": "Local activities with booking and confirmation."
-            },
-            "stays": {
-                "title": "Stays",
-                "desc": "Hotels, hostels and curated options per town."
-            },
-            "shuttles": {
-                "title": "Transport",
-                "desc": "Shared and private shuttles between destinations."
-            },
-            "guides": {
-                "title": "Local guides",
-                "desc": "Connect with trusted experts and operators."
-            },
-            "chat": {
-                "title": "AI assistant",
-                "desc": "Get answers and fast recommendations."
-            },
-            "support": {
-                "title": "Direct support",
-                "desc": "Contact and follow‑up before and during the trip."
+        "review": {
+            "title": "Know the details before you pay.",
+            "description": "For shuttle requests, you can review your itinerary, pickup details and total on a private Nómada Fantasma page before continuing to payment.",
+            "detailTitle": "Agreed details",
+            "detailDesc": "Travel date, passengers, pickup and connections when applicable.",
+            "paymentTitle": "Card payment",
+            "paymentDesc": "The Recurrente link displays the amount to pay. The {percent}% card fee is included in the quoted total.",
+            "securityTitle": "Your card details",
+            "securityDesc": "Enter your card details only on Recurrente's payment page; never by chat or email.",
+            "demo": {
+                "label": "Illustrative example",
+                "title": "Review your booking",
+                "status": "Payment pending",
+                "origin": "Lake Atitlán",
+                "destination": "Antigua Guatemala",
+                "date": "Travel date",
+                "dateValue": "As requested",
+                "pickup": "Pickup",
+                "pickupValue": "Agreed location",
+                "passengers": "Passengers",
+                "passengersValue": "1 traveler",
+                "fare": "Service",
+                "fee": "Card fee ({percent}%)",
+                "total": "Total",
+                "checkout": "Payment via Recurrente",
+                "note": "This is not a booking, a live quote or a payment link."
             }
         },
-        "featuresTitle": "What the platform includes",
-        "features": {
-            "curated": {
-                "title": "Curated Selection",
-                "desc": "Experiences and services verified for quality and value."
-            },
-            "booking": {
-                "title": "Guided Booking",
-                "desc": "Clear process with confirmation and follow‑up."
-            },
-            "guides": {
-                "title": "Local Network",
-                "desc": "We connect you with trusted guides, hosts and operators."
-            },
-            "transport": {
-                "title": "Coordinated Transport",
-                "desc": "Shuttles and transfers aligned with your plans."
+        "local": {
+            "title": "Real people behind your trip.",
+            "description": "We are a local team connecting travelers with operators, guides and experiences in Guatemala. We coordinate each request with the service provider, and you can reach us if you need help.",
+            "contact": "Talk to us",
+            "map": "Explore the map"
+        },
+        "faq": {
+            "title": "Before you book",
+            "items": {
+                "availability": {
+                    "q": "Is my booking confirmed when I send a request?",
+                    "a": "No. We check availability first. If advance payment is required, we verify that it was received before confirming with the operator and sending your final instructions."
+                },
+                "payments": {
+                    "q": "How do I pay for my service?",
+                    "a": "Once availability and the amount are agreed, we explain how to pay. Card payments are processed through Recurrente; the {percent}% fee is included in the total quoted before payment."
+                },
+                "pickup": {
+                    "q": "Where will I be picked up?",
+                    "a": "Pickup depends on the route and operator. Provide your accommodation or location when requesting the service; we will confirm the place and time before you travel."
+                },
+                "luggage": {
+                    "q": "Can I bring special luggage or make a stop?",
+                    "a": "Tell us before you pay. We will check with the operator whether they can accommodate your luggage, connections or itinerary changes and whether any extra cost applies."
+                },
+                "changes": {
+                    "q": "What if I need to change or cancel?",
+                    "a": "Conditions depend on the service and operator. Ask for the applicable terms before paying and contact us as soon as possible if you need to change your booking."
+                }
             }
         },
-        "ctaTitle": "Ready to start?",
-        "ctaDesc": "Explore routes and build your trip with confidence.",
-        "ctaAction": "Explore routes"
+        "cta": {
+            "title": "Where to next?",
+            "description": "Choose your next destination or ask us a question. We will help you with the details.",
+            "shuttles": "Find transport",
+            "routes": "Explore experiences",
+            "contact": "Ask on WhatsApp"
+        }
     },
     "Contact": {
         "badge": "Contact",

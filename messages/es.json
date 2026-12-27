@@ -166,92 +166,108 @@
         }
     },
     "About": {
-        "badge": "Cómo funciona",
-        "titleTop": "Planifica, reserva",
-        "titleGradient": "y viaja sin fricción",
-        "description": "Nómada Fantasma conecta destinos, experiencias, hospedajes y transporte en un solo flujo simple. Exploras, eliges y reservas con respaldo local.",
-        "btnExplore": "Ver destinos",
-        "btnContact": "Contáctanos",
-        "philosophyTitle": "Lógica del negocio y del servicio",
-        "philosophyDesc": "Curamos proveedores locales, centralizamos la oferta y facilitamos la reserva. El valor está en la selección, la confianza y la coordinación para que tu experiencia fluya sin complicaciones.",
-        "stepsTitle": "Tu ruta en 4 pasos",
-        "stepsDesc": "Del descubrimiento a la confirmación, todo en un solo lugar.",
-        "steps": {
-            "explore": {
-                "title": "Explora",
-                "desc": "Descubre destinos, rutas y puntos clave en el mapa."
-            },
-            "choose": {
-                "title": "Elige",
-                "desc": "Compara experiencias, hospedajes y servicios disponibles."
-            },
-            "book": {
-                "title": "Reserva",
-                "desc": "Envía tu solicitud y recibe confirmación por correo."
-            },
-            "support": {
-                "title": "Acompañamiento",
-                "desc": "Recibe soporte local antes y durante tu viaje."
+        "hero": {
+            "title": "Tu viaje, de principio a fin.",
+            "description": "Explora Guatemala, solicita tu transporte o experiencia y deja que un equipo local coordine los detalles contigo.",
+            "steps": "Cómo reservar",
+            "shuttles": "Ver transporte",
+            "note": "Primero verificamos disponibilidad. Pagas después.",
+            "location": "Lago de Atitlán, Guatemala"
+        },
+        "process": {
+            "title": "De la idea al viaje.",
+            "description": "Tú eliges dónde ir. Nosotros te acompañamos con información clara y coordinación local.",
+            "steps": {
+                "explore": {
+                    "title": "Explora",
+                    "desc": "Descubre pueblos, actividades y trayectos en nuestro mapa y catálogo.",
+                    "link": "Ver destinos"
+                },
+                "request": {
+                    "title": "Solicita",
+                    "desc": "Elige el servicio, fecha, pasajeros y punto de recogida cuando corresponda. Enviar una solicitud no garantiza una plaza.",
+                    "link": "Buscar transporte"
+                },
+                "coordinate": {
+                    "title": "Coordinamos",
+                    "desc": "Verificamos disponibilidad con el operador, horarios y detalles especiales antes de solicitarte el pago."
+                },
+                "pay": {
+                    "title": "Revisa y paga",
+                    "desc": "Recibe las condiciones de tu servicio y el importe total. En shuttles, el enlace privado te permite revisar la reserva y continuar a Recurrente."
+                },
+                "travel": {
+                    "title": "Viaja",
+                    "desc": "Tras verificar el pago y coordinar con el operador, te enviamos la confirmación y los detalles definitivos."
+                }
             }
         },
-        "servicesTitle": "Servicios disponibles",
-        "servicesDesc": "Todo lo esencial para planear y ejecutar tu viaje con confianza.",
-        "services": {
-            "map": {
-                "title": "Mapa inteligente",
-                "desc": "Wi‑Fi, coworks, bancos, puertos, puntos clave y actividades."
-            },
-            "routes": {
-                "title": "Rutas mágicas",
-                "desc": "Explora destinos por pueblos y perfiles detallados."
-            },
-            "tours": {
-                "title": "Tours y experiencias",
-                "desc": "Actividades locales con reserva y confirmación."
-            },
-            "stays": {
-                "title": "Hospedaje",
-                "desc": "Hoteles, hostales y opciones curadas por pueblo."
-            },
-            "shuttles": {
-                "title": "Transporte",
-                "desc": "Shuttles compartidos y privados entre destinos."
-            },
-            "guides": {
-                "title": "Guías locales",
-                "desc": "Conexión con expertos y operadores verificados."
-            },
-            "chat": {
-                "title": "Asistente IA",
-                "desc": "Resuelve dudas y recibe recomendaciones rápidas."
-            },
-            "support": {
-                "title": "Soporte directo",
-                "desc": "Contacto y seguimiento antes y durante el viaje."
+        "review": {
+            "title": "Antes de pagar, todo claro.",
+            "description": "Si reservas un shuttle, podrás revisar el itinerario, los datos de recogida y el importe en una página privada de Nómada Fantasma antes de continuar al pago.",
+            "detailTitle": "Detalles acordados",
+            "detailDesc": "Fecha, pasajeros, recogida y conexiones cuando corresponda.",
+            "paymentTitle": "Pago con tarjeta",
+            "paymentDesc": "El enlace de Recurrente muestra el importe a pagar. La tarifa de tarjeta del {percent}% se incluye en el total informado.",
+            "securityTitle": "Tus datos de tarjeta",
+            "securityDesc": "Ingresa tus datos únicamente en la página de pago de Recurrente; nunca por chat o correo.",
+            "demo": {
+                "label": "Ejemplo ilustrativo",
+                "title": "Revisa tu reserva",
+                "status": "Pendiente de pago",
+                "origin": "Lago de Atitlán",
+                "destination": "Antigua Guatemala",
+                "date": "Fecha de viaje",
+                "dateValue": "Según tu solicitud",
+                "pickup": "Recogida",
+                "pickupValue": "Punto acordado",
+                "passengers": "Pasajeros",
+                "passengersValue": "1 persona",
+                "fare": "Servicio",
+                "fee": "Recargo con tarjeta ({percent}%)",
+                "total": "Total",
+                "checkout": "Pago mediante Recurrente",
+                "note": "No es una reserva, una cotización vigente ni un enlace de cobro."
             }
         },
-        "featuresTitle": "Lo que incluye la plataforma",
-        "features": {
-            "curated": {
-                "title": "Selección Curada",
-                "desc": "Experiencias y servicios verificados por calidad y valor real."
-            },
-            "booking": {
-                "title": "Reserva Guiada",
-                "desc": "Proceso claro con confirmación y seguimiento."
-            },
-            "guides": {
-                "title": "Red Local",
-                "desc": "Conectamos con guías, hosts y operadores confiables."
-            },
-            "transport": {
-                "title": "Transporte Coordinado",
-                "desc": "Shuttles y traslados conectados con tus planes."
+        "local": {
+            "title": "Hay personas detrás de tu viaje.",
+            "description": "Somos un equipo local que conecta viajeros con operadores, guías y experiencias en Guatemala. Coordinamos cada solicitud con el proveedor del servicio y puedes contactarnos si necesitas ayuda.",
+            "contact": "Habla con nosotros",
+            "map": "Explorar el mapa"
+        },
+        "faq": {
+            "title": "Antes de reservar",
+            "items": {
+                "availability": {
+                    "q": "¿Mi reserva está confirmada al enviar la solicitud?",
+                    "a": "No. Primero consultamos disponibilidad. En caso de requerir pago previo, verificamos que se haya recibido antes de confirmar con el operador y enviarte las instrucciones definitivas."
+                },
+                "payments": {
+                    "q": "¿Cómo pago mi servicio?",
+                    "a": "Una vez verificada la disponibilidad y acordado el importe, te indicamos cómo pagar. Los pagos con tarjeta se procesan mediante Recurrente; el recargo del {percent}% se incluye en el total comunicado antes del pago."
+                },
+                "pickup": {
+                    "q": "¿Dónde me recogerán?",
+                    "a": "La recogida depende de la ruta y del operador. Indica tu alojamiento o ubicación al solicitar el servicio; confirmaremos el lugar y la hora antes de que viajes."
+                },
+                "luggage": {
+                    "q": "¿Puedo llevar equipaje especial o hacer una parada?",
+                    "a": "Cuéntanos antes de pagar. Consultaremos con el operador si puede acomodar tu equipaje, conexiones o cambios de itinerario y si hay algún costo adicional."
+                },
+                "changes": {
+                    "q": "¿Qué pasa si necesito cambiar o cancelar?",
+                    "a": "Las condiciones dependen del servicio y del operador. Solicita las condiciones aplicables antes de pagar y contáctanos lo antes posible si necesitas modificar tu reserva."
+                }
             }
         },
-        "ctaTitle": "¿Listo para comenzar?",
-        "ctaDesc": "Explora rutas y arma tu viaje con confianza.",
-        "ctaAction": "Explorar rutas"
+        "cta": {
+            "title": "¿A dónde vamos?",
+            "description": "Elige tu próximo destino o consulta con nosotros. Te acompañamos en los detalles.",
+            "shuttles": "Buscar transporte",
+            "routes": "Explorar experiencias",
+            "contact": "Preguntar por WhatsApp"
+        }
     },
     "Contact": {
         "badge": "Contacto",
