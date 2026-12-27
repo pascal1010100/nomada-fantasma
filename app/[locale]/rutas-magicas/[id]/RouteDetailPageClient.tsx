@@ -246,7 +246,7 @@ export default function RouteDetailPageClient({
         </div>
       )}
 
-      {isAtitlanPage && <div className="mx-auto max-w-[1440px] px-4 pb-12 sm:px-6 sm:pb-16 lg:px-8"><PartnerCollection experiences={selectPartnerExperiences({ lakeOnly: true })} locale={locale} /></div>}
+      {isAtitlanPage && <div className="mx-auto max-w-[1440px] px-4 pb-12 sm:px-6 sm:pb-16 lg:px-8"><PartnerCollection experiences={selectPartnerExperiences()} locale={locale} /></div>}
 
       {isAtitlanPage && guides.length > 0 && (
         <div className="bg-gray-50 py-16 dark:bg-gray-950/60">

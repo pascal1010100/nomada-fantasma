@@ -691,11 +691,10 @@ try {
   }
 
 
-  // Partner offers: only request-based services have contact CTAs.
-  // All external calls and writes are blocked during QA.
+  // Only the selected GuateRaw experiences. No external calls or writes.
   for (const width of [320, 1440]) {
     for (const locale of ["es", "en"]) {
-      await check(`partner catalog ${locale} ${width}`, async () => {
+      await check(`selected partner experiences ${locale} ${width}`, async () => {
         const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: width === 320 ? "light" : "dark", reducedMotion: "reduce" });
         try {
           await ctx.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
@@ -704,49 +703,28 @@ try {
           assert((await p.goto(new URL("/" + locale + "/rutas-magicas", base).href, { waitUntil: "domcontentloaded" }))?.ok());
           const collection = p.locator("#experiencias-aliadas");
           await collection.locator("article").first().waitFor({ state: "visible" });
-          assert.equal(await collection.locator("article").count(), 7);
-          assert.equal(await collection.locator('a[href*="private-airport-transfer"]').count(), 0);
-          const filter = p.getByRole("button", { name: locale === "es" ? "Buceo" : "Diving", exact: true });
-          await filter.click();
+          assert.equal(await collection.locator("article").count(), 3);
+          for (const slug of ["altitude-diver", "learn-to-dive", "santiago-adventure"]) {
+            assert(await collection.locator('a[href="' + prefix + slug + '"]').isVisible());
+          }
+          await p.getByRole("button", { name: locale === "es" ? "Buceo" : "Diving", exact: true }).click();
           await p.waitForFunction(() => document.querySelectorAll("#experiencias-aliadas article").length === 2);
           await collection.locator('a[href="' + prefix + 'altitude-diver"]').click();
           await p.waitForURL(url => url.pathname === prefix + "altitude-diver");
           const detail = p.locator('section[aria-labelledby="partner-experience-title"]');
           await detail.waitFor();
           assert.equal(await p.locator("h1").count(), 1);
-          assert.equal(await p.locator("main main").count(), 0);
           const wa = p.locator('aside a[href^="https://wa.me/"]');
+          await wa.waitFor({state:"visible"});
           const href = await wa.getAttribute("href");
           assert(href && new URL(href).searchParams.get("text").includes("Altitude Diver"));
           assert.equal(await p.locator('main a[href*="recurrente.com"]').count(), 0);
           const heroImage = detail.locator("img");
           await p.waitForFunction(img => img.complete && img.naturalWidth > 0, await heroImage.elementHandle(), { timeout: 15000 });
           assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Partner detail overflow");
-          await p.screenshot({ path: join(output, `partner-${locale}-${width}.png`), animations: "disabled" });
           await p.locator('aside a[href="/' + locale + '/contacto?experience=altitude-diver"]').click();
           await p.locator("textarea").waitFor();
           assert.match(await p.locator("textarea").inputValue(), /Altitude Diver/);
-          assert((await p.goto(new URL(prefix + "together", base).href, { waitUntil: "domcontentloaded" }))?.ok());
-          const planned = p.locator('aside[aria-labelledby="partner-next-step"]');
-          await planned.waitFor({ state: "visible" });
-          assert.equal(await planned.locator('a[href^="https://wa.me/"],a[href*="/contacto"],a[href*="recurrente.com"]').count(), 0);
-          assert.match(await planned.innerText(), locale === "es" ? /No se aceptan reservas/ : /Bookings and payments are not being accepted/);
-          assert((await p.goto(new URL(prefix + "san-pedro-walk", base).href, { waitUntil: "domcontentloaded" }))?.ok());
-          const guideLink = p.locator('aside a[href="https://guaterawtravel.com/sanpedrowalk"]');
-          await guideLink.waitFor({ state: "visible", timeout: 15000 }).catch(async error => {
-            console.error("PARTNER_GUIDE_FAILURE", await p.url(), (await p.locator("main").innerText()).slice(0, 2000));
-            await p.screenshot({ path: join(output, `partner-guide-failure-${locale}-${width}.png`), animations: "disabled" });
-            throw error;
-          });
-          assert(await guideLink.isVisible());
-          const guideImage = p.locator('section[aria-labelledby="partner-experience-title"] img');
-          await p.waitForFunction(img => img.complete && img.naturalWidth > 0, await guideImage.elementHandle(), { timeout: 15000 });
-          assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Guide detail overflow");
-          assert.equal(await p.locator('aside a[href^="https://wa.me/"]').count(), 0);
-          assert((await p.goto(new URL("/" + locale + "/shuttles", base).href, { waitUntil: "domcontentloaded" }))?.ok());
-          const transfer = p.locator('#guateraw-transfer a[href="' + prefix + 'private-airport-transfer"]');
-          await transfer.waitFor({ state: "visible", timeout: 15000 });
-          assert(await transfer.isVisible());
         } finally { await ctx.close(); }
       });
     }

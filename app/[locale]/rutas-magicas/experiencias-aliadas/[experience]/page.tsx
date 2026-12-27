@@ -27,7 +27,7 @@ export default async function PartnerExperiencePage({ params }: { params: Params
   const es = locale === 'es';
   const copy = getPartnerCopy(experience, locale);
   const message = partnerInquiryMessage(experience, locale);
-  const back = experience.category === 'transfer' ? '/' + locale + '/shuttles#guateraw-transfer' : '/' + locale + '/rutas-magicas#experiencias-aliadas';
+  const back = '/' + locale + '/rutas-magicas#experiencias-aliadas';
   const primary = 'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#97e5ec] px-5 py-3 text-center text-sm font-semibold text-[#08131f] hover:bg-[#b4eef0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary';
   const secondary = 'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-border bg-background px-5 py-3 text-center text-sm font-semibold text-foreground hover:border-primary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary';
   return (
@@ -44,7 +44,7 @@ export default async function PartnerExperiencePage({ params }: { params: Params
           <div className="mt-auto max-w-4xl pb-10 pt-14 sm:pb-16">
             <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-medium">
               <span className="rounded-full border border-white/25 bg-black/35 px-3 py-2">GuateRaw Travel</span>
-              <span className="rounded-full bg-[#97e5ec] px-3 py-2 text-[#08131f]">{partnerStatusLabel(experience.status, locale)}</span>
+              <span className="rounded-full bg-[#97e5ec] px-3 py-2 text-[#08131f]">{partnerStatusLabel(locale)}</span>
             </div>
             <p className="mb-3 inline-flex items-center gap-2 text-sm text-white/85"><MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-[#97e5ec]" />{copy.location}</p>
             <h1 id="partner-experience-title" className="max-w-4xl text-[clamp(2.25rem,6.5vw,5.5rem)] font-semibold leading-[1.04] tracking-[-0.055em]">{copy.title}</h1>
@@ -57,7 +57,7 @@ export default async function PartnerExperiencePage({ params }: { params: Params
         <div className="space-y-5">
           <section className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-8">
             <p className="mb-2 text-xs font-semibold text-primary">{partnerCategoryLabel(experience.category, locale)}</p>
-            <h2 className="text-2xl font-semibold tracking-tight">{experience.status === 'planned' ? (es ? 'Formato propuesto' : 'Proposed format') : (es ? 'Lo que encontrarás' : 'What to expect')}</h2>
+            <h2 className="text-2xl font-semibold tracking-tight">{es ? 'Lo que encontrarás' : 'What to expect'}</h2>
             <ul className="mt-5 space-y-3">
               {copy.highlights.map(item => <li key={item} className="flex items-start gap-3 text-sm leading-relaxed text-foreground/85 sm:text-base"><CheckCircle2 aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{item}</li>)}
             </ul>
@@ -69,14 +69,12 @@ export default async function PartnerExperiencePage({ params }: { params: Params
         </div>
         <aside className="h-fit rounded-[24px] border border-border/80 bg-card p-5 sm:p-8 lg:sticky lg:nf-sticky-below-nav" aria-labelledby="partner-next-step">
           <p className="text-xs font-semibold text-primary">{es ? 'Nuestro aliado' : 'Our partner'} · GuateRaw Travel</p>
-          <h2 id="partner-next-step" className="mt-3 text-2xl font-semibold tracking-tight">{experience.status === 'inquiry' ? (es ? 'Consulta precio y disponibilidad' : 'Check price and availability') : experience.status === 'guide' ? (es ? 'Empieza tu recorrido' : 'Start your walk') : (es ? 'Todavía en desarrollo' : 'Still in development')}</h2>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{experience.status === 'inquiry' ? (es ? 'Escríbenos para coordinar con GuateRaw Travel. La consulta no bloquea plazas ni implica un cobro.' : 'Contact us to coordinate with GuateRaw Travel. An inquiry does not hold a space or charge you.') : experience.status === 'guide' ? (es ? 'Esta guía se consulta en la plataforma de nuestro aliado.' : 'This guide is accessed through our partner’s platform.') : (es ? 'No se aceptan reservas ni pagos para esta experiencia.' : 'Bookings and payments are not being accepted for this experience.')}</p>
+          <h2 id="partner-next-step" className="mt-3 text-2xl font-semibold tracking-tight">{es ? 'Consulta precio y disponibilidad' : 'Check price and availability'}</h2>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{es ? 'Escríbenos para coordinar con GuateRaw Travel. La consulta no bloquea plazas ni implica un cobro.' : 'Contact us to coordinate with GuateRaw Travel. An inquiry does not hold a space or charge you.'}</p>
           <div className="mt-6 grid gap-3">
-            {message && <>
-              <a className={primary} href={CONTACT_INFO.whatsappLink + '?text=' + encodeURIComponent(message)} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" className="h-4 w-4 shrink-0" />{es ? 'Consultar por WhatsApp' : 'Ask on WhatsApp'}</a>
+            <a className={primary} href={CONTACT_INFO.whatsappLink + '?text=' + encodeURIComponent(message)} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" className="h-4 w-4 shrink-0" />{es ? 'Consultar por WhatsApp' : 'Ask on WhatsApp'}</a>
               <Link className={secondary} href={'/' + locale + '/contacto?experience=' + experience.slug}>{es ? 'Enviar consulta por correo' : 'Send an email inquiry'}</Link>
-            </>}
-            <a href={experience.sourceUrl} target="_blank" rel="noopener noreferrer" className={message ? secondary : primary}>{experience.status === 'guide' ? (es ? 'Abrir guía de GuateRaw' : 'Open GuateRaw guide') : (es ? 'Ver información de GuateRaw' : 'See GuateRaw information')}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" /></a>
+            <a href={experience.sourceUrl} target="_blank" rel="noopener noreferrer" className={secondary}>{es ? 'Ver información de GuateRaw' : 'See GuateRaw information'}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" /></a>
           </div>
         </aside>
       </div>
