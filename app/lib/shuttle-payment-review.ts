@@ -33,6 +33,7 @@ export async function prepareShuttleReview(
   input: { paymentUrl: unknown; expectedAmount: unknown; reviewed: unknown; pickupTime?: unknown; connection?: unknown; dropoff?: unknown },
   actor: string,
 ): Promise<Result> {
+  if (process.env.VERCEL_ENV === 'preview') return { ok: false, status: 403, error: 'La emisión de enlaces reales solo está disponible en producción.' };
   if (!paymentReviewConfigured()) return { ok: false, status: 503, error: 'La configuración del enlace privado todavía no está disponible.' };
   const url = normalizeRecurrentePaymentUrl(input.paymentUrl);
   if (!url || input.reviewed !== true) return { ok: false, status: 400, error: 'Verifica el enlace real de Recurrente y confirma el importe.' };
@@ -66,6 +67,7 @@ export async function prepareShuttleReview(
 }
 
 export function recoverShuttleReview(shuttle: Shuttle): Result {
+  if (process.env.VERCEL_ENV === 'preview') return { ok: false, status: 403, error: 'Recupera enlaces reales desde el panel de producción.' };
   if (shuttle.status !== 'processing' || shuttle.payment_status !== 'payment_requested') {
     return { ok: false, status: 409, error: 'No hay un pago activo para esta reserva.' };
   }

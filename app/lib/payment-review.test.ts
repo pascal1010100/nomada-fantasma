@@ -33,6 +33,11 @@ describe('private payment review', () => {
     expect(makeReviewRecord(row, 'https://example.com/pay', quote)).toBeNull();
     expect(makeReviewRecord(row, checkout, { ...quote, total: 335 })).toBeNull();
   });
+  it('never issues a production checkout capability from a Vercel preview', () => {
+    const record = makeReviewRecord(row, checkout, quote)!;
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    expect(makeReviewUrl(id, record, 'en')).toBeNull();
+  });
   it('fails closed without a dedicated signing key', () => {
     const record = makeReviewRecord(row, checkout, quote)!;
     vi.stubEnv('PAYMENT_REVIEW_SECRET', '');

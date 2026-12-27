@@ -142,6 +142,8 @@ export function matchesReviewRecord(payload: TokenPayload, record: ReviewRecord,
 }
 
 export function makeReviewUrl(id: string, record: ReviewRecord, locale: string): string | null {
+  // A preview must not issue a production URL signed with its separate key.
+  if (process.env.VERCEL_ENV === 'preview') return null;
   const token = makeReviewToken(id, record);
   return token ? BASE + '/payment/' + (locale.startsWith('en') ? 'en' : 'es') + '#' + token : null;
 }
