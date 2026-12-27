@@ -365,12 +365,12 @@ export function buildCustomerActionEmail(data: BuildCustomerActionEmailInput): C
                 eyebrow,
                 title: isEnglish ? 'Your spot is ready to be secured' : 'Tu espacio está listo para asegurarse',
                 subtitle: isEnglish
-                    ? 'We confirmed availability. Use the secure Recurrente payment link below to secure your booking.'
-                    : 'Confirmamos disponibilidad. Usa el enlace seguro de Recurrente para asegurar tu reserva.',
+                    ? 'We confirmed availability. Follow the secure payment instructions below to secure your booking.'
+                    : 'Confirmamos disponibilidad. Sigue las instrucciones de pago seguro para asegurar tu reserva.',
                 greeting: isEnglish ? `Hi ${data.customerName},` : `Hola ${data.customerName},`,
                 intro: isEnglish
-                    ? 'Review the booking and total below, then pay using the Recurrente link. Your booking is confirmed after we verify payment.'
-                    : 'Revisa la reserva y el total, y paga mediante el enlace de Recurrente. Confirmaremos tu reserva después de verificar el pago.',
+                    ? 'Review your booking and total, then continue to Recurrente for secure payment. Your booking is confirmed after we verify payment.'
+                    : 'Revisa tu reserva y el total, y continúa a Recurrente para realizar el pago seguro. Confirmaremos tu reserva después de verificar el pago.',
                 summaryTitle,
                 serviceLabel,
                 serviceValue: data.serviceName,

@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   sendShuttleProviderConfirmationEmail: vi.fn(),
   sendTourProviderConfirmationEmail: vi.fn(),
   recordInternalNotification: vi.fn(),
+  prepareShuttleReview: vi.fn(),
 }));
 
 vi.mock('next-intl/server', () => ({
@@ -35,6 +36,8 @@ vi.mock('@/app/lib/email', () => ({
 vi.mock('@/app/lib/internal-notifications', () => ({
   recordInternalNotification: mocks.recordInternalNotification,
 }));
+
+vi.mock('@/app/lib/shuttle-payment-review', () => ({ prepareShuttleReview: mocks.prepareShuttleReview }));
 
 vi.mock('@/app/lib/logger', () => ({
   default: {
@@ -106,6 +109,7 @@ describe('POST /api/internal/requests/send-email', () => {
       id: 'provider-email-1',
     });
     mocks.recordInternalNotification.mockResolvedValue({ error: null });
+    mocks.prepareShuttleReview.mockResolvedValue({ ok: true, url: 'https://nomadafantasma.com/payment/es#private-review-capability', notes: '[[meta:locale=es]]', total: 336 });
   });
 
   it('rejects unauthenticated manual email requests', async () => {
@@ -188,12 +192,13 @@ describe('POST /api/internal/requests/send-email', () => {
       serviceName: 'Panajachel → Antigua Guatemala',
       price: 336,
       priceText: 'Q336.00',
-      paymentOptions: [expect.objectContaining({ ctaHref: 'https://app.recurrente.com/s/nomada-fantasma/shuttle-booking', isPrimary: true, details: ['Servicio: Q300.00', 'Recargo con tarjeta (12%): Q36.00', 'Total a pagar: Q336.00 GTQ'] })],
+      paymentOptions: [expect.objectContaining({ ctaHref: 'https://nomadafantasma.com/payment/es#private-review-capability', isPrimary: true, details: ['Servicio: Q300.00', 'Recargo con tarjeta (12%): Q36.00', 'Total a pagar: Q336.00 GTQ'] })],
       priceBreakdown: ['Q150.00 por persona x 2 pasajeros'],
       priceLabelOverride: 'Total a pagar',
       travelTime: '09:00',
       pickupLocation: 'Hotel Unit',
     }));
+    expect(mocks.prepareShuttleReview).toHaveBeenCalledWith(shuttle, expect.objectContaining({ expectedAmount: 336, reviewed: true }), 'Recepcion Unit');
     expect(mocks.sendManualCustomerEmail).toHaveBeenCalledWith(expect.objectContaining({
       to: 'customer@nomadafantasma.com',
       subject: 'Instrucciones de pago',
@@ -207,11 +212,7 @@ describe('POST /api/internal/requests/send-email', () => {
       triggeredBy: 'Recepcion Unit',
     }));
     expect(updateSpy).toHaveBeenCalledWith(expect.objectContaining({
-      admin_notes: expect.stringContaining('email:payment_instructions'),
       email_delivery_status: 'sent',
-      payment_status: 'payment_requested',
-      payment_amount: 336,
-      payment_method: 'card',
     }));
   });
 

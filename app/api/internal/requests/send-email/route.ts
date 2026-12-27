@@ -15,6 +15,7 @@ import { parseRequestMetadata } from '@/app/lib/request-metadata';
 import { getShuttleCustomerPriceDetails } from '@/app/lib/shuttle-pricing';
 import { canRequestRecurrentePayment, getRecurrenteQuote, normalizeRecurrentePaymentUrl, RECURRENTE_CARD_FEE_PERCENT } from '@/app/lib/recurrente-payment';
 import type { Database } from '@/types/database.types';
+import { prepareShuttleReview } from '@/app/lib/shuttle-payment-review';
 
 type RequestKind = 'tour' | 'guide' | 'shuttle';
 type ManualTemplate = 'payment_instructions' | 'not_available' | 'booking_confirmed' | 'provider_confirmation';
@@ -678,6 +679,23 @@ export async function POST(request: Request) {
       : null;
     if (payment?.error) return NextResponse.json({ error: payment.error }, { status: 409 });
     const quote = payment?.quote;
+    const customerEmail = normalizeEmail(shuttle.customer_email);
+    if (!customerEmail) {
+      return NextResponse.json({ error: 'Falta un correo válido del cliente para enviar este mensaje.' }, { status: 400 });
+    }
+    if (isTestEmail(customerEmail)) {
+      return NextResponse.json({ error: 'Esta reserva usa un correo de prueba. Cambia el cliente a un correo real antes de enviar.' }, { status: 400 });
+    }
+
+    // Persist the reviewed payment before dispatch so the customer never receives a dead link.
+    const prepared = quote && paymentUrl
+      ? await prepareShuttleReview(shuttle, {
+          paymentUrl, expectedAmount: quote.total, reviewed: body?.paymentReviewed,
+          pickupTime: body?.pickupTime, connection: body?.connection, dropoff: body?.dropoff,
+        }, actor)
+      : null;
+    if (prepared && !prepared.ok) return NextResponse.json({ error: prepared.error }, { status: prepared.status });
+    const reviewUrl = prepared?.ok ? prepared.url : null;
     const { subject, react } = buildCustomerActionEmail({
       template,
       locale,
@@ -691,18 +709,10 @@ export async function POST(request: Request) {
       priceBreakdown: priceDetails.priceBreakdown,
       priceLabelOverride: priceDetails.priceLabelOverride,
       requestId: shuttle.id,
-      paymentOptions: quote && paymentUrl ? getPaymentOptions(locale, paymentUrl, quote) : undefined,
+      paymentOptions: quote && reviewUrl ? getPaymentOptions(locale, reviewUrl, quote) : undefined,
       travelTime: shuttle.travel_time,
       pickupLocation: shuttle.pickup_location,
     });
-
-    const customerEmail = normalizeEmail(shuttle.customer_email);
-    if (!customerEmail) {
-      return NextResponse.json({ error: 'Falta un correo válido del cliente para enviar este mensaje.' }, { status: 400 });
-    }
-    if (isTestEmail(customerEmail)) {
-      return NextResponse.json({ error: 'Esta reserva usa un correo de prueba. Cambia el cliente a un correo real antes de enviar.' }, { status: 400 });
-    }
 
     const emailResult = await sendManualCustomerEmail({
       to: customerEmail,
@@ -725,7 +735,7 @@ export async function POST(request: Request) {
         errorMessage,
         triggeredBy: actor,
       });
-      return NextResponse.json({ error: errorMessage }, { status: 502 });
+      return NextResponse.json({ error: errorMessage, ...(reviewUrl ? { reviewUrl, paymentPrepared: true } : {}) }, { status: 502 });
     }
 
     await recordInternalNotification({
@@ -740,28 +750,21 @@ export async function POST(request: Request) {
       triggeredBy: actor,
     });
 
-    const paymentUpdate =
-      template === 'payment_instructions'
-        ? {
-            payment_status: 'payment_requested',
-            payment_amount: quote?.total,
-            payment_method: 'card' as const,
-            payment_updated_at: new Date().toISOString(),
-          }
-        : {};
-
-    await supabaseAdmin
-      .from('shuttle_bookings')
-      .update({
-        admin_notes: appendAuditNote(shuttle.admin_notes, actor, template),
-        email_delivery_status: 'sent',
-        ...paymentUpdate,
-      } as Database['public']['Tables']['shuttle_bookings']['Update'])
-      .eq('id', shuttle.id);
+    // Payment state was committed before sending. Never overwrite a concurrently changed payment status.
+    if (prepared?.ok) {
+      await supabaseAdmin.from('shuttle_bookings')
+        .update({ email_delivery_status: 'sent' })
+        .eq('id', shuttle.id);
+    } else {
+      await supabaseAdmin.from('shuttle_bookings')
+        .update({ admin_notes: appendAuditNote(shuttle.admin_notes, actor, template), email_delivery_status: 'sent' })
+        .eq('id', shuttle.id);
+    }
 
     return NextResponse.json({
       success: true,
       subject,
+      ...(reviewUrl ? { reviewUrl } : {}),
       simulated: emailResult.id?.startsWith('simulated_') ?? false,
     });
   } catch (error) {

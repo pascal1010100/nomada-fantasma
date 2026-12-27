@@ -93,6 +93,7 @@ type NoteQuality = 'strong' | 'weak' | 'risk';
 type ToastKind = 'success' | 'error' | 'info';
 type ManualEmailTemplate = 'payment_instructions' | 'not_available' | 'booking_confirmed';
 type ProviderEmailTemplate = 'provider_confirmation';
+type PaymentDraft = { key: string; url: string; reviewed: boolean; pickupTime?: string; connection?: string; dropoff?: string };
 type ToastMessage = {
     id: number;
     kind: ToastKind;
@@ -630,7 +631,8 @@ export default function RecepcionRequestsPage() {
     const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
     const [emailActionLoadingId, setEmailActionLoadingId] = useState<string | null>(null);
     const [paymentActionLoadingId, setPaymentActionLoadingId] = useState<string | null>(null);
-    const [paymentDraft, setPaymentDraft] = useState<{ key: string; url: string; reviewed: boolean } | null>(null);
+    const [paymentDraft, setPaymentDraft] = useState<PaymentDraft | null>(null);
+    const [reviewLinks, setReviewLinks] = useState<Record<string, string>>({});
     const [notificationJobsLoading, setNotificationJobsLoading] = useState(false);
 
     // Modern Modal State
@@ -1106,7 +1108,7 @@ export default function RecepcionRequestsPage() {
         }
     };
 
-    const sendCustomerEmail = async (item: InternalRequestItem, template: ManualEmailTemplate, payment?: { url: string; amount: number; reviewed: boolean }) => {
+    const sendCustomerEmail = async (item: InternalRequestItem, template: ManualEmailTemplate, payment?: { url: string; amount: number; reviewed: boolean; pickupTime?: string; connection?: string; dropoff?: string }) => {
         if (template === 'payment_instructions' && (!payment || !payment.reviewed || !normalizeRecurrentePaymentUrl(payment.url))) {
             pushToast('error', 'Revisa el pago', 'Necesitas un enlace real de Recurrente y confirmar el importe antes de enviar.');
             return;
@@ -1133,11 +1135,15 @@ export default function RecepcionRequestsPage() {
                     kind: item.kind,
                     id: item.id,
                     template,
-                    ...(payment ? { paymentUrl: payment.url, expectedAmount: payment.amount, paymentReviewed: payment.reviewed } : {}),
+                    ...(payment ? { paymentUrl: payment.url, expectedAmount: payment.amount, paymentReviewed: payment.reviewed, pickupTime: payment.pickupTime, connection: payment.connection, dropoff: payment.dropoff } : {}),
                 }),
             });
 
             const payload = await response.json();
+            if (typeof payload?.reviewUrl === 'string') {
+                setReviewLinks(previous => ({ ...previous, [item.kind + '-' + item.id]: payload.reviewUrl }));
+                setPaymentDraft(null);
+            }
             if (!response.ok) {
                 if (response.status === 401) {
                     await supabase.auth.signOut();
@@ -1146,7 +1152,8 @@ export default function RecepcionRequestsPage() {
                 }
                 const message = payload?.error || payload?.detail || 'No se pudo enviar el correo.';
                 setError(message);
-                pushToast('error', 'No se pudo enviar el correo', message);
+                pushToast('error', 'No se pudo enviar el correo', payload?.paymentPrepared ? message + ' El enlace privado se preparó y puedes compartirlo manualmente.' : message);
+                if (payload?.paymentPrepared) await fetchRequests();
                 return;
             }
 
@@ -1174,6 +1181,51 @@ export default function RecepcionRequestsPage() {
             pushToast('error', 'Error de red', message);
         } finally {
             setEmailActionLoadingId(null);
+        }
+    };
+
+    const preparePaymentReview = async (item: InternalRequestItem, mode: 'issue' | 'recover', payment?: { url: string; amount: number; reviewed: boolean; pickupTime?: string; connection?: string; dropoff?: string }) => {
+        const key = item.kind + '-' + item.id;
+        setEmailActionLoadingId(key + '-review');
+        setError('');
+        try {
+            const response = await fetch('/api/internal/requests/payment-review', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ kind: item.kind, id: item.id, mode, ...(payment ? {
+                    paymentUrl: payment.url, expectedAmount: payment.amount, paymentReviewed: payment.reviewed,
+                    pickupTime: payment.pickupTime, connection: payment.connection, dropoff: payment.dropoff,
+                } : {}) }),
+            });
+            const payload = await response.json();
+            if (response.status === 401) {
+                await supabase.auth.signOut();
+                router.replace(`/${locale}/internal/login?next=${encodeURIComponent(`/${locale}/internal/recepcion`)}&error=auth-required`);
+                return;
+            }
+            if (!response.ok || typeof payload.reviewUrl !== 'string') {
+                pushToast('error', 'No se pudo preparar el enlace', payload.error || 'Revisa el estado de la reserva.');
+                return;
+            }
+            setReviewLinks(previous => ({ ...previous, [key]: payload.reviewUrl }));
+            setPaymentDraft(null);
+            if (mode === 'issue') {
+                pushToast('success', 'Enlace privado preparado', 'No se ha enviado ningún correo. Puedes copiarlo y compartirlo manualmente.');
+                await fetchRequests();
+            }
+        } catch {
+            pushToast('error', 'Error de red', 'No se pudo preparar el enlace privado.');
+        } finally {
+            setEmailActionLoadingId(null);
+        }
+    };
+
+    const copyReviewLink = async (url: string) => {
+        try {
+            await navigator.clipboard.writeText(url);
+            pushToast('success', 'Enlace copiado', 'Compártelo únicamente con la persona de la reserva.');
+        } catch {
+            pushToast('info', 'Copia manual', 'Selecciona el enlace y cópialo desde el campo.');
         }
     };
 
@@ -1649,6 +1701,7 @@ export default function RecepcionRequestsPage() {
                     const manualEmailActions = getEmailActions(item, normalizedStatus);
                     const paymentQuote = getRecurrenteQuote(item.totalPrice);
                     const activePaymentDraft = paymentDraft?.key === itemKey ? paymentDraft : null;
+                    const activeReviewLink = reviewLinks[itemKey];
                     const reviewedPaymentUrl = normalizeRecurrentePaymentUrl(activePaymentDraft?.url);
                     const providerNotification = getLatestProviderNotification(item);
                     const providerEmailKey = `${item.kind}-${item.id}-provider_confirmation`;
@@ -1865,13 +1918,29 @@ export default function RecepcionRequestsPage() {
                                                     <label className="block text-xs text-muted-foreground">
                                                         Enlace de pago de esta reserva
                                                         <input type="url" value={activePaymentDraft.url}
-                                                            onChange={(event) => setPaymentDraft({ key: itemKey, url: event.target.value, reviewed: false })}
+                                                            onChange={(event) => setPaymentDraft({ ...activePaymentDraft, url: event.target.value, reviewed: false })}
                                                             placeholder="https://app.recurrente.com/s/..."
                                                             className="mt-1 w-full rounded-lg border border-border bg-background p-2 text-sm text-foreground"
                                                             disabled={Boolean(emailActionLoadingId)} />
                                                     </label>
                                                     {activePaymentDraft.url && !reviewedPaymentUrl ? <p className="text-xs text-rose-600 dark:text-rose-200">Usa un enlace real de Nómada Fantasma o GuateRaw Travel, sin parámetros y no de prueba.</p> : null}
                                                     {reviewedPaymentUrl ? <a href={reviewedPaymentUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-cyan-700 underline dark:text-cyan-200">Verificar enlace y monto en Recurrente</a> : null}
+                                                    {item.kind === 'shuttle' ? (
+                                                        <div className="grid gap-2 sm:grid-cols-2">
+                                                            <label className="text-xs text-muted-foreground">Hora de recogida confirmada (opcional)
+                                                                <input type="time" value={activePaymentDraft.pickupTime ?? ''} onChange={event => setPaymentDraft({ ...activePaymentDraft, pickupTime: event.target.value, reviewed: false })}
+                                                                    className="mt-1 block w-full rounded-lg border border-border bg-background p-2 text-sm text-foreground" />
+                                                            </label>
+                                                            <label className="text-xs text-muted-foreground">Conexión confirmada (opcional)
+                                                                <input value={activePaymentDraft.connection ?? ''} maxLength={160} placeholder="Ej. Antigua · 15:00" onChange={event => setPaymentDraft({ ...activePaymentDraft, connection: event.target.value, reviewed: false })}
+                                                                    className="mt-1 block w-full rounded-lg border border-border bg-background p-2 text-sm text-foreground" />
+                                                            </label>
+                                                            <label className="text-xs text-muted-foreground sm:col-span-2">Destino final (opcional)
+                                                                <input value={activePaymentDraft.dropoff ?? ''} maxLength={160} onChange={event => setPaymentDraft({ ...activePaymentDraft, dropoff: event.target.value, reviewed: false })}
+                                                                    className="mt-1 block w-full rounded-lg border border-border bg-background p-2 text-sm text-foreground" />
+                                                            </label>
+                                                        </div>
+                                                    ) : null}
                                                     <label className="flex items-start gap-2 text-xs text-foreground">
                                                         <input type="checkbox" className="mt-0.5" checked={activePaymentDraft.reviewed}
                                                             disabled={!reviewedPaymentUrl || Boolean(emailActionLoadingId)}
@@ -1880,12 +1949,30 @@ export default function RecepcionRequestsPage() {
                                                     </label>
                                                     <div className="flex flex-wrap gap-2">
                                                         <button type="button" disabled={!reviewedPaymentUrl || !activePaymentDraft.reviewed || Boolean(emailActionLoadingId) || authLoading || isTestEmail(item.customerEmail)}
-                                                            onClick={() => { if (reviewedPaymentUrl) void sendCustomerEmail(item, 'payment_instructions', { url: reviewedPaymentUrl, amount: paymentQuote.total, reviewed: activePaymentDraft.reviewed }); }}
+                                                            onClick={() => { if (reviewedPaymentUrl) void sendCustomerEmail(item, 'payment_instructions', { ...activePaymentDraft, url: reviewedPaymentUrl, amount: paymentQuote.total }); }}
                                                             className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm font-medium text-emerald-800 disabled:opacity-50 dark:text-emerald-100">
-                                                            {emailActionLoadingId ? 'Enviando...' : 'Enviar enlace de pago'}
+                                                            {emailActionLoadingId ? 'Procesando...' : item.kind === 'shuttle' ? 'Enviar revisión por correo' : 'Enviar enlace de pago'}
                                                         </button>
+                                                        {item.kind === 'shuttle' ? <button type="button" disabled={!reviewedPaymentUrl || !activePaymentDraft.reviewed || Boolean(emailActionLoadingId) || authLoading || isTestEmail(item.customerEmail)}
+                                                            onClick={() => { if (reviewedPaymentUrl) void preparePaymentReview(item, 'issue', { ...activePaymentDraft, url: reviewedPaymentUrl, amount: paymentQuote.total }); }}
+                                                            className="rounded-lg border border-cyan-400/30 bg-cyan-500/10 px-3 py-2 text-sm font-medium text-cyan-800 disabled:opacity-50 dark:text-cyan-100">Crear enlace privado sin correo</button> : null}
                                                         <button type="button" onClick={() => setPaymentDraft(null)} disabled={Boolean(emailActionLoadingId)} className="rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground">Cerrar</button>
                                                     </div>
+                                                </div>
+                                            ) : null}
+                                            {item.kind === 'shuttle' && normalizedStatus === 'processing' && item.paymentStatus === 'payment_requested' ? (
+                                                <div className="mt-3 space-y-2 rounded-xl border border-cyan-400/25 bg-cyan-500/5 p-3">
+                                                    <p className="text-sm font-semibold">Revisión privada de reserva</p>
+                                                    <p className="text-xs text-muted-foreground">Enlace personal con vigencia limitada para compartir por WhatsApp o correo.</p>
+                                                    {activeReviewLink ? <div className="space-y-2">
+                                                        <input readOnly value={activeReviewLink} onFocus={event => event.target.select()} aria-label="Enlace privado de revisión"
+                                                            className="w-full rounded-lg border border-border bg-background p-2 text-xs text-foreground" />
+                                                        <div className="flex flex-wrap gap-2">
+                                                            <button type="button" onClick={() => void copyReviewLink(activeReviewLink)} className="rounded-lg border border-cyan-400/30 bg-cyan-500/10 px-3 py-2 text-sm font-semibold">Copiar enlace</button>
+                                                            <a href={activeReviewLink} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-border px-3 py-2 text-sm">Abrir revisión</a>
+                                                        </div>
+                                                    </div> : <button type="button" disabled={Boolean(emailActionLoadingId) || authLoading} onClick={() => void preparePaymentReview(item, 'recover')}
+                                                        className="rounded-lg border border-cyan-400/30 bg-cyan-500/10 px-3 py-2 text-sm font-semibold disabled:opacity-50">Recuperar enlace privado</button>}
                                                 </div>
                                             ) : null}
                                         </div>
