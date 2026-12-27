@@ -1,3 +1,4 @@
+import { findLocalExperienceByName, getLocalExperiencePayment, formatLocalExperienceUsd } from '@/app/lib/local-experiences';
 import * as React from 'react';
 import { CONTACT_INFO } from '../../lib/constants';
 import {
@@ -325,7 +326,7 @@ export const ReservationTemplate = ({
                                             {t('summaryTotal')}
                                         </td>
                                         <td style={{ ...styles.tableValue, paddingTop: '12px', borderTop: '1px solid #dbe7f0', color: '#0f766e', fontSize: '18px' }}>
-                                            {totalPrice > 0 ? `Q${totalPrice.toFixed(2)}` : (locale === 'en' ? 'To be confirmed' : 'Por confirmar')}
+                                            {getLocalExperiencePayment(findLocalExperienceByName(tourName), guests) ? formatLocalExperienceUsd(getLocalExperiencePayment(findLocalExperienceByName(tourName), guests)!.total) : totalPrice > 0 ? `Q${totalPrice.toFixed(2)}` : (locale === 'en' ? 'To be confirmed' : 'Por confirmar')}
                                         </td>
                                     </tr>
                                 </tbody>

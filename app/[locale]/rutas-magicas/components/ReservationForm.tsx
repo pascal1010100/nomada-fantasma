@@ -6,6 +6,7 @@ import { Calendar, Loader2, CheckCircle2, AlertCircle, ChevronDown, Info, User, 
 import { motion } from 'framer-motion';
 import { trackEvent } from '../../../lib/analytics';
 import { useTranslations, useLocale } from 'next-intl';
+import { findLocalExperience, getLocalExperiencePayment, formatLocalExperienceUsd } from '@/app/lib/local-experiences';
 import { formatTourTimeDisplay } from '@/app/lib/tours';
 import {
   calculateBookingTotal,
@@ -259,6 +260,7 @@ export default function ReservationForm({
   };
 
   // Calcular el total
+  const storePayment = getLocalExperiencePayment(findLocalExperience(catalogSlug), guests);
   const calculateTotal = () => {
     return calculateBookingTotal(selectedOption?.price ?? price, guests, selectedOption?.pricingMode);
   };
@@ -744,7 +746,7 @@ export default function ReservationForm({
       </div>
 
       {/* Resumen del precio */}
-      {quoteRequired ? <div className="rounded-xl border border-primary/25 bg-background/50 p-4 text-sm"><p className="font-semibold text-foreground">{locale === 'es' ? 'Precio por confirmar' : 'Price to be confirmed'}</p><p className="mt-2 text-muted-foreground">{locale === 'es' ? 'Envía tu solicitud de reserva. Recibirás el importe total y el enlace seguro de Recurrente tras confirmar disponibilidad.' : 'Submit your booking request. You will receive the total and secure Recurrente link once availability is confirmed.'}</p></div> : <div className="rounded-xl border border-border/80 bg-background/50 p-4">
+      {quoteRequired ? <div className="rounded-xl border border-primary/25 bg-background/50 p-4 text-sm"><p className="font-semibold text-foreground">{storePayment ? formatLocalExperienceUsd(storePayment.total) : (locale === 'es' ? 'Precio por confirmar' : 'Price to be confirmed')}</p><p className="mt-2 text-muted-foreground">{locale === 'es' ? 'Tarifa publicada en Recurrente, sin recargo de Nómada Fantasma. Confirmaremos disponibilidad y te enviaremos el enlace de pago.' : 'Recurrente store price, with no Nómada Fantasma surcharge. We'll confirm availability and send your payment link.'}</p></div> : <div className="rounded-xl border border-border/80 bg-background/50 p-4">
         <div className="mb-2">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {selectedOption?.name ?? t('summaryTotal')}
