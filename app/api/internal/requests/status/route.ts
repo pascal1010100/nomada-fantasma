@@ -854,6 +854,10 @@ export async function PATCH(request: Request) {
             return NextResponse.json({ error: noteValidationError }, { status: 400 });
         }
 
+        if (nextStatusRaw === 'confirmed' && shuttleResult.data.payment_status !== 'paid') {
+            return NextResponse.json({ error: 'Verifica y registra el pago antes de confirmar el shuttle.' }, { status: 409 });
+        }
+
         const updatePayload: Database['public']['Tables']['shuttle_bookings']['Update'] = {
             status: nextStatusRaw,
         };

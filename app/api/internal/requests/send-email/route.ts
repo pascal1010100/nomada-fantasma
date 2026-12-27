@@ -13,6 +13,7 @@ import { recordInternalNotification } from '@/app/lib/internal-notifications';
 import { normalizeLocale } from '@/app/lib/locale';
 import { parseRequestMetadata } from '@/app/lib/request-metadata';
 import { getShuttleCustomerPriceDetails } from '@/app/lib/shuttle-pricing';
+import { canRequestRecurrentePayment, getRecurrenteQuote, normalizeRecurrentePaymentUrl, RECURRENTE_CARD_FEE_PERCENT } from '@/app/lib/recurrente-payment';
 import type { Database } from '@/types/database.types';
 
 type RequestKind = 'tour' | 'guide' | 'shuttle';
@@ -88,78 +89,33 @@ function formatMoney(value: number): string {
   return `Q${value.toFixed(2)}`;
 }
 
-function getPaymentOptions(locale: string, requestId: string, serviceName: string, totalToPay?: number): PaymentOption[] {
+function getPaymentOptions(locale: string, paymentUrl: string, quote: NonNullable<ReturnType<typeof getRecurrenteQuote>>): PaymentOption[] {
   const isEnglish = locale.startsWith('en');
-  const bankName = process.env.BANK_BANK_NAME || 'Banrural';
-  const bankAccountName = process.env.BANK_ACCOUNT_NAME || 'José Manuel Aguilar Cruz';
-  const bankAccountNumber = process.env.BANK_ACCOUNT_NUMBER || '4093219169';
-  const bankCurrency = process.env.BANK_CURRENCY || 'GTQ';
-  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '50242900009';
-  const whatsappBase = `https://wa.me/${whatsappNumber}`;
-
-  const options: PaymentOption[] = [];
-  
-  // 1. Bank Transfer
-  if (bankName && bankAccountNumber) {
-    const waTransferMessage = isEnglish
-        ? `Hi! I just made the transfer for my booking ${requestId} (${serviceName}). Here is the receipt.`
-        : `¡Hola! Ya realicé la transferencia para mi reserva ${requestId} (${serviceName}). Aquí les adjunto el comprobante.`;
-    
-    options.push({
-        title: isEnglish ? 'Bank Transfer' : 'Transferencia Bancaria',
-        details: [
-            ...(typeof totalToPay === 'number'
-                ? [isEnglish ? `Amount to transfer: ${formatMoney(totalToPay)}` : `Monto a transferir: ${formatMoney(totalToPay)}`]
-                : []),
-            bankName,
-            isEnglish ? `Account: ${bankAccountNumber}` : `Cuenta: ${bankAccountNumber}`,
-            isEnglish ? `Name: ${bankAccountName}` : `Nombre: ${bankAccountName}`,
-            `${bankCurrency} (GTQ)`
-        ],
-        ctaLabel: isEnglish ? 'Send transfer receipt' : 'Enviar comprobante',
-        ctaHref: `${whatsappBase}?text=${encodeURIComponent(waTransferMessage)}`,
-        isPrimary: true
-    });
-  }
-
-  // 2. Card Payment (TAB manual QR)
-  const waCardMessage = isEnglish
-    ? `Hi! I want to pay my booking ${requestId} (${serviceName}) with card. Please send me the TAB QR/Link.`
-    : `¡Hola! Quiero pagar mi reserva ${requestId} (${serviceName}) con tarjeta. Por favor envíenme el link/QR de TAB.`;
-
-  const cardTotal = typeof totalToPay === 'number' ? totalToPay * 1.1 : null;
-  options.push({
-    title: isEnglish ? 'Credit/Debit Card' : 'Tarjeta de Crédito/Débito',
+  return [{
+    title: isEnglish ? 'Secure card payment via Recurrente' : 'Pago seguro con tarjeta mediante Recurrente',
     details: [
-        isEnglish 
-            ? 'We use TAB for secure card payments. Ask us for your payment link or QR code.'
-            : 'Usamos TAB para pagos seguros con tarjeta. Pídenos tu link o código QR de pago.',
-        cardTotal !== null
-            ? isEnglish
-                ? `Card total: ${formatMoney(cardTotal)} including the 10% card fee.`
-                : `Total con tarjeta: ${formatMoney(cardTotal)} incluyendo el 10% de comisión.`
-            : isEnglish
-                ? 'Card payments include a 10% administrative fee.'
-                : 'Los pagos con tarjeta incluyen un 10% de comisión administrativa.'
+      isEnglish ? `Service: ${formatMoney(quote.base)}` : `Servicio: ${formatMoney(quote.base)}`,
+      isEnglish ? `Card fee (${RECURRENTE_CARD_FEE_PERCENT}%): ${formatMoney(quote.fee)}` : `Recargo con tarjeta (${RECURRENTE_CARD_FEE_PERCENT}%): ${formatMoney(quote.fee)}`,
+      isEnglish ? `Total to pay: ${formatMoney(quote.total)} GTQ` : `Total a pagar: ${formatMoney(quote.total)} GTQ`,
     ],
-    ctaLabel: isEnglish ? 'Request card link' : 'Pedir link de pago',
-    ctaHref: `${whatsappBase}?text=${encodeURIComponent(waCardMessage)}`
-  });
+    ctaLabel: isEnglish ? 'Pay securely' : 'Pagar de forma segura',
+    ctaHref: paymentUrl,
+    isPrimary: true,
+  }];
+}
 
-  // 3. Cash Payment (Hostals)
-  options.push({
-    title: isEnglish ? 'Cash Payment' : 'Pago en Efectivo',
-    details: [
-        ...(typeof totalToPay === 'number'
-            ? [isEnglish ? `Amount to pay in cash: ${formatMoney(totalToPay)}` : `Monto a pagar en efectivo: ${formatMoney(totalToPay)}`]
-            : []),
-        isEnglish
-            ? 'You can pay directly at the reception of Hostal Mandalas or Hostal Mandalas Hideout in San Pedro La Laguna.'
-            : 'Puedes pagar directamente en la recepción de Hostal Mandalas o Hostal Mandalas Hideout en San Pedro La Laguna.'
-    ]
-  });
-
-  return options;
+function validatePaymentRequest(
+  status: string | null | undefined,
+  paymentStatus: string | null | undefined,
+  basePrice: number | undefined,
+  expectedAmount: unknown,
+  paymentUrl: string | null,
+) {
+  const quote = getRecurrenteQuote(basePrice);
+  if (status !== 'processing') return { error: 'La reserva debe estar en seguimiento activo.', quote: null };
+  if (!canRequestRecurrentePayment(paymentStatus)) return { error: 'Ya existe una solicitud de pago o el pago fue registrado. Revisa su estado antes de emitir otro enlace.', quote: null };
+  if (!quote || !paymentUrl || expectedAmount !== quote.total) return { error: 'Revisa el enlace de Recurrente y el monto total de la reserva.', quote: null };
+  return { quote, error: null };
 }
 
 async function getGuidePriceDetails(
@@ -400,6 +356,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'template inválido.' }, { status: 400 });
     }
 
+    const paymentUrl = template === 'payment_instructions' ? normalizeRecurrentePaymentUrl(body?.paymentUrl) : null;
+    if (template === 'payment_instructions' && (!paymentUrl || body?.paymentReviewed !== true)) {
+      return NextResponse.json({ error: 'Debes proporcionar y revisar un enlace de pago real de Recurrente.' }, { status: 400 });
+    }
+
     if (kind === 'tour' || kind === 'guide') {
       const reservationResult = await supabaseAdmin
         .from('reservations')
@@ -541,6 +502,11 @@ export async function POST(request: Request) {
           : typeof reservation.total_price === 'number'
             ? reservation.total_price
             : metadata.price;
+      const payment = template === 'payment_instructions'
+        ? validatePaymentRequest(reservation.status, reservation.payment_status, customerTotal, body?.expectedAmount, paymentUrl)
+        : null;
+      if (payment?.error) return NextResponse.json({ error: payment.error }, { status: 409 });
+      const quote = payment?.quote;
       const { subject, react } = buildCustomerActionEmail({
         template,
         locale,
@@ -550,11 +516,11 @@ export async function POST(request: Request) {
         bookingOptionName: metadata.bookingOptionName,
         date: reservation.date,
         travelers: reservation.number_of_people,
-        price: customerTotal,
-        priceText: kind === 'guide' ? guidePriceDetails.priceText : undefined,
-        priceLabelOverride: kind === 'guide' ? guidePriceDetails.priceLabelOverride : undefined,
+        price: quote?.total ?? customerTotal,
+        priceText: quote ? formatMoney(quote.total) : kind === 'guide' ? guidePriceDetails.priceText : undefined,
+        priceLabelOverride: quote ? (locale.startsWith('en') ? 'Total to pay' : 'Total a pagar') : kind === 'guide' ? guidePriceDetails.priceLabelOverride : undefined,
         requestId: reservation.id,
-        paymentOptions: getPaymentOptions(locale, reservation.id, serviceName, customerTotal),
+        paymentOptions: quote && paymentUrl ? getPaymentOptions(locale, paymentUrl, quote) : undefined,
         pickupTime,
         meetingPoint,
       });
@@ -599,7 +565,8 @@ export async function POST(request: Request) {
         template === 'payment_instructions'
           ? {
               payment_status: 'payment_requested',
-              payment_amount: customerTotal,
+              payment_amount: quote?.total,
+              payment_method: 'card' as const,
               payment_updated_at: new Date().toISOString(),
             }
           : {};
@@ -631,6 +598,9 @@ export async function POST(request: Request) {
     }
 
     const shuttle = shuttleResult.data;
+    if ((template === 'booking_confirmed' || template === 'provider_confirmation') && (shuttle.payment_status !== 'paid' || !['confirmed', 'completed'].includes(shuttle.status ?? ''))) {
+      return NextResponse.json({ error: 'Solo se puede notificar una confirmación de shuttle pagado y confirmado.' }, { status: 409 });
+    }
 
     if (template === 'provider_confirmation') {
       const agencyEmail = await getShuttleAgencyEmail(
@@ -703,6 +673,11 @@ export async function POST(request: Request) {
       ? metadata.price
       : await getShuttleRoutePrice(shuttle.route_origin, shuttle.route_destination, shuttle.type ?? 'shared');
     const priceDetails = getShuttleCustomerPriceDetails(price, shuttle.passengers, shuttle.type, locale);
+    const payment = template === 'payment_instructions'
+      ? validatePaymentRequest(shuttle.status, shuttle.payment_status, priceDetails.price, body?.expectedAmount, paymentUrl)
+      : null;
+    if (payment?.error) return NextResponse.json({ error: payment.error }, { status: 409 });
+    const quote = payment?.quote;
     const { subject, react } = buildCustomerActionEmail({
       template,
       locale,
@@ -711,12 +686,12 @@ export async function POST(request: Request) {
       serviceName,
       date: shuttle.travel_date,
       travelers: shuttle.passengers,
-      price: priceDetails.price,
-      priceText: priceDetails.priceText,
+      price: quote?.total ?? priceDetails.price,
+      priceText: quote ? formatMoney(quote.total) : priceDetails.priceText,
       priceBreakdown: priceDetails.priceBreakdown,
       priceLabelOverride: priceDetails.priceLabelOverride,
       requestId: shuttle.id,
-      paymentOptions: getPaymentOptions(locale, shuttle.id, serviceName, priceDetails.price),
+      paymentOptions: quote && paymentUrl ? getPaymentOptions(locale, paymentUrl, quote) : undefined,
       travelTime: shuttle.travel_time,
       pickupLocation: shuttle.pickup_location,
     });
@@ -769,7 +744,8 @@ export async function POST(request: Request) {
       template === 'payment_instructions'
         ? {
             payment_status: 'payment_requested',
-            payment_amount: priceDetails.price,
+            payment_amount: quote?.total,
+            payment_method: 'card' as const,
             payment_updated_at: new Date().toISOString(),
           }
         : {};

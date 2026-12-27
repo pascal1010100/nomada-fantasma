@@ -150,6 +150,8 @@ describe('POST /api/internal/requests/send-email', () => {
       pickup_location: 'Hotel Unit',
       type: 'shared',
       price: 150,
+      status: 'processing',
+      payment_status: 'unpaid',
       customer_locale: 'es',
       admin_notes: '[[meta:locale=es]]',
     };
@@ -169,6 +171,9 @@ describe('POST /api/internal/requests/send-email', () => {
       kind: 'shuttle',
       id: 'shuttle-1',
       template: 'payment_instructions',
+      paymentUrl: 'https://app.recurrente.com/s/nomada-fantasma/shuttle-booking',
+      paymentReviewed: true,
+      expectedAmount: 336,
     }));
     const json = await response.json();
 
@@ -181,8 +186,9 @@ describe('POST /api/internal/requests/send-email', () => {
       template: 'payment_instructions',
       kind: 'shuttle',
       serviceName: 'Panajachel → Antigua Guatemala',
-      price: 300,
-      priceText: 'Q300.00',
+      price: 336,
+      priceText: 'Q336.00',
+      paymentOptions: [expect.objectContaining({ ctaHref: 'https://app.recurrente.com/s/nomada-fantasma/shuttle-booking', isPrimary: true, details: ['Servicio: Q300.00', 'Recargo con tarjeta (12%): Q36.00', 'Total a pagar: Q336.00 GTQ'] })],
       priceBreakdown: ['Q150.00 por persona x 2 pasajeros'],
       priceLabelOverride: 'Total a pagar',
       travelTime: '09:00',
@@ -204,8 +210,27 @@ describe('POST /api/internal/requests/send-email', () => {
       admin_notes: expect.stringContaining('email:payment_instructions'),
       email_delivery_status: 'sent',
       payment_status: 'payment_requested',
-      payment_amount: 300,
+      payment_amount: 336,
+      payment_method: 'card',
     }));
+  });
+
+  it('rejects a payment request when link or manual review is missing', async () => {
+    const response = await POST(createRequest({ kind: 'shuttle', id: 'shuttle-1', template: 'payment_instructions' }));
+    expect(response.status).toBe(400);
+    expect(mocks.sendManualCustomerEmail).not.toHaveBeenCalled();
+  });
+
+  it('rejects payment requests with an invalid link, amount or already requested payment', async () => {
+    const paymentUrl = 'https://app.recurrente.com/s/nomada-fantasma/shuttle-booking';
+    const body = { kind: 'shuttle', id: 'shuttle-1', template: 'payment_instructions', paymentUrl, paymentReviewed: true, expectedAmount: 336 };
+    const shuttle = { id: 'shuttle-1', customer_name: 'Customer', customer_email: 'customer@nomadafantasma.com', status: 'processing', payment_status: 'unpaid', route_origin: 'San Pedro', route_destination: 'Guatemala', price: 300, passengers: 1, type: 'shared' };
+    mocks.from.mockImplementation(() => createSingleSelectQuery({ data: shuttle, error: null }));
+    expect((await POST(createRequest({ ...body, paymentUrl: 'https://example.org' }))).status).toBe(400);
+    expect((await POST(createRequest({ ...body, expectedAmount: 330 }))).status).toBe(409);
+    mocks.from.mockImplementation(() => createSingleSelectQuery({ data: { ...shuttle, payment_status: 'payment_requested' }, error: null }));
+    expect((await POST(createRequest(body))).status).toBe(409);
+    expect(mocks.sendManualCustomerEmail).not.toHaveBeenCalled();
   });
 
   it('sends a shuttle provider confirmation email and records agency notification', async () => {
@@ -213,6 +238,8 @@ describe('POST /api/internal/requests/send-email', () => {
     const shuttle = {
       id: 'shuttle-1',
       agency_id: 'agency-1',
+      status: 'confirmed',
+      payment_status: 'paid',
       customer_name: 'Shuttle Customer',
       customer_email: 'customer@example.com',
       customer_whatsapp: '50255550000',
@@ -276,7 +303,7 @@ describe('POST /api/internal/requests/send-email', () => {
     }));
   });
 
-  it('sends a booking confirmation without marking the shuttle as paid', async () => {
+  it('sends a booking confirmation for a paid shuttle without changing its payment state', async () => {
     const updateSpy = vi.fn();
     const shuttle = {
       id: 'shuttle-1',
@@ -290,9 +317,10 @@ describe('POST /api/internal/requests/send-email', () => {
       pickup_location: 'Hotel Unit',
       type: 'shared',
       price: 200,
-      payment_status: 'payment_requested',
+      status: 'confirmed',
+      payment_status: 'paid',
       payment_amount: 400,
-      payment_confirmed_at: null,
+      payment_confirmed_at: '2099-05-01T10:00:00Z',
       customer_locale: 'es',
       admin_notes: null,
     };
