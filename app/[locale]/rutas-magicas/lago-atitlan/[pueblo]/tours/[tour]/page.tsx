@@ -8,6 +8,7 @@ import type { BookingOptionConfig as BookingOption } from '@/app/lib/tour-bookin
 import type { Database } from '@/types/database.types';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { findLocalExperience, experienceLocale } from '@/app/lib/local-experiences';
 import { getTourCoverImage } from '@/app/lib/tours';
 
 type Tour = Database['public']['Tables']['tours']['Row'];
@@ -84,6 +85,9 @@ export default async function TourDetailPage({
     notFound();
   }
 
+  const local = findLocalExperience(tour.slug, pueblo);
+  const language = experienceLocale(locale);
+  const copy = local?.copy[language];
   const coverImage = getTourCoverImage(tour);
   const description = tour.description ?? '';
   const fullDescription = tour.full_description ?? tour.description ?? '';
@@ -104,14 +108,14 @@ export default async function TourDetailPage({
   const townName = pueblo.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
   const tourKeyRaw = tour.slug ?? tourSlug;
   const tourKey = tourKeyRaw.toLowerCase();
-  const localizedTitle = tTours.has(`${tourKey}.title`) ? tTours(`${tourKey}.title`) : tour.title;
-  const localizedSummary = tTours.has(`${tourKey}.summary`) ? tTours(`${tourKey}.summary`) : description;
-  const localizedDescription = tTours.has(`${tourKey}.description`) ? tTours(`${tourKey}.description`) : fullDescription;
-  const localizedMeetingPoint = tTours.has(`${tourKey}.meetingPoint`) ? tTours(`${tourKey}.meetingPoint`) : meetingPoint;
-  const localizedDurationLabel = tTours.has(`${tourKey}.durationLabel`)
+  const localizedTitle = copy?.title ?? (tTours.has(`${tourKey}.title`) ? tTours(`${tourKey}.title`) : tour.title);
+  const localizedSummary = copy?.summary ?? (tTours.has(`${tourKey}.summary`) ? tTours(`${tourKey}.summary`) : description);
+  const localizedDescription = copy ? copy.summary + ' ' + copy.check : (tTours.has(`${tourKey}.description`) ? tTours(`${tourKey}.description`) : fullDescription);
+  const localizedMeetingPoint = local?.meeting[language] ?? (tTours.has(`${tourKey}.meetingPoint`) ? tTours(`${tourKey}.meetingPoint`) : meetingPoint);
+  const localizedDurationLabel = local?.duration[language] ?? (tTours.has(`${tourKey}.durationLabel`)
     ? tTours(`${tourKey}.durationLabel`)
-    : durationHours > 0 ? t('durationHours', { hours: durationHours }) : (locale === 'es' ? 'Por confirmar' : 'To be confirmed');
-  const localizedGroupLabel = tTours.has(`${tourKey}.groupLabel`)
+    : durationHours > 0 ? t('durationHours', { hours: durationHours }) : (locale === 'es' ? 'Por confirmar' : 'To be confirmed'));
+  const localizedGroupLabel = local ? (locale === 'es' ? 'Grupo sujeto a disponibilidad' : 'Group subject to availability') : tTours.has(`${tourKey}.groupLabel`)
     ? tTours(`${tourKey}.groupLabel`)
     : t('groupRange', { min: minGuests, max: maxGuests });
   const readRaw = <T,>(key: string, fallback: T) => {
@@ -125,7 +129,7 @@ export default async function TourDetailPage({
       return fallback;
     }
   };
-  const localizedIncluded = readRaw<string[]>(`${tourKey}.includes`, included);
+  const localizedIncluded = copy?.highlights ?? readRaw<string[]>(`${tourKey}.includes`, included);
   const localizedNotIncluded = readRaw<string[]>(`${tourKey}.notIncludes`, notIncluded);
   const localizedItinerary = readRaw<ItineraryItem[]>(`${tourKey}.itinerary`, itinerary);
   const localizedWhatToBring = readRaw<string[]>(`${tourKey}.whatToBring`, whatToBring);
@@ -271,11 +275,13 @@ export default async function TourDetailPage({
           <div className="min-w-0 space-y-6 lg:self-start">
             {/* Tarjeta de reserva */}
             <div id="tour-reservation" className="nf-scroll-mt-nav rounded-[24px] border border-primary/25 bg-card p-5 sm:p-6">
-              <p className="mb-4 text-sm leading-relaxed text-muted-foreground">{locale === "es" ? "Envía tu solicitud. Confirmaremos disponibilidad y detalles antes del pago." : "Send your request. We will confirm availability and details before payment."}</p>
+              <p className="mb-4 text-sm leading-relaxed text-muted-foreground">{locale === "es" ? "Envía tu solicitud. Confirmaremos disponibilidad y precio final. El pago se realiza exclusivamente mediante Recurrente." : "Send your request. We will confirm availability and the final price. Payment is made exclusively through Recurrente."}</p>
               <ReservationFormWrapper
                 tourId={tour.id}
+                catalogSlug={local?.slug}
+                quoteRequired={Boolean(local)}
                 tourName={localizedTitle}
-                price={tour.price_min ?? 0}
+                price={local ? 0 : (tour.price_min ?? 0)}
                 minCapacity={minGuests}
                 maxCapacity={maxGuests ?? 10}
                 availableDays={safeAvailableDays}

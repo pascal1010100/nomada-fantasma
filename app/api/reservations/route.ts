@@ -6,6 +6,7 @@ import { sendTourConfirmationEmails } from '@/app/lib/email';
 import { checkRateLimitShared, getClientIP } from '@/app/lib/rate-limit';
 import { getLocaleFromRequest } from '@/app/lib/locale';
 import logger from '@/app/lib/logger';
+import { findLocalExperience, experienceLocale } from '@/app/lib/local-experiences';
 import { buildRequestMetadataNote } from '@/app/lib/request-metadata';
 import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
 import { recordInternalNotification } from '@/app/lib/internal-notifications';
@@ -239,6 +240,21 @@ export async function POST(request: Request) {
 
         // Sanitize and normalize input
         const sanitizedData = sanitizeReservationInput(validation.data);
+        // Selected catalogue entries are request-priced. Resolve the canonical identity on the server; never accept a customer-supplied amount.
+        if (validation.data.tourSlug) {
+            const experience = findLocalExperience(validation.data.tourSlug);
+            if (!experience || sanitizedData.reservation_type !== 'tour' || sanitizedData.number_of_people < experience.group[0] || sanitizedData.number_of_people > experience.group[1]) {
+                return NextResponse.json({ error: tApi('errors.invalidRequest') }, { status: 400 });
+            }
+            const { data: stored, error: lookupError } = await supabaseAdmin.from('tours').select('id,is_active,pueblo_slug').eq('slug', experience.slug).maybeSingle();
+            if (lookupError) return NextResponse.json({ error: tApi('databaseErrorCreate') }, { status: 503 });
+            if (stored && (!stored.is_active || stored.pueblo_slug !== experience.town)) return NextResponse.json({ error: tApi('errors.requiredTour') }, { status: 404 });
+            sanitizedData.tour_id = stored?.id ?? null;
+            sanitizedData.tour_name = experience.copy[experienceLocale(locale)].title;
+            sanitizedData.total_price = null;
+            sanitizedData.booking_option_id = null;
+            sanitizedData.booking_option_name = null;
+        }
 
         if (sanitizedData.reservation_type === 'tour' && !sanitizedData.tour_id && !sanitizedData.tour_name) {
             return NextResponse.json(

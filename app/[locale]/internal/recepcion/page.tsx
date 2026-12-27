@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { stripRequestMetadata } from '@/app/lib/request-metadata';
 import { canRequestRecurrentePayment, getRecurrenteQuote, normalizeRecurrentePaymentUrl, RECURRENTE_CARD_FEE_PERCENT } from '@/app/lib/recurrente-payment';
+import { findLocalExperience } from '@/app/lib/local-experiences';
 import { supabase } from '@/app/lib/supabase/client';
 import TransitionModal, { ModalStatus } from './components/TransitionModal';
 
@@ -632,6 +633,8 @@ export default function RecepcionRequestsPage() {
     const [emailActionLoadingId, setEmailActionLoadingId] = useState<string | null>(null);
     const [paymentActionLoadingId, setPaymentActionLoadingId] = useState<string | null>(null);
     const [paymentDraft, setPaymentDraft] = useState<PaymentDraft | null>(null);
+    const [quoteDrafts, setQuoteDrafts] = useState<Record<string, { amount: string; reviewed: boolean }>>({});
+    const [quoteSaving, setQuoteSaving] = useState<string | null>(null);
     const [reviewLinks, setReviewLinks] = useState<Record<string, string>>({});
     const [notificationJobsLoading, setNotificationJobsLoading] = useState(false);
 
@@ -1106,6 +1109,21 @@ export default function RecepcionRequestsPage() {
         } finally {
             setActionLoadingId(null);
         }
+    };
+
+    const saveTourQuote = async (item: InternalRequestItem) => {
+        const draft = quoteDrafts[item.id];
+        const baseAmount = Number(draft?.amount);
+        if (!draft?.reviewed || !Number.isFinite(baseAmount) || baseAmount < 5) return;
+        setQuoteSaving(item.id);
+        try {
+            const response = await fetch('/api/internal/requests/quote', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'x-admin-actor': actor.trim() || 'recepcion' }, body: JSON.stringify({ id: item.id, baseAmount, availabilityConfirmed: true }) });
+            const payload = await response.json();
+            if (!response.ok) throw new Error(payload.error || 'No se pudo guardar la cotización.');
+            pushToast('success', 'Cotización guardada', 'Ahora puedes preparar el enlace de Recurrente.');
+            await fetchRequests();
+        } catch (err) { pushToast('error', 'No se pudo guardar la cotización', err instanceof Error ? err.message : 'Error de red'); }
+        finally { setQuoteSaving(null); }
     };
 
     const sendCustomerEmail = async (item: InternalRequestItem, template: ManualEmailTemplate, payment?: { url: string; amount: number; reviewed: boolean; pickupTime?: string; connection?: string; dropoff?: string }) => {
@@ -1700,6 +1718,8 @@ export default function RecepcionRequestsPage() {
                     const primaryActions = getActions(normalizedStatus);
                     const manualEmailActions = getEmailActions(item, normalizedStatus);
                     const paymentQuote = getRecurrenteQuote(item.totalPrice);
+                    const isLocalExperience = item.kind === 'tour' && Boolean(findLocalExperience(item.serviceSlug ?? undefined));
+                    const quoteDraft = quoteDrafts[item.id] ?? { amount: '', reviewed: false };
                     const activePaymentDraft = paymentDraft?.key === itemKey ? paymentDraft : null;
                     const activeReviewLink = reviewLinks[itemKey];
                     const reviewedPaymentUrl = normalizeRecurrentePaymentUrl(activePaymentDraft?.url);
@@ -1901,7 +1921,13 @@ export default function RecepcionRequestsPage() {
                                                 ) : null}
                                             </div>
                                             {normalizedStatus === 'processing' && canRequestRecurrentePayment(item.paymentStatus) && !paymentQuote ? (
-                                                <p className="mt-2 text-xs text-amber-700 dark:text-amber-200">Define primero un precio exacto para esta reserva.</p>
+                                                item.kind === 'tour' ? <div className="mt-3 space-y-3 rounded-xl border border-border bg-background p-3">
+                                                    <label className="block text-sm font-medium">Total del servicio (GTQ, antes del 12% de tarjeta)
+                                                        <input type="number" min="5" step="0.01" inputMode="decimal" value={quoteDraft.amount} onChange={event => setQuoteDrafts(previous => ({ ...previous, [item.id]: { amount: event.target.value, reviewed: false } }))} className="mt-1 block w-full rounded-lg border border-border bg-background p-2 text-sm" />
+                                                    </label>
+                                                    <label className="flex gap-2 text-sm"><input type="checkbox" checked={quoteDraft.reviewed} onChange={event => setQuoteDrafts(previous => ({ ...previous, [item.id]: { ...quoteDraft, reviewed: event.target.checked } }))} /> Confirmé disponibilidad y tarifa para este grupo.</label>
+                                                    <button type="button" onClick={() => void saveTourQuote(item)} disabled={Boolean(quoteSaving) || !quoteDraft.reviewed || !Number.isFinite(Number(quoteDraft.amount)) || Number(quoteDraft.amount) < 5} className="rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm font-medium disabled:opacity-50">{quoteSaving === item.id ? 'Guardando…' : 'Guardar cotización'}</button>
+                                                </div> : <p className="mt-2 text-xs text-amber-700 dark:text-amber-200">Define primero un precio exacto para esta reserva.</p>
                                             ) : null}
                                             {activePaymentDraft && paymentQuote && normalizedStatus === 'processing' && canRequestRecurrentePayment(item.paymentStatus) ? (
                                                 <div className="mt-3 space-y-3 rounded-xl border border-emerald-400/25 bg-background p-3">
@@ -2002,7 +2028,7 @@ export default function RecepcionRequestsPage() {
                                                 </p>
                                             ) : null}
                                             <div className="mt-3 flex flex-wrap gap-2">
-                                                {item.paymentStatus !== 'paid' && item.paymentStatus !== 'proof_received' ? (
+                                                {item.paymentStatus !== 'paid' && item.paymentStatus !== 'proof_received' && (!isLocalExperience || item.paymentStatus === 'payment_requested') ? (
                                                     <button
                                                         type="button"
                                                         onClick={() => updatePaymentStatus(item, 'proof_received')}
@@ -2012,10 +2038,10 @@ export default function RecepcionRequestsPage() {
                                                         {paymentActionLoadingId === `${item.kind}-${item.id}-proof_received` ? 'Guardando...' : 'Comprobante recibido'}
                                                     </button>
                                                 ) : null}
-                                                {item.paymentStatus !== 'paid' ? (
+                                                {item.paymentStatus !== 'paid' && (!isLocalExperience || ['payment_requested', 'proof_received'].includes(item.paymentStatus)) ? (
                                                     <button
                                                         type="button"
-                                                        onClick={() => updatePaymentStatus(item, 'paid')}
+                                                        onClick={() => { if (!isLocalExperience || window.confirm('¿Verificaste en Recurrente el pago de esta reserva por el importe exacto?')) void updatePaymentStatus(item, 'paid', isLocalExperience ? 'card' : undefined); }}
                                                         disabled={Boolean(paymentActionLoadingId) || authLoading}
                                                         className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-left text-sm leading-snug text-emerald-800 transition hover:border-emerald-400/40 disabled:opacity-50 dark:text-emerald-100"
                                                     >

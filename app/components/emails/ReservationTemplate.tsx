@@ -325,7 +325,7 @@ export const ReservationTemplate = ({
                                             {t('summaryTotal')}
                                         </td>
                                         <td style={{ ...styles.tableValue, paddingTop: '12px', borderTop: '1px solid #dbe7f0', color: '#0f766e', fontSize: '18px' }}>
-                                            Q{totalPrice.toFixed(2)}
+                                            {totalPrice > 0 ? `Q${totalPrice.toFixed(2)}` : (locale === 'en' ? 'To be confirmed' : 'Por confirmar')}
                                         </td>
                                     </tr>
                                 </tbody>
@@ -341,7 +341,7 @@ export const ReservationTemplate = ({
 
                         <Section style={styles.infoCard}>
                             <Heading style={styles.infoTitle}>{t('paymentTitle')}</Heading>
-                            <Text style={styles.infoText}>{t('paymentDesc')}</Text>
+                            <Text style={styles.infoText}>{totalPrice > 0 ? t('paymentDesc') : locale === 'en' ? 'We will confirm availability and the total, then send a secure Recurrente payment link.' : 'Confirmaremos disponibilidad y el total, y te enviaremos un enlace seguro de Recurrente.'}</Text>
                         </Section>
 
                         <Section style={styles.metaCard}>

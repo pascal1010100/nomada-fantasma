@@ -3,6 +3,7 @@ import type { Database } from '@/types/database.types';
 import { normalizeId, normalizeSlug, type Tour } from '@/app/lib/types';
 import { getTourCoverImage } from '@/app/lib/tours';
 import logger from '@/app/lib/logger';
+import { findLocalExperience, localExperienceRow, mergeLocalExperiences } from '@/app/lib/local-experiences';
 
 export type SupabaseTour = Database['public']['Tables']['tours']['Row'];
 
@@ -50,8 +51,12 @@ export async function getTourBySlugFromDB(slug?: string, puebloSlug?: string) {
     const { data } = await slugQuery.single();
 
     if (data) {
-      return data;
+      return data.is_active ? data : null;
     }
+
+    const local = findLocalExperience(normalizedSlug, puebloSlug);
+    if (local) return localExperienceRow(local);
+    if (!/^[0-9a-f-]{36}$/i.test(normalizedSlug)) return null;
 
     let idQuery = supabaseAdmin
       .from('tours')
@@ -65,10 +70,11 @@ export async function getTourBySlugFromDB(slug?: string, puebloSlug?: string) {
     const { data: byId } = await idQuery.single();
 
     if (byId) {
-      return byId;
+      return byId.is_active ? byId : null;
     }
   } catch {
-    return null;
+    const local = findLocalExperience(normalizedSlug, puebloSlug);
+    return local ? localExperienceRow(local) : null;
   }
 
   return null;
@@ -80,21 +86,16 @@ export async function getToursByPuebloFromDB(puebloSlug: string) {
       .from('tours')
       .select('*')
       .eq('pueblo_slug', puebloSlug)
-      .eq('is_active', true)
       .order('is_featured', { ascending: false })
       .order('rating', { ascending: false })
       .order('created_at', { ascending: false });
 
-    if (error) {
-      return [];
-    }
-
-    const tours: SupabaseTour[] = data ?? [];
+    const tours = mergeLocalExperiences(error ? [] : (data ?? []), puebloSlug);
     return tours
       .map((tour) => mapSupabaseTourToUi(tour))
       .filter((tour) => Boolean(normalizeSlug(tour.slug) ?? normalizeId(tour.id)));
   } catch {
-    return [];
+    return mergeLocalExperiences([], puebloSlug).map(mapSupabaseTourToUi);
   }
 }
 
