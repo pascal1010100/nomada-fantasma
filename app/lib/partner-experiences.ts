@@ -74,16 +74,16 @@ export const PARTNER_EXPERIENCES: readonly PartnerExperience[] = [
     slug: 'san-pedro-walk', category: 'walking', status: 'guide', towns: ['san-pedro'],
     image: image('hero-lake-atitlan.webp'), sourceUrl: source('sanpedrowalk'),
     copy: {
-      es: { title: 'San Pedro La Laguna Walk', location: 'San Pedro La Laguna', summary: 'Una guía digital para recorrer el pueblo a pie a tu ritmo y conocer su historia, cultura y vida local.', highlights: ['Recorrido autoguiado.', 'Descubre San Pedro y su contexto local.', 'Acceso a través de la guía digital de GuateRaw.'], check: 'La guía se abre en la plataforma de GuateRaw; comprueba allí sus idiomas y condiciones de acceso.' },
-      en: { title: 'San Pedro La Laguna Walk', location: 'San Pedro La Laguna', summary: 'A digital walking guide for exploring the village at your own pace and learning about its history, culture and local life.', highlights: ['Self-guided walk.', 'Discover San Pedro and its local context.', 'Access through GuateRaw’s digital guide.'], check: 'The guide opens on GuateRaw’s platform; check languages and access conditions there.' }
+      es: { title: 'San Pedro La Laguna Walk', location: 'San Pedro La Laguna', summary: 'Una guía digital gratuita de diez paradas para conocer la historia, cultura y vida local de San Pedro.', highlights: ['Diez paradas, circuito de 2.3 km.', 'Audio en español, inglés y francés.', 'Disponible en línea y sin conexión.'], check: 'La guía completa es gratuita. Las donaciones son voluntarias en la plataforma de GuateRaw.' },
+      en: { title: 'San Pedro La Laguna Walk', location: 'San Pedro La Laguna', summary: 'A free ten-stop digital guide to San Pedro’s history, culture and local life.', highlights: ['Ten stops on a 2.3 km loop.', 'Audio in Spanish, English and French.', 'Online and offline access.'], check: 'The complete guide is free. Donations are optional on GuateRaw’s platform.' }
     }
   },
   {
     slug: 'antigua-a-pie', category: 'walking', status: 'guide', towns: [],
     image: image('antiguawalk-social.jpg'), sourceUrl: source('antiguawalk'),
     copy: {
-      es: { title: 'Antigua a Pie', location: 'Antigua Guatemala', summary: 'Una audioguía autoguiada de diez paradas históricas para recorrer Antigua a tu propio ritmo.', highlights: ['Diez paradas históricas.', 'Español, inglés y francés.', 'La guía anuncia disponibilidad sin conexión.'], check: 'Abre la guía de GuateRaw para conocer sus condiciones de acceso y preparar el recorrido.' },
-      en: { title: 'Antigua Walking Audio Guide', location: 'Antigua Guatemala', summary: 'A self-guided audio tour of ten historical stops for exploring Antigua at your own pace.', highlights: ['Ten historic stops.', 'Spanish, English and French.', 'The guide advertises offline access.'], check: 'Open GuateRaw’s guide to check access conditions and prepare your walk.' }
+      es: { title: 'Antigua a Pie', location: 'Antigua Guatemala', summary: 'Una audioguía gratuita de diez paradas históricas para recorrer Antigua a tu propio ritmo.', highlights: ['Diez paradas históricas.', 'Español, inglés y francés.', 'Acceso sin conexión.'], check: 'La guía completa es gratuita, sin cuenta ni código. Las donaciones son voluntarias.' },
+      en: { title: 'Antigua Walking Audio Guide', location: 'Antigua Guatemala', summary: 'A free self-guided audio tour of ten historical stops for exploring Antigua at your own pace.', highlights: ['Ten historic stops.', 'Spanish, English and French.', 'Offline access.'], check: 'The full guide is free, without an account or code. Donations are optional.' }
     }
   },
   {
@@ -99,7 +99,7 @@ export const PARTNER_EXPERIENCES: readonly PartnerExperience[] = [
 const labels: Record<PartnerStatus, Localized> = {
   inquiry: { es: 'Bajo consulta', en: 'On request' },
   planned: { es: 'En desarrollo', en: 'In development' },
-  guide: { es: 'Guía autoguiada', en: 'Self-guided' }
+  guide: { es: 'Guía gratuita', en: 'Free guide' }
 };
 const categories: Record<PartnerCategory, Localized> = {
   diving: { es: 'Buceo', en: 'Diving' },
