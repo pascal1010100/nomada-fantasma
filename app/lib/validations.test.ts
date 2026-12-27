@@ -7,6 +7,9 @@ import {
 } from './validations';
 import { z } from 'zod';
 
+const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+const pastDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
 describe('Validations', () => {
   describe('CreateReservationSchema', () => {
     it('should validate correct reservation', () => {
@@ -15,7 +18,7 @@ describe('Validations', () => {
         email: 'john@example.com',
         phone: '1234567890',
         country: 'USA',
-        date: '2026-12-25',
+        date: futureDate,
         guests: 2,
         type: 'tour' as const,
         tourId: '550e8400-e29b-41d4-a716-446655440000',
@@ -28,7 +31,7 @@ describe('Validations', () => {
       const data = {
         name: 'John',
         email: 'not-an-email',
-        date: '2026-12-25',
+        date: futureDate,
         guests: 1,
         type: 'tour' as const,
       };
@@ -40,7 +43,7 @@ describe('Validations', () => {
       const data = {
         name: 'J',
         email: 'john@example.com',
-        date: '2026-12-25',
+        date: futureDate,
         guests: 1,
         type: 'tour' as const,
       };
@@ -52,7 +55,7 @@ describe('Validations', () => {
       const data = {
         name: 'John Doe',
         email: 'john@example.com',
-        date: '2020-01-01',
+        date: pastDate,
         guests: 1,
         type: 'tour' as const,
       };
@@ -64,7 +67,7 @@ describe('Validations', () => {
       const data = {
         name: 'John Doe',
         email: 'john@example.com',
-        date: '2026-12-25',
+        date: futureDate,
         guests: 0,
         type: 'tour' as const,
       };
@@ -76,7 +79,7 @@ describe('Validations', () => {
       const data = {
         name: 'John Doe',
         email: 'john@example.com',
-        date: '2026-12-25',
+        date: futureDate,
         guests: 51,
         type: 'tour' as const,
       };
@@ -88,7 +91,7 @@ describe('Validations', () => {
       const data = {
         name: 'John Doe',
         email: 'john@example.com',
-        date: '2026-12-25',
+        date: futureDate,
         guests: 1,
         type: 'tour' as const,
       };
@@ -100,7 +103,7 @@ describe('Validations', () => {
       const data = {
         name: 'John Doe',
         email: 'john@example.com',
-        date: '2026-12-25',
+        date: futureDate,
         guests: 1,
         type: 'tour' as const,
         tourName: 'Hike to Lake',
@@ -113,7 +116,7 @@ describe('Validations', () => {
       const data = {
         name: 'Jane Doe',
         email: 'jane@example.com',
-        date: '2026-12-25',
+        date: futureDate,
         guests: 2,
         type: 'guide' as const,
         guideId: '550e8400-e29b-41d4-a716-446655440000',
@@ -127,7 +130,7 @@ describe('Validations', () => {
       const data = {
         name: 'Jane Doe',
         email: 'jane@example.com',
-        date: '2026-12-25',
+        date: futureDate,
         guests: 2,
         type: 'guide' as const,
         guideId: '550e8400-e29b-41d4-a716-446655440000',
@@ -142,7 +145,7 @@ describe('Validations', () => {
       const data = {
         name: 'Jane Doe',
         email: 'jane@example.com',
-        date: '2026-12-25',
+        date: futureDate,
         guests: 2,
         type: 'guide' as const,
         guideId: '550e8400-e29b-41d4-a716-446655440000',
@@ -160,7 +163,7 @@ describe('Validations', () => {
         customerWhatsapp: '50212345678',
         routeOrigin: 'Panajachel',
         routeDestination: 'Chichicastenango',
-        date: '2099-03-15',
+        date: futureDate,
         time: '10:00',
         passengers: 4,
         pickupLocation: 'Hotel Example, Panajachel',
@@ -176,7 +179,7 @@ describe('Validations', () => {
         customerEmail: 'invalid',
         routeOrigin: 'A',
         routeDestination: 'B',
-        date: '2026-03-15',
+        date: futureDate,
         time: '10:00',
         passengers: 1,
         pickupLocation: 'Location here',
@@ -191,7 +194,7 @@ describe('Validations', () => {
         customerEmail: 'john@example.com',
         routeOrigin: 'A',
         routeDestination: 'B',
-        date: '2026-03-15',
+        date: futureDate,
         time: '10:00',
         passengers: 1,
         pickupLocation: 'Location here',
@@ -206,7 +209,7 @@ describe('Validations', () => {
         customerEmail: 'john@example.com',
         routeOrigin: 'A',
         routeDestination: 'B',
-        date: '2026-03-15',
+        date: futureDate,
         time: '10:00',
         passengers: 0,
         pickupLocation: 'Location here',
@@ -221,7 +224,7 @@ describe('Validations', () => {
         customerEmail: 'john@example.com',
         routeOrigin: 'A',
         routeDestination: 'B',
-        date: '2026-03-15',
+        date: futureDate,
         time: '10:00',
         passengers: 1,
         pickupLocation: 'Loc',
@@ -268,7 +271,7 @@ describe('Validations', () => {
         name: 'John Doe',
         email: '  JOHN@EXAMPLE.COM  ',
         type: 'tour' as const,
-        date: '2026-12-25',
+        date: futureDate,
         guests: 1,
         tourId: '550e8400-e29b-41d4-a716-446655440000',
       };
@@ -281,7 +284,7 @@ describe('Validations', () => {
         name: '  John Doe  ',
         email: 'john@example.com',
         type: 'tour' as const,
-        date: '2026-12-25',
+        date: futureDate,
         guests: 1,
         tourId: '550e8400-e29b-41d4-a716-446655440000',
       };
@@ -294,7 +297,7 @@ describe('Validations', () => {
         name: 'John Doe',
         email: 'john@example.com',
         type: 'accommodation' as const,
-        date: '2026-12-25',
+        date: futureDate,
         guests: 1,
       };
       const sanitized = sanitizeReservationInput(input);
@@ -307,7 +310,7 @@ describe('Validations', () => {
         name: 'Jane Doe',
         email: 'jane@example.com',
         type: 'guide' as const,
-        date: '2026-12-25',
+        date: futureDate,
         guests: 1,
         guideId: '550e8400-e29b-41d4-a716-446655440000',
         guideServiceId: '660e8400-e29b-41d4-a716-446655440000',
