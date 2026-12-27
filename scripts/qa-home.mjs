@@ -671,6 +671,11 @@ try {
                 return r.left < -1 || r.right > document.documentElement.clientWidth + 1 || el.scrollWidth > el.clientWidth + 1;
               }),
             }));
+            if (layout.scrollWidth > layout.viewport + 1 || layout.clipped) {
+              const overflowing = await p.evaluate(() => [...document.querySelectorAll("main *")].filter(el => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1).slice(0, 12).map(el => ({ tag: el.tagName, classes: el.getAttribute("class"), right: Math.round(el.getBoundingClientRect().right) })));
+              console.error("HOW_LAYOUT_FAILURE " + JSON.stringify(overflowing));
+              await p.screenshot({ path: join(output, `how-overflow-${locale}-${width}-${theme}.png`), fullPage: true, animations: "disabled" });
+            }
             assert(layout.scrollWidth <= layout.viewport + 1 && !layout.clipped, "Page or content overflows: " + JSON.stringify(layout));
             const heroImage = hero.locator("img");
             await p.waitForFunction(img => img.complete && img.naturalWidth > 0, await heroImage.elementHandle(), { timeout: 15000 });

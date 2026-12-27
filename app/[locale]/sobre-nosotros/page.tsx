@@ -62,11 +62,11 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       </section>
 
       <section id="como-reservar" aria-labelledby="nf-how-process-title" className="scroll-mt-28 py-12 sm:py-16 lg:py-20">
-        <div className="mb-7 grid gap-3 sm:mb-9 lg:grid-cols-[1fr_0.65fr] lg:items-end lg:gap-12">
+        <div className="mb-7 grid grid-cols-1 gap-3 sm:mb-9 lg:grid-cols-[1fr_0.65fr] lg:items-end lg:gap-12">
           <h2 id="nf-how-process-title" className="max-w-2xl text-3xl font-semibold leading-[1.06] tracking-[-.045em] sm:text-5xl">{t("process.title")}</h2>
           <p className="max-w-xl text-base leading-relaxed text-muted-foreground">{t("process.description")}</p>
         </div>
-        <ol className="grid overflow-hidden rounded-[24px] border border-border bg-card/65 md:grid-cols-2 xl:grid-cols-5">
+        <ol className="grid grid-cols-1 overflow-hidden rounded-[24px] border border-border bg-card/65 md:grid-cols-2 xl:grid-cols-5">
           {journey.map((step, index) => (
             <li key={step.key} data-booking-step={step.key} className="relative flex min-w-0 gap-4 border-b border-border p-5 last:border-b-0 sm:p-6 md:[&:nth-child(odd)]:border-r md:last:col-span-2 md:last:border-r-0 xl:flex-col xl:gap-4 xl:border-b-0 xl:border-r xl:last:col-span-1 xl:last:border-r-0">
               <div className="flex w-12 shrink-0 flex-col items-center gap-2 xl:w-auto xl:flex-row xl:justify-between">
@@ -90,7 +90,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       </section>
 
       <section aria-labelledby="nf-how-review-title" className="overflow-hidden rounded-[28px] border border-border bg-card">
-        <div className="grid gap-8 p-5 sm:p-9 lg:grid-cols-[.95fr_1.05fr] lg:items-center lg:gap-14 lg:p-12">
+        <div className="grid grid-cols-1 gap-8 p-5 sm:p-9 lg:grid-cols-[.95fr_1.05fr] lg:items-center lg:gap-14 lg:p-12">
           <div className="min-w-0">
             <h2 id="nf-how-review-title" className="max-w-lg text-3xl font-semibold leading-[1.08] tracking-[-.045em] sm:text-5xl">{t("review.title")}</h2>
             <p className="mt-4 max-w-xl leading-relaxed text-muted-foreground">{t("review.description")}</p>
@@ -161,8 +161,8 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
         </div>
       </section>
 
-      <section aria-labelledby="nf-how-local-title" className="grid gap-7 py-12 sm:py-16 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-12 lg:py-20">
-        <div className="relative aspect-[16/10] min-h-[220px] overflow-hidden rounded-[24px] border border-border bg-card sm:aspect-[16/9]">
+      <section aria-labelledby="nf-how-local-title" className="grid grid-cols-1 gap-7 py-12 sm:py-16 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-12 lg:py-20">
+        <div className="relative aspect-[16/10] w-full min-w-0 overflow-hidden rounded-[24px] border border-border bg-card sm:aspect-[16/9]">
           <Image src="/images/rutas/santa-cruz.jpg" alt="" fill sizes="(min-width:1024px) 46vw, 100vw" className="object-cover" />
         </div>
         <div className="min-w-0 lg:pr-8">
@@ -175,7 +175,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
         </div>
       </section>
 
-      <section aria-labelledby="nf-how-faq-title" className="grid gap-6 border-t border-border py-10 sm:py-14 lg:grid-cols-[.65fr_1.35fr] lg:gap-12">
+      <section aria-labelledby="nf-how-faq-title" className="grid grid-cols-1 gap-6 border-t border-border py-10 sm:py-14 lg:grid-cols-[.65fr_1.35fr] lg:gap-12">
         <h2 id="nf-how-faq-title" className="text-3xl font-semibold tracking-[-.04em] sm:text-4xl">{t("faq.title")}</h2>
         <div className="divide-y divide-border border-y border-border">
           {questions.map((key) => (
