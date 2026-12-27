@@ -690,6 +690,55 @@ try {
     }
   }
 
+
+  // Partner offers: only request-based services have contact CTAs.
+  // All external calls and writes are blocked during QA.
+  for (const width of [320, 1440]) {
+    for (const locale of ["es", "en"]) {
+      await check(`partner catalog ${locale} ${width}`, async () => {
+        const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: width === 320 ? "light" : "dark", reducedMotion: "reduce" });
+        try {
+          await ctx.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
+          const p = await ctx.newPage();
+          const prefix = "/" + locale + "/rutas-magicas/experiencias-aliadas/";
+          assert((await p.goto(new URL("/" + locale + "/rutas-magicas", base).href))?.ok());
+          const collection = p.locator("#experiencias-aliadas");
+          assert.equal(await collection.locator("article").count(), 7);
+          assert.equal(await collection.locator('a[href*="private-airport-transfer"]').count(), 0);
+          const filter = p.getByRole("button", { name: locale === "es" ? "Buceo" : "Diving", exact: true });
+          await filter.click();
+          await p.waitForFunction(() => document.querySelectorAll("#experiencias-aliadas article").length === 2);
+          await collection.locator('a[href="' + prefix + 'altitude-diver"]').click();
+          await p.waitForURL(url => url.pathname === prefix + "altitude-diver");
+          const detail = p.locator('section[aria-labelledby="partner-experience-title"]');
+          await detail.waitFor();
+          assert.equal(await p.locator("h1").count(), 1);
+          assert.equal(await p.locator("main main").count(), 0);
+          const wa = p.locator('aside a[href^="https://wa.me/"]');
+          const href = await wa.getAttribute("href");
+          assert(href && new URL(href).searchParams.get("text").includes("Altitude Diver"));
+          assert.equal(await p.locator('main a[href*="recurrente.com"]').count(), 0);
+          const heroImage = detail.locator("img");
+          await p.waitForFunction(img => img.complete && img.naturalWidth > 0, await heroImage.elementHandle(), { timeout: 15000 });
+          assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Partner detail overflow");
+          await p.screenshot({ path: join(output, `partner-${locale}-${width}.png`), animations: "disabled" });
+          await p.locator('aside a[href="/' + locale + '/contacto?experience=altitude-diver"]').click();
+          await p.locator("textarea").waitFor();
+          assert.match(await p.locator("textarea").inputValue(), /Altitude Diver/);
+          assert((await p.goto(new URL(prefix + "together", base).href))?.ok());
+          const planned = p.locator('aside[aria-labelledby="partner-next-step"]');
+          assert.equal(await planned.locator('a[href^="https://wa.me/"],a[href*="/contacto"],a[href*="recurrente.com"]').count(), 0);
+          assert.match(await planned.innerText(), locale === "es" ? /No se aceptan reservas/ : /Bookings and payments are not being accepted/);
+          assert((await p.goto(new URL(prefix + "san-pedro-walk", base).href))?.ok());
+          assert(await p.locator('aside a[href="https://guaterawtravel.com/sanpedrowalk"]').isVisible());
+          assert.equal(await p.locator('aside a[href^="https://wa.me/"]').count(), 0);
+          assert((await p.goto(new URL("/" + locale + "/shuttles", base).href))?.ok());
+          assert(await p.locator('#guateraw-transfer a[href="' + prefix + 'private-airport-transfer"]').isVisible());
+        } finally { await ctx.close(); }
+      });
+    }
+  }
+
   // Diagnostic lab measurements, not real-user Core Web Vitals or Lighthouse scores.
   const measurements = [];
   for (const [device, width, cpuRate, latency, download, upload] of [

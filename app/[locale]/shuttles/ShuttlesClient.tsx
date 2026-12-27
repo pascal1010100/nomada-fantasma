@@ -1,5 +1,7 @@
 'use client';
 
+import { PartnerCard } from '../rutas-magicas/components/PartnerCollection';
+import { findPartnerExperience } from '@/app/lib/partner-experiences';
 import { useRef, useState } from 'react';
 import type { ShuttleRoute } from '@/types/shuttle';
 import ShuttleCard from './components/ShuttleCard';
@@ -17,6 +19,7 @@ const primaryClass = 'inline-flex min-h-[48px] items-center justify-center gap-2
 
 export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps) {
     const t = useTranslations('Shuttles');
+    const partnerTransfer = findPartnerExperience('private-airport-transfer');
     const locale = useLocale();
     const isEnglish = locale.startsWith('en');
     const [searchTerm, setSearchTerm] = useState('');
@@ -137,6 +140,12 @@ export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps)
                     </div>
                 </div>
             </section>
+            {partnerTransfer && <section id="guateraw-transfer" aria-labelledby="guateraw-transfer-title" className="nf-scroll-mt-nav mx-auto mt-10 max-w-[1440px] px-4 sm:px-6 lg:px-8">
+                <div className="grid items-start gap-5 rounded-[24px] border border-border/80 bg-card/50 p-5 sm:p-8 lg:grid-cols-[1fr_1fr]">
+                    <div><p className="text-xs font-semibold text-primary">GuateRaw Travel</p><h2 id="guateraw-transfer-title" className="mt-2 text-2xl font-semibold tracking-tight">{isEnglish ? 'Private airport transfer from our partner' : 'Traslado privado al aeropuerto con nuestro aliado'}</h2><p className="mt-3 text-sm leading-relaxed text-muted-foreground">{isEnglish ? 'A private alternative to shared shuttles, for one to three passengers. Ask our team for an individual quote before booking.' : 'Una alternativa privada a los shuttles compartidos, para uno a tres pasajeros. Consulta con nuestro equipo para cotizar antes de reservar.'}</p></div>
+                    <PartnerCard experience={partnerTransfer} locale={locale} />
+                </div>
+            </section>}
             <ShuttleBookingModal key={selectedShuttle?.id ?? 'no-route'} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} shuttle={selectedShuttle} />
         </div>
     );

@@ -2,6 +2,10 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useDeferredValue } from 'react';
+import Link from 'next/link';
+import { ArrowDown } from 'lucide-react';
+import PartnerCollection from './components/PartnerCollection';
+import { selectPartnerExperiences } from '@/app/lib/partner-experiences';
 import HeroSection from './components/HeroSection';
 import FilteredRoutesWrapper from './components/FilteredRoutesWrapper';
 import { Region, Route } from './lib/types';
@@ -14,11 +18,13 @@ interface RutasMagicasClientProps {
 export default function RutasMagicasClient({ routes }: RutasMagicasClientProps) {
   const t = useTranslations('Routes');
   const locale = useLocale();
-  const interests = locale === 'es' ? ['Café','Naturaleza','Cultura','Yoga','Kayak','Volcán'] : ['Coffee','Nature','Culture','Yoga','Kayak','Volcano'];
+  const interests = locale === 'es' ? ['Café','Naturaleza','Cultura','Yoga','Kayak','Volcán','Buceo'] : ['Coffee','Nature','Culture','Yoga','Kayak','Volcano','Diving'];
   const searchParams = useSearchParams();
   const searchQuery = searchParams.get('q') || '';
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const region = searchParams.get('region') as Region | null;
+
+  const partnerExperiences = !region || region === 'america' ? selectPartnerExperiences({ query: deferredSearchQuery }) : [];
 
   // The URL is the source of truth. Next.js integrates native history updates
   // with useSearchParams, without a new server navigation for each keystroke.
@@ -64,12 +70,15 @@ export default function RutasMagicasClient({ routes }: RutasMagicasClientProps) 
                 return <button key={interest} type="button" aria-pressed={selected} onClick={() => handleSearch(value)} className={`min-h-[44px] rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${selected ? 'border-primary/60 bg-primary/15 text-foreground' : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'}`}>{interest}</button>;
               })}
             </div>
+            {partnerExperiences.length > 0 && <div className="mb-6 text-center"><Link href="#experiencias-aliadas" className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-5 text-sm font-semibold text-foreground hover:border-primary/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{locale === 'es' ? 'Experiencias GuateRaw Travel' : 'GuateRaw Travel experiences'}<ArrowDown aria-hidden="true" className="h-4 w-4 text-primary" /></Link></div>}
             <FilteredRoutesWrapper
               routes={routes}
               region={region || undefined}
               searchQuery={deferredSearchQuery}
               onClearSearch={clearSearch}
+              hasPartnerMatches={partnerExperiences.length > 0}
             />
+            {partnerExperiences.length > 0 && <div className="mt-12 sm:mt-16"><PartnerCollection experiences={partnerExperiences} locale={locale} /></div>}
           </div>
         </div>
       </div>

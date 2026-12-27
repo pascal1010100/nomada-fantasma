@@ -7,10 +7,10 @@ import { ArrowUpRight,Mail,MessageCircle,MapPin,Compass } from "lucide-react";
 import { CONTACT_INFO } from "@/app/lib/constants";
 import { useState } from "react";
 
-export default function ContactoClient(){
+export default function ContactoClient({ initialMessage = '' }: { initialMessage?: string }){
  const t=useTranslations("Contact"),locale=useLocale(),es=locale==="es",reduced=useReducedMotion();
  const [busy,setBusy]=useState(false),[status,setStatus]=useState<"idle"|"sent"|"failed">("idle");
- const [name,setName]=useState(""),[email,setEmail]=useState(""),[message,setMessage]=useState("");
+ const [name,setName]=useState(""),[email,setEmail]=useState(""),[message,setMessage]=useState(initialMessage);
  return <div className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 pb-20 sm:px-6 lg:px-8">
  <section className="relative isolate grid overflow-hidden rounded-[28px] border border-border/80 bg-card/70 lg:grid-cols-[1fr_1fr]">
  <div className="relative isolate flex min-h-[540px] flex-col justify-end overflow-hidden px-7 py-12 text-[#f0f5f2] sm:px-12 lg:min-h-[740px] lg:px-14">

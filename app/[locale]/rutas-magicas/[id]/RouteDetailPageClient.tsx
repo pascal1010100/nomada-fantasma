@@ -9,6 +9,8 @@ import type { Route } from '../lib/types';
 import RouteCard from '../components/RouteCard';
 import RouteActionButtons from '../components/RouteActionButtons';
 import BookingModal from '../components/BookingModal';
+import PartnerCollection from '../components/PartnerCollection';
+import { selectPartnerExperiences } from '@/app/lib/partner-experiences';
 import IndependentGuidesSection from '../components/IndependentGuidesSection';
 
 type RouteDetailPageClientProps = {
@@ -243,6 +245,8 @@ export default function RouteDetailPageClient({
           </div>
         </div>
       )}
+
+      {isAtitlanPage && <div className="mx-auto max-w-[1440px] px-4 pb-12 sm:px-6 sm:pb-16 lg:px-8"><PartnerCollection experiences={selectPartnerExperiences({ lakeOnly: true })} locale={locale} /></div>}
 
       {isAtitlanPage && guides.length > 0 && (
         <div className="bg-gray-50 py-16 dark:bg-gray-950/60">

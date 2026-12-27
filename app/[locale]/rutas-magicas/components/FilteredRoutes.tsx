@@ -10,8 +10,9 @@ interface FilteredRoutesProps {
   region?: Region
   searchQuery?: string
   onClearSearch?: () => void
+  hasPartnerMatches?: boolean
 }
-export default function FilteredRoutes({ routes, region, searchQuery = "", onClearSearch }: FilteredRoutesProps) {
+export default function FilteredRoutes({ routes, region, searchQuery = "", onClearSearch, hasPartnerMatches = false }: FilteredRoutesProps) {
   const t = useTranslations("Routes")
   const locale = useLocale();
   const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -32,6 +33,10 @@ export default function FilteredRoutes({ routes, region, searchQuery = "", onCle
     const matchesSearch = !query || query.split(/\s+/).every(word => haystack.includes(word));
     return matchesRegion && matchesSearch && (isMainRoute || Boolean(query));
   })
+
+  if (searchQuery.trim() && filteredRoutes.length === 0 && hasPartnerMatches) {
+    return <p className="text-center text-sm text-muted-foreground">{locale === 'es' ? 'Sin destinos coincidentes. Revisa las experiencias aliadas debajo.' : 'No matching destinations. See partner experiences below.'}</p>;
+  }
 
   return (
     <div className="relative">
