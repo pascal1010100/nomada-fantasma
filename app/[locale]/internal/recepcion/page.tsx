@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { stripRequestMetadata } from '@/app/lib/request-metadata';
+import { canRequestRecurrentePayment, getRecurrenteQuote, normalizeRecurrentePaymentUrl, RECURRENTE_CARD_FEE_PERCENT } from '@/app/lib/recurrente-payment';
 import { supabase } from '@/app/lib/supabase/client';
 import TransitionModal, { ModalStatus } from './components/TransitionModal';
 
@@ -318,6 +319,7 @@ function getNotificationRecipientLabel(type: InternalRequestItem['notifications'
 
 function getNotificationTemplateLabel(template: string): string {
     if (template === 'payment_instructions') return 'Pago';
+    if (template === 'booking_received_ops') return 'Aviso operativo de solicitud';
     if (template === 'booking_confirmed') return 'Confirmación';
     if (template === 'booking_confirmed_provider') return 'Confirmación proveedor';
     if (template === 'provider_confirmation') return 'Confirmación proveedor';
@@ -360,8 +362,14 @@ function getLatestProviderNotification(item: InternalRequestItem) {
     return item.notifications.find((notification) => notification.recipient_type === 'agency') ?? null;
 }
 
+function isInternalProviderEmail(email: string | null | undefined): boolean {
+    return Boolean(email?.trim().toLowerCase().endsWith('@nomadafantasma.com'));
+}
+
 function getProviderStatusLabel(item: InternalRequestItem): string {
     const latest = getLatestProviderNotification(item);
+    if (isInternalProviderEmail(item.provider?.email)) return 'Correo interno';
+    if (latest && (isInternalProviderEmail(latest.recipient_email) || latest.recipient_email.toLowerCase() !== item.provider?.email?.toLowerCase())) return 'Aviso a otro correo';
     if (!item.provider?.email) return 'Sin correo';
     if (!item.provider.isActive) return 'Inactivo';
     if (!latest) return 'Sin envío';
@@ -379,7 +387,7 @@ function isLikelyTest(item: InternalRequestItem): boolean {
 
 function getProviderStatusClasses(item: InternalRequestItem): string {
     const latest = getLatestProviderNotification(item);
-    if (!item.provider?.email || !item.provider.isActive) {
+    if (!item.provider?.email || !item.provider.isActive || isInternalProviderEmail(item.provider.email) || (latest && latest.recipient_email.toLowerCase() !== item.provider.email.toLowerCase())) {
         return 'border-amber-400/25 bg-amber-500/10 text-amber-700 dark:text-amber-200';
     }
     if (!latest) return 'border-border bg-background/70 text-muted-foreground';
@@ -622,6 +630,7 @@ export default function RecepcionRequestsPage() {
     const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
     const [emailActionLoadingId, setEmailActionLoadingId] = useState<string | null>(null);
     const [paymentActionLoadingId, setPaymentActionLoadingId] = useState<string | null>(null);
+    const [paymentDraft, setPaymentDraft] = useState<{ key: string; url: string; reviewed: boolean } | null>(null);
     const [notificationJobsLoading, setNotificationJobsLoading] = useState(false);
 
     // Modern Modal State
@@ -937,7 +946,7 @@ export default function RecepcionRequestsPage() {
     const getEmailActions = (item: InternalRequestItem, status: RequestStatus): Array<{ label: string; template: ManualEmailTemplate }> => {
         if (status === 'processing') {
             return [
-                { label: 'Enviar pago', template: 'payment_instructions' },
+                ...(canRequestRecurrentePayment(item.paymentStatus) ? [{ label: 'Preparar pago', template: 'payment_instructions' as const }] : []),
                 { label: 'No disponible', template: 'not_available' },
             ];
         }
@@ -1097,7 +1106,11 @@ export default function RecepcionRequestsPage() {
         }
     };
 
-    const sendCustomerEmail = async (item: InternalRequestItem, template: ManualEmailTemplate) => {
+    const sendCustomerEmail = async (item: InternalRequestItem, template: ManualEmailTemplate, payment?: { url: string; amount: number; reviewed: boolean }) => {
+        if (template === 'payment_instructions' && (!payment || !payment.reviewed || !normalizeRecurrentePaymentUrl(payment.url))) {
+            pushToast('error', 'Revisa el pago', 'Necesitas un enlace real de Recurrente y confirmar el importe antes de enviar.');
+            return;
+        }
         if (isTestEmail(item.customerEmail)) {
             const message = 'Esta reserva usa un correo de prueba. Cambia el cliente a un correo real antes de enviar.';
             setError(message);
@@ -1120,6 +1133,7 @@ export default function RecepcionRequestsPage() {
                     kind: item.kind,
                     id: item.id,
                     template,
+                    ...(payment ? { paymentUrl: payment.url, expectedAmount: payment.amount, paymentReviewed: payment.reviewed } : {}),
                 }),
             });
 
@@ -1147,10 +1161,11 @@ export default function RecepcionRequestsPage() {
                 pushToast(
                     'info',
                     'Correo simulado',
-                    'En local no se envió un correo real porque RESEND_API_KEY está vacío.'
+                    'No se envió un correo real.'
                 );
             } else {
                 pushToast('success', successTitle, item.customerEmail);
+                if (template === 'payment_instructions') setPaymentDraft(null);
             }
             await fetchRequests();
         } catch (requestError) {
@@ -1247,7 +1262,7 @@ export default function RecepcionRequestsPage() {
                 pushToast(
                     'info',
                     'Correo simulado',
-                    'En local no se envió un correo real porque RESEND_API_KEY está vacío.'
+                    'No se envió un correo real.'
                 );
             } else {
                 pushToast('success', 'Proveedor notificado', payload?.recipientEmail || item.provider?.email || 'Correo enviado');
@@ -1632,6 +1647,9 @@ export default function RecepcionRequestsPage() {
                     const locationSummary = summarizeLocationLabel(item.locationLabel, item.kind);
                     const primaryActions = getActions(normalizedStatus);
                     const manualEmailActions = getEmailActions(item, normalizedStatus);
+                    const paymentQuote = getRecurrenteQuote(item.totalPrice);
+                    const activePaymentDraft = paymentDraft?.key === itemKey ? paymentDraft : null;
+                    const reviewedPaymentUrl = normalizeRecurrentePaymentUrl(activePaymentDraft?.url);
                     const providerNotification = getLatestProviderNotification(item);
                     const providerEmailKey = `${item.kind}-${item.id}-provider_confirmation`;
                     const kindTheme = getKindTheme(item.kind);
@@ -1640,6 +1658,7 @@ export default function RecepcionRequestsPage() {
                     const hasCriticalAlerts = criticalAlerts.length > 0;
                     const canSendProviderConfirmation =
                         Boolean(item.provider?.email) &&
+                        !isInternalProviderEmail(item.provider?.email) &&
                         item.provider?.isActive !== false &&
                         (normalizedStatus === 'confirmed' || normalizedStatus === 'completed');
 
@@ -1773,7 +1792,8 @@ export default function RecepcionRequestsPage() {
                                                         key={actionKey}
                                                         type="button"
                                                         onClick={() => updateStatus(item, action.to)}
-                                                        disabled={Boolean(actionLoadingId) || authLoading}
+                                                        disabled={Boolean(actionLoadingId) || authLoading || (action.to === 'confirmed' && item.kind === 'shuttle' && item.paymentStatus !== 'paid')}
+                                                        title={action.to === 'confirmed' && item.kind === 'shuttle' && item.paymentStatus !== 'paid' ? 'Verifica y registra el pago antes de confirmar.' : undefined}
                                                         className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition disabled:opacity-50 ${getActionButtonClasses(normalizedStatus, action.to)}`}
                                                     >
                                                         {actionLoadingId === actionKey ? 'Procesando...' : action.label}
@@ -1781,6 +1801,9 @@ export default function RecepcionRequestsPage() {
                                                 );
                                             })}
                                         </div>
+                                        {item.kind === 'shuttle' && normalizedStatus === 'processing' && item.paymentStatus !== 'paid' ? (
+                                            <p className="text-xs text-amber-700 dark:text-amber-200">Verifica y registra el pago antes de confirmar el shuttle.</p>
+                                        ) : null}
                                         <button
                                             type="button"
                                             onClick={() => toggleCard(item)}
@@ -1804,8 +1827,10 @@ export default function RecepcionRequestsPage() {
                                                         <button
                                                             key={emailKey}
                                                             type="button"
-                                                            onClick={() => sendCustomerEmail(item, action.template)}
-                                                            disabled={Boolean(emailActionLoadingId) || authLoading || hasTestEmail}
+                                                            onClick={() => action.template === 'payment_instructions'
+                                                                ? setPaymentDraft({ key: itemKey, url: '', reviewed: false })
+                                                                : sendCustomerEmail(item, action.template)}
+                                                            disabled={Boolean(emailActionLoadingId) || authLoading || hasTestEmail || (action.template === 'payment_instructions' && !paymentQuote)}
                                                             title={hasTestEmail ? 'Esta reserva usa un correo de prueba. Usa un correo real para enviar.' : undefined}
                                                             className="min-w-[118px] rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-left text-sm leading-snug text-emerald-800 transition hover:border-emerald-400/40 disabled:opacity-50 dark:text-emerald-100"
                                                         >
@@ -1822,6 +1847,47 @@ export default function RecepcionRequestsPage() {
                                                     </span>
                                                 ) : null}
                                             </div>
+                                            {normalizedStatus === 'processing' && canRequestRecurrentePayment(item.paymentStatus) && !paymentQuote ? (
+                                                <p className="mt-2 text-xs text-amber-700 dark:text-amber-200">Define primero un precio exacto para esta reserva.</p>
+                                            ) : null}
+                                            {activePaymentDraft && paymentQuote && normalizedStatus === 'processing' && canRequestRecurrentePayment(item.paymentStatus) ? (
+                                                <div className="mt-3 space-y-3 rounded-xl border border-emerald-400/25 bg-background p-3">
+                                                    <div>
+                                                        <p className="text-sm font-semibold text-foreground">Cobro mediante Recurrente</p>
+                                                        <p className="mt-1 break-all text-xs text-muted-foreground">Destinatario: {item.customerEmail}</p>
+                                                    </div>
+                                                    <dl className="space-y-1 text-sm">
+                                                        <div className="flex justify-between gap-2"><dt>Servicio</dt><dd>{formatMoney(paymentQuote.base)}</dd></div>
+                                                        <div className="flex justify-between gap-2"><dt>Recargo ({RECURRENTE_CARD_FEE_PERCENT}%)</dt><dd>{formatMoney(paymentQuote.fee)}</dd></div>
+                                                        <div className="flex justify-between gap-2 border-t border-border pt-2 font-semibold"><dt>Total a cobrar</dt><dd>{formatMoney(paymentQuote.total)} GTQ</dd></div>
+                                                    </dl>
+                                                    <a href="https://app.recurrente.com" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-cyan-700 underline dark:text-cyan-200">Crear enlace en Recurrente</a>
+                                                    <label className="block text-xs text-muted-foreground">
+                                                        Enlace de pago de esta reserva
+                                                        <input type="url" value={activePaymentDraft.url}
+                                                            onChange={(event) => setPaymentDraft({ key: itemKey, url: event.target.value, reviewed: false })}
+                                                            placeholder="https://app.recurrente.com/s/..."
+                                                            className="mt-1 w-full rounded-lg border border-border bg-background p-2 text-sm text-foreground"
+                                                            disabled={Boolean(emailActionLoadingId)} />
+                                                    </label>
+                                                    {activePaymentDraft.url && !reviewedPaymentUrl ? <p className="text-xs text-rose-600 dark:text-rose-200">Usa un enlace real de Nómada Fantasma o GuateRaw Travel, sin parámetros y no de prueba.</p> : null}
+                                                    {reviewedPaymentUrl ? <a href={reviewedPaymentUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-cyan-700 underline dark:text-cyan-200">Verificar enlace y monto en Recurrente</a> : null}
+                                                    <label className="flex items-start gap-2 text-xs text-foreground">
+                                                        <input type="checkbox" className="mt-0.5" checked={activePaymentDraft.reviewed}
+                                                            disabled={!reviewedPaymentUrl || Boolean(emailActionLoadingId)}
+                                                            onChange={(event) => setPaymentDraft({ ...activePaymentDraft, reviewed: event.target.checked })} />
+                                                        Confirmé disponibilidad, destinatario, comercio y que el enlace cobra exactamente {formatMoney(paymentQuote.total)} GTQ una sola vez.
+                                                    </label>
+                                                    <div className="flex flex-wrap gap-2">
+                                                        <button type="button" disabled={!reviewedPaymentUrl || !activePaymentDraft.reviewed || Boolean(emailActionLoadingId) || authLoading || isTestEmail(item.customerEmail)}
+                                                            onClick={() => { if (reviewedPaymentUrl) void sendCustomerEmail(item, 'payment_instructions', { url: reviewedPaymentUrl, amount: paymentQuote.total, reviewed: activePaymentDraft.reviewed }); }}
+                                                            className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm font-medium text-emerald-800 disabled:opacity-50 dark:text-emerald-100">
+                                                            {emailActionLoadingId ? 'Enviando...' : 'Enviar enlace de pago'}
+                                                        </button>
+                                                        <button type="button" onClick={() => setPaymentDraft(null)} disabled={Boolean(emailActionLoadingId)} className="rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground">Cerrar</button>
+                                                    </div>
+                                                </div>
+                                            ) : null}
                                         </div>
 
                                         <div className="rounded-2xl border border-emerald-400/10 bg-emerald-500/[0.04] p-3">
@@ -1888,10 +1954,13 @@ export default function RecepcionRequestsPage() {
                                                 </p>
                                                 {providerNotification ? (
                                                     <p className="mt-1 text-[11px] text-muted-foreground">
-                                                        Último envío: {getNotificationTemplateLabel(providerNotification.template)}
+                                                        Último envío: {getNotificationTemplateLabel(providerNotification.template)} · {providerNotification.recipient_email}
                                                     </p>
                                                 ) : null}
                                             </div>
+                                            {isInternalProviderEmail(item.provider?.email) ? (
+                                                <p className="mt-2 text-xs text-amber-700 dark:text-amber-200">Este destinatario es de operaciones internas, no confirma que la agencia externa haya recibido la reserva. Contacta directamente a la agencia.</p>
+                                            ) : null}
                                             <button
                                                 type="button"
                                                 onClick={() => sendProviderEmail(item, 'provider_confirmation')}
@@ -1902,9 +1971,11 @@ export default function RecepcionRequestsPage() {
                                                     ? 'Enviando...'
                                                     : canSendProviderConfirmation
                                                         ? 'Reenviar confirmación al proveedor'
-                                                        : normalizedStatus === 'confirmed' || normalizedStatus === 'completed'
-                                                            ? 'Falta el correo del proveedor'
-                                                            : 'Se avisará al proveedor al confirmar'}
+                                                        : isInternalProviderEmail(item.provider?.email)
+                                                            ? 'Seguimiento manual con agencia'
+                                                            : normalizedStatus === 'confirmed' || normalizedStatus === 'completed'
+                                                                ? 'Falta el correo del proveedor'
+                                                                : 'Se avisará al proveedor al confirmar'}
                                             </button>
                                         </div>
 

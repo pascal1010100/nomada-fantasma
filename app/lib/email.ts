@@ -365,12 +365,12 @@ export function buildCustomerActionEmail(data: BuildCustomerActionEmailInput): C
                 eyebrow,
                 title: isEnglish ? 'Your spot is ready to be secured' : 'Tu espacio está listo para asegurarse',
                 subtitle: isEnglish
-                    ? 'We confirmed availability. Use one of the payment methods below to secure your booking.'
-                    : 'Confirmamos disponibilidad. Usa uno de los métodos de pago de abajo para asegurar tu reserva.',
+                    ? 'We confirmed availability. Use the secure Recurrente payment link below to secure your booking.'
+                    : 'Confirmamos disponibilidad. Usa el enlace seguro de Recurrente para asegurar tu reserva.',
                 greeting: isEnglish ? `Hi ${data.customerName},` : `Hola ${data.customerName},`,
                 intro: isEnglish
-                    ? 'Your date is available. To finish the booking, please make the payment and share the receipt with our team.'
-                    : 'Tu fecha está disponible. Para terminar la reserva, realiza el pago y comparte el comprobante con nuestro equipo.',
+                    ? 'Review the booking and total below, then pay using the Recurrente link. Your booking is confirmed after we verify payment.'
+                    : 'Revisa la reserva y el total, y paga mediante el enlace de Recurrente. Confirmaremos tu reserva después de verificar el pago.',
                 summaryTitle,
                 serviceLabel,
                 serviceValue: data.serviceName,
@@ -389,7 +389,7 @@ export function buildCustomerActionEmail(data: BuildCustomerActionEmailInput): C
                 infoBody: isEnglish
                     ? 'Once we confirm the payment, we will send the final details for your experience.'
                     : 'Cuando confirmemos el pago, te enviaremos los detalles finales de tu experiencia.',
-                paymentTitle: isEnglish ? 'Available payment methods' : 'Métodos de pago disponibles',
+                paymentTitle: isEnglish ? 'Secure payment' : 'Pago seguro',
                 paymentOptions: data.paymentOptions,
                 contactTitle,
                 contactLine,
