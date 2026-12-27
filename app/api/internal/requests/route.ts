@@ -1,4 +1,4 @@
-import { findLocalExperienceByName } from '@/app/lib/local-experiences';
+import { findLocalExperienceByName, getLocalExperiencePayment } from '@/app/lib/local-experiences';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/lib/supabase/server';
 import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
@@ -125,6 +125,7 @@ function mapReservation(
             : relatedTour?.title || row.tour_name || 'Tour sin nombre'
         : row.tour_name || relatedTour?.title || 'Tour sin nombre';
     const local = reservationKind === 'tour' ? findLocalExperienceByName(row.tour_name) : undefined;
+    const storePayment = isModern ? getLocalExperiencePayment(local, row.number_of_people) : null;
     const details = isModern
         ? row.notes || serviceName
         : row.customer_notes || serviceName;
@@ -145,10 +146,10 @@ function mapReservation(
             : null,
         partySize: isModern ? (row.number_of_people ?? null) : null,
         locationLabel: reservationKind === 'tour' ? (relatedTour?.meeting_point ?? local?.meeting.es ?? null) : null,
-        totalPrice: isModern ? (row.total_price ?? null) : null,
+        totalPrice: storePayment?.total ?? (isModern ? (row.total_price ?? null) : null),
         paymentStatus: isModern ? (row.payment_status ?? 'unpaid') : 'unpaid',
         paymentMethod: isModern ? (row.payment_method ?? null) : null,
-        paymentAmount: isModern ? (row.payment_amount ?? row.total_price ?? null) : null,
+        paymentAmount: isModern ? (local ? (row.payment_amount ?? null) : (row.payment_amount ?? row.total_price ?? null)) : null,
         paymentConfirmedAt: isModern ? (row.payment_confirmed_at ?? null) : null,
         details,
         status: row.status ?? null,

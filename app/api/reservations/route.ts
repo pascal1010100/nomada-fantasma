@@ -6,7 +6,7 @@ import { sendTourConfirmationEmails } from '@/app/lib/email';
 import { checkRateLimitShared, getClientIP } from '@/app/lib/rate-limit';
 import { getLocaleFromRequest } from '@/app/lib/locale';
 import logger from '@/app/lib/logger';
-import { findLocalExperience, experienceLocale } from '@/app/lib/local-experiences';
+import { findLocalExperience, experienceLocale, getLocalExperiencePayment } from '@/app/lib/local-experiences';
 import { buildRequestMetadataNote } from '@/app/lib/request-metadata';
 import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
 import { recordInternalNotification } from '@/app/lib/internal-notifications';
@@ -306,12 +306,15 @@ export async function POST(request: Request) {
             }
         }
 
-        const metadataNote = buildRequestMetadataNote({
+        const experienceQuote = getLocalExperiencePayment(findLocalExperience(validation.data.tourSlug), sanitizedData.number_of_people);
+        const existingMetadataNote = buildRequestMetadataNote({
             locale,
             price: sanitizedData.total_price ?? undefined,
             bookingOptionId: sanitizedData.booking_option_id ?? undefined,
             bookingOptionName: sanitizedData.booking_option_name ?? undefined,
         });
+
+        const metadataNote = experienceQuote ? [existingMetadataNote, '[[meta:recurrente_product=' + experienceQuote.productId + ']]', '[[meta:recurrente_total_usd=' + experienceQuote.total.toFixed(2) + ']]', '[[meta:payment_currency=USD]]'].filter(Boolean).join('\n') : existingMetadataNote;
 
         // Explicitly create an object with only the fields for insertion
         const dataToInsert: ReservationInsert = {

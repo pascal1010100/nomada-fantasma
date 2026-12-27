@@ -5,7 +5,7 @@ import { getTourBySlugFromDB } from '@/app/lib/supabase/tours';
 import type { Database } from '@/types/database.types';
 import { getTranslations } from 'next-intl/server';
 import { CONTACT_INFO } from '@/app/lib/constants';
-import { findLocalExperience, experienceLocale } from '@/app/lib/local-experiences';
+import { findLocalExperience, experienceLocale, getLocalExperiencePayment, formatLocalExperienceUsd } from '@/app/lib/local-experiences';
 import { formatTourTimeDisplay } from '@/app/lib/tours';
 
 
@@ -124,6 +124,7 @@ export default async function ConfirmationPage({
   const adultPrice = displayTour.adultPrice;
   const totalAdults = reservation.adults * adultPrice;
 
+  const storePayment = getLocalExperiencePayment(local, reservation.adults);
   const participantLabel = reservation.adults === 1 ? t('participantSingular') : t('participantPlural');
 
   return (
@@ -264,7 +265,7 @@ export default async function ConfirmationPage({
             {/* Resumen de pago */}
             <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
               <h4 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{t('paymentSummaryTitle')}</h4>
-              {quoteRequired ? <p className="rounded-xl bg-gray-50 p-4 text-sm dark:bg-gray-800/50">{locale === 'es' ? 'Precio y disponibilidad por confirmar. Recibirás el enlace de Recurrente cuando esté listo; todavía no se ha efectuado ningún cobro.' : 'Price and availability to be confirmed. You will receive a Recurrente payment link when ready; no charge has been made.'}</p> : <div className="space-y-3 bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl">
+              {quoteRequired ? <p className="rounded-xl bg-gray-50 p-4 text-sm dark:bg-gray-800/50">{storePayment && <strong className="mb-2 block text-xl">{formatLocalExperienceUsd(storePayment.total)}</strong>}{locale === 'es' ? 'Disponibilidad por confirmar. Todavía no se ha efectuado ningún cobro. Recibirás el enlace de Recurrente.' : 'Availability to be confirmed. No charge has been made. You will receive the Recurrente payment link.'}</p> : <div className="space-y-3 bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl">
                 <div className="flex justify-between">
                     <span className="text-sm text-gray-600 dark:text-gray-300">
                       {reservation.adults} {participantLabel}

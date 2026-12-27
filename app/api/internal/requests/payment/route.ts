@@ -1,5 +1,4 @@
-import { findLocalExperienceByName } from '@/app/lib/local-experiences';
-import { getRecurrenteQuote } from '@/app/lib/recurrente-payment';
+import { findLocalExperienceByName, getLocalExperiencePayment } from '@/app/lib/local-experiences';
 import { NextResponse } from 'next/server';
 import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
 import logger from '@/app/lib/logger';
@@ -99,11 +98,18 @@ export async function PATCH(request: Request) {
     }
 
     const existing = rowResult.data;
-    if (kind === 'tour' && findLocalExperienceByName((existing as ReservationRow).tour_name) && ['paid','proof_received'].includes(paymentStatus)) {
+    const storeExperience = kind === 'tour' ? findLocalExperienceByName((existing as ReservationRow).tour_name) : undefined;
+    const reference = typeof body?.recurrenteReference === 'string' ? body.recurrenteReference.trim() : '';
+    if (storeExperience && ['paid','proof_received'].includes(paymentStatus)) {
       const row = existing as ReservationRow;
-      const quote = getRecurrenteQuote(row.total_price);
+      const quote = getLocalExperiencePayment(storeExperience, row.number_of_people);
       if (!quote || !['payment_requested','proof_received'].includes(row.payment_status ?? '') || row.payment_method !== 'card' || row.payment_amount !== quote.total || (typeof normalizedAmount === 'number' && normalizedAmount !== quote.total) || paymentMethod !== 'card') {
         return NextResponse.json({ error: 'Primero prepara el enlace de Recurrente y verifica el importe exacto.' }, { status: 409 });
+      }
+      if (paymentStatus === 'paid') {
+        if (!/^[a-zA-Z0-9_-]{4,100}$/.test(reference)) return NextResponse.json({error:'Registra la referencia única de pago de Recurrente después de verificar correo, producto, cantidad y total USD.'},{status:400});
+        const duplicate = await supabaseAdmin.from('reservations').select('id').ilike('admin_notes','%[[meta:recurrente_payment_id=' + reference + ']]%').neq('id',id).limit(1);
+        if (duplicate.error || duplicate.data?.length) return NextResponse.json({error:'No se pudo verificar que la referencia sea única o ya se usó en otra reserva.'},{status:409});
       }
     }
     const paymentAmount = kind === 'shuttle'
@@ -125,7 +131,7 @@ export async function PATCH(request: Request) {
       payment_updated_at: now,
       admin_notes: appendAdminLine(
         existing.admin_notes,
-        `[${now}] (${actor}) payment:${paymentStatus}${paymentMethod ? ` method:${paymentMethod}` : ''}${paymentAmount ? ` amount:${paymentAmount}` : ''}`
+        `[${now}] (${actor}) payment:${paymentStatus}${paymentMethod ? ` method:${paymentMethod}` : ''}${paymentAmount ? ` amount:${paymentAmount}${storeExperience ? ' USD' : ''}` : ''}${storeExperience && paymentStatus === 'paid' ? '\n[[meta:recurrente_payment_id=' + reference + ']]\n[[meta:payment_currency=USD]]\nVenta atribuida a Nómada Fantasma; comisión por liquidar tras confirmar servicio.' : ''}`
       ),
     };
 

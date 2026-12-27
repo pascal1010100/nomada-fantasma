@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { stripRequestMetadata } from '@/app/lib/request-metadata';
 import { canRequestRecurrentePayment, getRecurrenteQuote, normalizeRecurrentePaymentUrl, RECURRENTE_CARD_FEE_PERCENT } from '@/app/lib/recurrente-payment';
-import { findLocalExperience } from '@/app/lib/local-experiences';
+import { findLocalExperience, getLocalExperiencePayment, normalizeLocalExperienceProductUrl } from '@/app/lib/local-experiences';
 import { supabase } from '@/app/lib/supabase/client';
 import TransitionModal, { ModalStatus } from './components/TransitionModal';
 
@@ -417,9 +417,9 @@ function formatServiceDate(value: string): string {
     });
 }
 
-function formatMoney(value: number | null): string | null {
+function formatMoney(value: number | null, usd = false): string | null {
     if (typeof value !== 'number' || Number.isNaN(value) || value <= 0) return null;
-    return `Q${value.toFixed(2)}`;
+    return (usd ? 'US$' : 'Q') + value.toFixed(2);
 }
 
 function getPartySizeLabel(kind: InternalRequestItem['kind'], value: number | null): string {
@@ -635,6 +635,7 @@ export default function RecepcionRequestsPage() {
     const [paymentDraft, setPaymentDraft] = useState<PaymentDraft | null>(null);
     const [quoteDrafts, setQuoteDrafts] = useState<Record<string, { amount: string; reviewed: boolean }>>({});
     const [quoteSaving, setQuoteSaving] = useState<string | null>(null);
+    const [recurrenteReferences, setRecurrenteReferences] = useState<Record<string, string>>({});
     const [reviewLinks, setReviewLinks] = useState<Record<string, string>>({});
     const [notificationJobsLoading, setNotificationJobsLoading] = useState(false);
 
@@ -806,11 +807,14 @@ export default function RecepcionRequestsPage() {
         const open = items.filter((item) => ['pending', 'processing'].includes(normalizeStatus(item.status)) && item.paymentStatus !== 'paid' && item.paymentStatus !== 'refunded');
         const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
         const upcoming = open.filter((item) => item.date.slice(0, 10) >= today);
+        const isUSD = (item: InternalRequestItem) => item.kind === 'tour' && Boolean(findLocalExperience(item.serviceSlug ?? undefined));
         return {
-            open: open.reduce((sum, item) => sum + (item.totalPrice ?? 0), 0),
-            upcoming: upcoming.reduce((sum, item) => sum + (item.totalPrice ?? 0), 0),
+            open: open.filter(item=>!isUSD(item)).reduce((sum, item) => sum + (item.totalPrice ?? 0), 0),
+            upcoming: upcoming.filter(item=>!isUSD(item)).reduce((sum, item) => sum + (item.totalPrice ?? 0), 0),
             count: upcoming.length,
-            paid: items.filter((item) => item.paymentStatus === 'paid').reduce((sum, item) => sum + (item.paymentAmount ?? 0), 0),
+            paid: items.filter((item) => item.paymentStatus === 'paid' && !isUSD(item)).reduce((sum, item) => sum + (item.paymentAmount ?? 0), 0),
+            paidUSD: items.filter(item => item.paymentStatus === 'paid' && isUSD(item)).reduce((sum, item) => sum + (item.paymentAmount ?? 0), 0),
+            pendingCommission: items.filter(item => item.paymentStatus === 'paid' && isUSD(item) && ['confirmed','completed'].includes(normalizeStatus(item.status)) && item.adminNotes?.includes('[[meta:commission_status=pending]]')).length,
         };
     }, [filteredItems]);
 
@@ -1127,7 +1131,8 @@ export default function RecepcionRequestsPage() {
     };
 
     const sendCustomerEmail = async (item: InternalRequestItem, template: ManualEmailTemplate, payment?: { url: string; amount: number; reviewed: boolean; pickupTime?: string; connection?: string; dropoff?: string }) => {
-        if (template === 'payment_instructions' && (!payment || !payment.reviewed || !normalizeRecurrentePaymentUrl(payment.url))) {
+        const localProduct = item.kind === 'tour' ? findLocalExperience(item.serviceSlug ?? undefined) : undefined;
+        if (template === 'payment_instructions' && (!payment || !payment.reviewed || !(localProduct ? normalizeLocalExperienceProductUrl(payment.url) === localProduct.payment.productUrl : normalizeRecurrentePaymentUrl(payment.url)))) {
             pushToast('error', 'Revisa el pago', 'Necesitas un enlace real de Recurrente y confirmar el importe antes de enviar.');
             return;
         }
@@ -1269,6 +1274,7 @@ export default function RecepcionRequestsPage() {
                     paymentStatus,
                     paymentMethod: paymentMethod ?? item.paymentMethod ?? undefined,
                     paymentAmount: item.paymentAmount ?? item.totalPrice ?? undefined,
+                    ...(paymentStatus === 'paid' && findLocalExperience(item.serviceSlug ?? undefined) ? { recurrenteReference: recurrenteReferences[item.id] } : {}),
                 }),
             });
 
@@ -1534,7 +1540,9 @@ export default function RecepcionRequestsPage() {
                             ['Solicitudes abiertas (bruto)', 'Q' + commercial.open.toFixed(2)],
                             ['Viajes próximos sin pago (bruto)', 'Q' + commercial.upcoming.toFixed(2)],
                             ['Solicitudes próximas', String(commercial.count)],
-                            ['Pagos registrados', 'Q' + commercial.paid.toFixed(2)],
+                            ['Pagos registrados GTQ', 'Q' + commercial.paid.toFixed(2)],
+                            ['Ventas Recurrente USD', 'US$' + commercial.paidUSD.toFixed(2)],
+                            ['Comisiones por liquidar', String(commercial.pendingCommission)],
                         ].map(([label, value]) => (
                             <div key={label} className="rounded-xl border border-border bg-background p-3">
                                 <p className="text-xs text-muted-foreground">{label}</p>
@@ -1711,18 +1719,20 @@ export default function RecepcionRequestsPage() {
                     const notifications = item.notifications ?? [];
                     const notificationJobs = item.notificationJobs ?? [];
                     const serviceWindowBadge = getServiceWindowBadge(item, normalizedStatus);
-                    const priceLabel = formatMoney(item.totalPrice);
+                    const localProduct = item.kind === 'tour' ? findLocalExperience(item.serviceSlug ?? undefined) : undefined;
+                    const isLocalExperience = Boolean(localProduct);
+                    const storePayment = getLocalExperiencePayment(localProduct, item.partySize);
+                    const priceLabel = formatMoney(item.totalPrice, isLocalExperience);
                     const timingLabel = getTimingLabel(item);
                     const showTiming = shouldShowTiming(item);
                     const locationSummary = summarizeLocationLabel(item.locationLabel, item.kind);
                     const primaryActions = getActions(normalizedStatus);
                     const manualEmailActions = getEmailActions(item, normalizedStatus);
-                    const paymentQuote = getRecurrenteQuote(item.totalPrice);
-                    const isLocalExperience = item.kind === 'tour' && Boolean(findLocalExperience(item.serviceSlug ?? undefined));
+                    const paymentQuote = isLocalExperience ? storePayment : getRecurrenteQuote(item.totalPrice);
                     const quoteDraft = quoteDrafts[item.id] ?? { amount: '', reviewed: false };
                     const activePaymentDraft = paymentDraft?.key === itemKey ? paymentDraft : null;
                     const activeReviewLink = reviewLinks[itemKey];
-                    const reviewedPaymentUrl = normalizeRecurrentePaymentUrl(activePaymentDraft?.url);
+                    const reviewedPaymentUrl = localProduct ? normalizeLocalExperienceProductUrl(activePaymentDraft?.url) === localProduct.payment.productUrl ? localProduct.payment.productUrl : null : normalizeRecurrentePaymentUrl(activePaymentDraft?.url);
                     const providerNotification = getLatestProviderNotification(item);
                     const providerEmailKey = `${item.kind}-${item.id}-provider_confirmation`;
                     const kindTheme = getKindTheme(item.kind);
@@ -1901,7 +1911,7 @@ export default function RecepcionRequestsPage() {
                                                             key={emailKey}
                                                             type="button"
                                                             onClick={() => action.template === 'payment_instructions'
-                                                                ? setPaymentDraft({ key: itemKey, url: '', reviewed: false })
+                                                                ? setPaymentDraft({ key: itemKey, url: localProduct?.payment.productUrl ?? '', reviewed: false })
                                                                 : sendCustomerEmail(item, action.template)}
                                                             disabled={Boolean(emailActionLoadingId) || authLoading || hasTestEmail || (action.template === 'payment_instructions' && !paymentQuote)}
                                                             title={hasTestEmail ? 'Esta reserva usa un correo de prueba. Usa un correo real para enviar.' : undefined}
@@ -1921,7 +1931,7 @@ export default function RecepcionRequestsPage() {
                                                 ) : null}
                                             </div>
                                             {normalizedStatus === 'processing' && canRequestRecurrentePayment(item.paymentStatus) && !paymentQuote ? (
-                                                item.kind === 'tour' ? <div className="mt-3 space-y-3 rounded-xl border border-border bg-background p-3">
+                                                item.kind === 'tour' && !isLocalExperience ? <div className="mt-3 space-y-3 rounded-xl border border-border bg-background p-3">
                                                     <label className="block text-sm font-medium">Total del servicio (GTQ, antes del 12% de tarjeta)
                                                         <input type="number" min="5" step="0.01" inputMode="decimal" value={quoteDraft.amount} onChange={event => setQuoteDrafts(previous => ({ ...previous, [item.id]: { amount: event.target.value, reviewed: false } }))} className="mt-1 block w-full rounded-lg border border-border bg-background p-2 text-sm" />
                                                     </label>
@@ -1936,14 +1946,14 @@ export default function RecepcionRequestsPage() {
                                                         <p className="mt-1 break-all text-xs text-muted-foreground">Destinatario: {item.customerEmail}</p>
                                                     </div>
                                                     <dl className="space-y-1 text-sm">
-                                                        <div className="flex justify-between gap-2"><dt>Servicio</dt><dd>{formatMoney(paymentQuote.base)}</dd></div>
-                                                        <div className="flex justify-between gap-2"><dt>Recargo ({RECURRENTE_CARD_FEE_PERCENT}%)</dt><dd>{formatMoney(paymentQuote.fee)}</dd></div>
-                                                        <div className="flex justify-between gap-2 border-t border-border pt-2 font-semibold"><dt>Total a cobrar</dt><dd>{formatMoney(paymentQuote.total)} GTQ</dd></div>
+                                                        <div className="flex justify-between gap-2"><dt>Servicio</dt><dd>{formatMoney(paymentQuote.base, isLocalExperience)}</dd></div>
+                                                        {storePayment ? <div className="flex justify-between gap-2"><dt>Paquetes en Recurrente</dt><dd>{storePayment.quantity}</dd></div> : <div className="flex justify-between gap-2"><dt>Recargo ({RECURRENTE_CARD_FEE_PERCENT}%)</dt><dd>{formatMoney(paymentQuote.fee)}</dd></div>}
+                                                        <div className="flex justify-between gap-2 border-t border-border pt-2 font-semibold"><dt>Total a cobrar</dt><dd>{formatMoney(paymentQuote.total, isLocalExperience)} {isLocalExperience ? 'USD' : 'GTQ'}</dd></div>
                                                     </dl>
-                                                    <a href="https://app.recurrente.com" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-cyan-700 underline dark:text-cyan-200">Crear enlace en Recurrente</a>
+                                                    <a href={localProduct?.payment.productUrl ?? "https://app.recurrente.com"} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-cyan-700 underline dark:text-cyan-200">{isLocalExperience ? "Ver producto y precio exacto en Recurrente" : "Crear enlace en Recurrente"}</a>
                                                     <label className="block text-xs text-muted-foreground">
                                                         Enlace de pago de esta reserva
-                                                        <input type="url" value={activePaymentDraft.url}
+                                                        <input type="url" value={activePaymentDraft.url} readOnly={isLocalExperience}
                                                             onChange={(event) => setPaymentDraft({ ...activePaymentDraft, url: event.target.value, reviewed: false })}
                                                             placeholder="https://app.recurrente.com/s/..."
                                                             className="mt-1 w-full rounded-lg border border-border bg-background p-2 text-sm text-foreground"
@@ -1971,7 +1981,7 @@ export default function RecepcionRequestsPage() {
                                                         <input type="checkbox" className="mt-0.5" checked={activePaymentDraft.reviewed}
                                                             disabled={!reviewedPaymentUrl || Boolean(emailActionLoadingId)}
                                                             onChange={(event) => setPaymentDraft({ ...activePaymentDraft, reviewed: event.target.checked })} />
-                                                        Confirmé disponibilidad, destinatario, comercio y que el enlace cobra exactamente {formatMoney(paymentQuote.total)} GTQ una sola vez.
+                                                        Confirmé disponibilidad, destinatario, comercio, cantidad y el total exacto de {formatMoney(paymentQuote.total, isLocalExperience)} {isLocalExperience ? 'USD, sin recargo' : 'GTQ una sola vez'}.
                                                     </label>
                                                     <div className="flex flex-wrap gap-2">
                                                         <button type="button" disabled={!reviewedPaymentUrl || !activePaymentDraft.reviewed || Boolean(emailActionLoadingId) || authLoading || isTestEmail(item.customerEmail)}
@@ -2014,7 +2024,7 @@ export default function RecepcionRequestsPage() {
                                                 <div className="rounded-xl border border-border bg-background/70 px-3 py-2 dark:border-white/10 dark:bg-white/5">
                                                     <p className="text-muted-foreground">Monto</p>
                                                     <p className="mt-1 font-medium text-foreground">
-                                                        {formatMoney(item.paymentAmount ?? item.totalPrice) ?? 'Por confirmar'}
+                                                        {formatMoney(item.paymentAmount ?? item.totalPrice, isLocalExperience) ?? 'Por confirmar'}
                                                     </p>
                                                 </div>
                                                 <div className="rounded-xl border border-border bg-background/70 px-3 py-2 dark:border-white/10 dark:bg-white/5">
@@ -2027,6 +2037,8 @@ export default function RecepcionRequestsPage() {
                                                     Confirmado: {formatTimestamp(item.paymentConfirmedAt)}
                                                 </p>
                                             ) : null}
+                                            {isLocalExperience && item.paymentStatus === "paid" && <p className="mt-3 text-xs text-emerald-700 dark:text-emerald-200">{["confirmed","completed"].includes(normalizedStatus) ? "Venta atribuida a Nómada Fantasma · Comisión por liquidar con GuateRaw." : "Pago atribuido a Nómada Fantasma. Confirma el servicio para liquidar la comisión."}</p>}
+                                            {isLocalExperience && ["payment_requested","proof_received"].includes(item.paymentStatus) && <label className="mt-3 block text-xs text-muted-foreground">Referencia única de pago Recurrente<input className="mt-1 w-full rounded-lg border border-border bg-background p-2 text-sm" value={recurrenteReferences[item.id] ?? ""} maxLength={100} onChange={event => setRecurrenteReferences(previous => ({...previous,[item.id]:event.target.value}))} placeholder="ID del pago verificado" /></label>}
                                             <div className="mt-3 flex flex-wrap gap-2">
                                                 {item.paymentStatus !== 'paid' && item.paymentStatus !== 'proof_received' && (!isLocalExperience || item.paymentStatus === 'payment_requested') ? (
                                                     <button
@@ -2041,8 +2053,8 @@ export default function RecepcionRequestsPage() {
                                                 {item.paymentStatus !== 'paid' && (!isLocalExperience || ['payment_requested', 'proof_received'].includes(item.paymentStatus)) ? (
                                                     <button
                                                         type="button"
-                                                        onClick={() => { if (!isLocalExperience || window.confirm('¿Verificaste en Recurrente el pago de esta reserva por el importe exacto?')) void updatePaymentStatus(item, 'paid', isLocalExperience ? 'card' : undefined); }}
-                                                        disabled={Boolean(paymentActionLoadingId) || authLoading}
+                                                        onClick={() => { if (!isLocalExperience || window.confirm('¿Verificaste en Recurrente el correo del cliente, producto, cantidad, referencia e importe exactos en USD?')) void updatePaymentStatus(item, 'paid', isLocalExperience ? 'card' : undefined); }}
+                                                        disabled={Boolean(paymentActionLoadingId) || authLoading || (isLocalExperience && !/^[a-zA-Z0-9_-]{4,100}$/.test(recurrenteReferences[item.id]?.trim() ?? ''))}
                                                         className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-left text-sm leading-snug text-emerald-800 transition hover:border-emerald-400/40 disabled:opacity-50 dark:text-emerald-100"
                                                     >
                                                         {paymentActionLoadingId === `${item.kind}-${item.id}-paid` ? 'Guardando...' : 'Marcar pagado'}

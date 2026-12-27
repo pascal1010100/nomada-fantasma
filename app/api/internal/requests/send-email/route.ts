@@ -1,3 +1,4 @@
+import { findLocalExperienceByName, getLocalExperiencePayment, normalizeLocalExperienceProductUrl, formatLocalExperienceUsd } from '@/app/lib/local-experiences';
 import { NextResponse } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { supabaseAdmin } from '@/app/lib/supabase/server';
@@ -357,7 +358,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'template inválido.' }, { status: 400 });
     }
 
-    const paymentUrl = template === 'payment_instructions' ? normalizeRecurrentePaymentUrl(body?.paymentUrl) : null;
+    const paymentUrl = template === 'payment_instructions' ? (normalizeRecurrentePaymentUrl(body?.paymentUrl) ?? normalizeLocalExperienceProductUrl(body?.paymentUrl)) : null;
     if (template === 'payment_instructions' && (!paymentUrl || body?.paymentReviewed !== true)) {
       return NextResponse.json({ error: 'Debes proporcionar y revisar un enlace de pago real de Recurrente.' }, { status: 400 });
     }
@@ -497,6 +498,9 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Esta reserva usa un correo de prueba. Cambia el cliente a un correo real antes de enviar.' }, { status: 400 });
       }
 
+      const local = kind === 'tour' ? findLocalExperienceByName(reservation.tour_name) : undefined;
+      const storeQuote = getLocalExperiencePayment(local, reservation.number_of_people);
+      if (template === 'payment_instructions' && (local ? (!storeQuote || paymentUrl !== storeQuote.url) : Boolean(normalizeLocalExperienceProductUrl(paymentUrl)))) return NextResponse.json({error:'Usa exclusivamente el producto Recurrente correspondiente a esta experiencia.'},{status:409});
       const customerTotal =
         kind === 'guide'
           ? guidePriceDetails.price
@@ -504,7 +508,7 @@ export async function POST(request: Request) {
             ? reservation.total_price
             : metadata.price;
       const payment = template === 'payment_instructions'
-        ? validatePaymentRequest(reservation.status, reservation.payment_status, customerTotal, body?.expectedAmount, paymentUrl)
+        ? local && storeQuote ? (reservation.status === 'processing' && canRequestRecurrentePayment(reservation.payment_status) && body?.expectedAmount === storeQuote.total ? { quote: storeQuote, error: null } : { quote: null, error: 'Confirma disponibilidad, tarifa y cantidad exactas del producto Recurrente.' }) : validatePaymentRequest(reservation.status, reservation.payment_status, customerTotal, body?.expectedAmount, paymentUrl)
         : null;
       if (payment?.error) return NextResponse.json({ error: payment.error }, { status: 409 });
       const quote = payment?.quote;
@@ -517,11 +521,11 @@ export async function POST(request: Request) {
         bookingOptionName: metadata.bookingOptionName,
         date: reservation.date,
         travelers: reservation.number_of_people,
-        price: quote?.total ?? customerTotal,
-        priceText: quote ? formatMoney(quote.total) : kind === 'guide' ? guidePriceDetails.priceText : undefined,
+        price: quote?.total ?? storeQuote?.total ?? customerTotal,
+        priceText: storeQuote ? formatLocalExperienceUsd(storeQuote.total) : quote ? formatMoney(quote.total) : kind === 'guide' ? guidePriceDetails.priceText : undefined,
         priceLabelOverride: quote ? (locale.startsWith('en') ? 'Total to pay' : 'Total a pagar') : kind === 'guide' ? guidePriceDetails.priceLabelOverride : undefined,
         requestId: reservation.id,
-        paymentOptions: quote && paymentUrl ? getPaymentOptions(locale, paymentUrl, quote) : undefined,
+        paymentOptions: quote && paymentUrl ? (storeQuote ? [{ title: locale.startsWith('en') ? 'Recurrente payment' : 'Pago mediante Recurrente', details: [locale.startsWith('en') ? 'Package quantity: ' + storeQuote.quantity : 'Cantidad de paquetes: ' + storeQuote.quantity, (locale.startsWith('en') ? 'Exact total: ' : 'Total exacto: ') + formatLocalExperienceUsd(storeQuote.total), locale.startsWith('en') ? 'Use your booking email and keep the receipt.' : 'Usa el correo de tu reserva y conserva el comprobante.'], ctaHref: storeQuote.url, ctaLabel: locale.startsWith('en') ? 'Pay with Recurrente' : 'Pagar con Recurrente', isPrimary: true }] : getPaymentOptions(locale, paymentUrl, quote)) : undefined,
         pickupTime,
         meetingPoint,
       });
@@ -674,6 +678,7 @@ export async function POST(request: Request) {
       ? metadata.price
       : await getShuttleRoutePrice(shuttle.route_origin, shuttle.route_destination, shuttle.type ?? 'shared');
     const priceDetails = getShuttleCustomerPriceDetails(price, shuttle.passengers, shuttle.type, locale);
+    if (template === 'payment_instructions' && normalizeLocalExperienceProductUrl(paymentUrl)) return NextResponse.json({error:'Producto no válido para transporte.'},{status:409});
     const payment = template === 'payment_instructions'
       ? validatePaymentRequest(shuttle.status, shuttle.payment_status, priceDetails.price, body?.expectedAmount, paymentUrl)
       : null;

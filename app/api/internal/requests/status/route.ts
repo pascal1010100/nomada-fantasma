@@ -1,5 +1,4 @@
-import { findLocalExperienceByName } from '@/app/lib/local-experiences';
-import { getRecurrenteQuote } from '@/app/lib/recurrente-payment';
+import { findLocalExperienceByName, getLocalExperiencePayment } from '@/app/lib/local-experiences';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/lib/supabase/server';
 import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
@@ -702,8 +701,8 @@ export async function PATCH(request: Request) {
             }
 
             if (kind === 'tour' && nextStatusRaw === 'confirmed' && findLocalExperienceByName(reservationResult.data.tour_name)) {
-                const quote = getRecurrenteQuote(reservationResult.data.total_price);
-                if (!quote || reservationResult.data.payment_status !== 'paid' || reservationResult.data.payment_method !== 'card' || reservationResult.data.payment_amount !== quote.total) return NextResponse.json({ error: 'Verifica y registra el pago exacto de Recurrente antes de confirmar la experiencia.' }, { status: 409 });
+                const quote = getLocalExperiencePayment(findLocalExperienceByName(reservationResult.data.tour_name), reservationResult.data.number_of_people);
+                if (!quote || reservationResult.data.payment_status !== 'paid' || reservationResult.data.payment_method !== 'card' || reservationResult.data.payment_amount !== quote.total || !reservationResult.data.admin_notes?.includes('[[meta:recurrente_payment_id=')) return NextResponse.json({ error: 'Verifica y registra el pago exacto de Recurrente antes de confirmar la experiencia.' }, { status: 409 });
             }
             const updatePayload: Database['public']['Tables']['reservations']['Update'] = {
                 status: nextStatusRaw,
@@ -714,6 +713,7 @@ export async function PATCH(request: Request) {
             }
             if (nextStatusRaw === 'cancelled') updatePayload.cancelled_at = new Date().toISOString();
             updatePayload.admin_notes = appendStatusNote(reservationResult.data.admin_notes, actor, nextStatusRaw, note);
+            if (kind === 'tour' && nextStatusRaw === 'confirmed' && findLocalExperienceByName(reservationResult.data.tour_name)) updatePayload.admin_notes += '\n[[meta:commission_status=pending]]\nVenta confirmada: comisión comercial pendiente con proveedor (sin recargo al cliente).';
 
             let updateQuery = supabaseAdmin
                 .from('reservations')
