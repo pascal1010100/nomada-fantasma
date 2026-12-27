@@ -620,6 +620,71 @@ try {
     }
   }
 
+  // How it works: the landing page describes the real booking sequence without
+  // submitting any reservation, payment or external communication.
+  for (const width of [320, 375, 1440]) {
+    for (const locale of ["es", "en"]) {
+      for (const theme of ["dark", "light"]) {
+        await check(`how it works ${locale} ${width} ${theme}`, async () => {
+          const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: "reduce" });
+          try {
+            await ctx.addInitScript(value => localStorage.setItem("nf-theme", value), theme);
+            await ctx.route("**/*", route => {
+              const request = route.request();
+              return new URL(request.url()).origin === base.origin && ["GET", "HEAD"].includes(request.method()) ? route.continue() : route.abort();
+            });
+            const p = await ctx.newPage();
+            const response = await p.goto(new URL("/" + locale + "/sobre-nosotros", base).href, { waitUntil: "domcontentloaded" });
+            assert(response?.ok(), "How it works page failed");
+            const hero = p.locator('section[aria-labelledby="nf-how-title"]');
+            await hero.waitFor();
+            await p.waitForFunction(dark => document.documentElement.classList.contains("dark") === dark, theme === "dark", { timeout: 10000 });
+            await p.evaluate(() => document.fonts.ready);
+            assert.equal(await p.locator("h1").count(), 1);
+            assert.equal(await p.locator("html").getAttribute("lang"), locale);
+            assert.deepEqual(await p.locator("[data-booking-step]").evaluateAll(nodes => nodes.map(node => node.getAttribute("data-booking-step"))), ["explore", "request", "coordinate", "pay", "travel"]);
+            assert(await hero.locator('a[href="#como-reservar"]').isVisible());
+            assert(await hero.locator('a[href="/' + locale + '/shuttles"]').isVisible());
+            assert(await p.locator('main a[href="/' + locale + '/rutas-magicas"]').first().isVisible());
+            assert(await p.locator('main a[href="/' + locale + '/contacto"]').isVisible());
+            assert(await p.locator('main a[href^="https://wa.me/"]').isVisible());
+            const example = p.locator("[data-payment-example]");
+            assert.equal(await example.locator("a, button, input, form").count(), 0, "Illustrative receipt must never accept payment");
+            assert.match(await example.innerText(), locale === "es" ? /Ejemplo ilustrativo/ : /Illustrative example/);
+            assert.match(await example.innerText(), /280[.,]00/);
+            assert.match(await example.innerText(), /12%/);
+            assert.equal(await p.locator('main a[href*="recurrente.com"]').count(), 0);
+            const faq = p.locator('section[aria-labelledby="nf-how-faq-title"]');
+            assert.equal(await faq.locator("details").count(), 5);
+            const question = faq.locator("summary").first();
+            await question.focus();
+            await question.press("Enter");
+            assert.equal(await faq.locator("details").first().getAttribute("open"), "");
+            assert.match(await faq.locator("details").first().innerText(), locale === "es" ? /No\. Primero consultamos disponibilidad/ : /No\. We check availability first/);
+            await question.press("Enter");
+            assert.equal(await faq.locator("details").first().getAttribute("open"), null);
+            const layout = await p.evaluate(() => ({
+              viewport: document.documentElement.clientWidth,
+              scrollWidth: document.documentElement.scrollWidth,
+              clipped: [...document.querySelectorAll("#nf-how-title, [data-booking-step], [data-payment-example], summary")].some(el => {
+                const r = el.getBoundingClientRect();
+                return r.left < -1 || r.right > document.documentElement.clientWidth + 1 || el.scrollWidth > el.clientWidth + 1;
+              }),
+            }));
+            assert(layout.scrollWidth <= layout.viewport + 1 && !layout.clipped, "Page or content overflows: " + JSON.stringify(layout));
+            const heroImage = hero.locator("img");
+            await p.waitForFunction(img => img.complete && img.naturalWidth > 0, await heroImage.elementHandle(), { timeout: 15000 });
+            if (width === 375 || width === 1440) {
+              await p.screenshot({ path: join(output, `how-${locale}-${width}-${theme}.png`), fullPage: true, animations: "disabled" });
+            }
+          } finally {
+            await ctx.close();
+          }
+        });
+      }
+    }
+  }
+
   // Diagnostic lab measurements, not real-user Core Web Vitals or Lighthouse scores.
   const measurements = [];
   for (const [device, width, cpuRate, latency, download, upload] of [
