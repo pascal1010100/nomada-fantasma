@@ -26,6 +26,8 @@ function normalizeLegacyMapParams(url: URL): boolean {
 export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   const pathname = url.pathname;
+  // Private checkout uses its own isolated bilingual root layout.
+  if (/^\/payment\/(en|es)\/?$/.test(pathname)) return NextResponse.next();
 
   const localeInPath = supportedLocales.find(locale =>
     pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`
