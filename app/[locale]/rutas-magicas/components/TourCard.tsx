@@ -71,7 +71,7 @@ export default function TourCard({ tour, puebloSlug, className = '' }: TourCardP
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
           <div>
             {local ? <span className="text-xs text-muted-foreground">{local.payment.quantity === 'per_pair' ? (locale === 'es' ? 'Total para dos' : 'Total for two') : (locale === 'es' ? 'Por paquete' : 'Per package')}</span> : priceKnown && <span className="text-xs text-muted-foreground">{hasPriceRange ? t('fromPrice') : t('perPerson')}</span>}
-            <div className="text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-foreground">{local ? `US${local.payment.unitUsd}` : priceKnown ? `Q${priceValue.toLocaleString(locale)}` : (locale === 'es' ? 'Consultar precio' : 'Request a quote')}</div>
+            <div className="text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-foreground">{local ? 'US$' + local.payment.unitUsd : priceKnown ? `Q${priceValue.toLocaleString(locale)}` : (locale === 'es' ? 'Consultar precio' : 'Request a quote')}</div>
           </div>
           <Link href={href} aria-label={t('detailsAria', { title: name })} className={`${cardAction} border-primary/30 bg-primary/5 text-foreground after:absolute after:inset-0 after:z-20 after:rounded-[24px] after:content-[''] group-hover:border-primary/60 group-hover:bg-primary/10`}>
             {t('viewDetails')}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
