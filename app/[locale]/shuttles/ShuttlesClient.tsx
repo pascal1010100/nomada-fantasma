@@ -12,6 +12,7 @@ type ShuttlesClientProps = {
 };
 
 const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const isFeatured = (s: ShuttleRoute) => /san pedro la laguna/.test(normalize(s.origin)) && /lanquin|semuc/.test(normalize(s.destination)) && /noche|nocturn|overnight|night|dia siguiente|pernocta|20:00|8\s*:?00\s*pm/i.test(normalize(s.schedule.join(' ') + ' ' + (s.duration || '')));
 const controlClass = 'min-h-[52px] w-full rounded-xl border border-border bg-background px-3.5 text-base sm:text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 const primaryClass = 'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#a9eaf0] bg-[#97e5ec] px-6 text-sm font-semibold text-[#080f13] hover:bg-[#b4eef0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary';
 
@@ -33,7 +34,7 @@ export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps)
         (!query || normalize(shuttle.origin + ' ' + shuttle.destination).includes(query)) &&
         (!selectedOrigin || shuttle.origin === selectedOrigin) &&
         (!selectedDestination || shuttle.destination === selectedDestination)
-    );
+    ).sort((a, b) => Number(isFeatured(b)) - Number(isFeatured(a)));
     const hasFilters = Boolean(selectedOrigin || selectedDestination || searchTerm);
     const clearFilters = () => {
         setSelectedOrigin('');
@@ -108,7 +109,7 @@ export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps)
                 </div>
                 {filteredShuttles.length > 0 ? (
                     <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 xl:gap-6">
-                        {filteredShuttles.map(shuttle => <ShuttleCard key={shuttle.id} shuttle={shuttle} onBook={handleBook} />)}
+                        {filteredShuttles.map(shuttle => <ShuttleCard key={shuttle.id} shuttle={shuttle} onBook={handleBook} featured={isFeatured(shuttle)} />)}
                     </div>
                 ) : (
                     <div className="rounded-[24px] border border-border/80 bg-card p-7 text-center sm:p-12">
