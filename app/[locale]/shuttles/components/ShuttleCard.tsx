@@ -14,9 +14,10 @@ interface ShuttleCardProps {
     shuttle: ShuttleRoute;
     onBook: (shuttle: ShuttleRoute) => void;
     showRouteLink?: boolean;
+    featured?: boolean;
 }
 
-export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: ShuttleCardProps) {
+export default function ShuttleCard({ shuttle, onBook, showRouteLink = true, featured = false }: ShuttleCardProps) {
     const t = useTranslations('Shuttles.card');
     const locale = useLocale();
     const [imageError, setImageError] = useState(false);
@@ -65,10 +66,11 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
     ].filter(Boolean);
 
     return (
-        <article data-shuttle-card className={`${cardSurface} group border-border/80 transition-[border-color,box-shadow] duration-300 hover:border-primary/35 hover:shadow-lg focus-within:border-primary/50 motion-reduce:transition-none`}>
+        <article data-shuttle-card className={`${cardSurface} ${featured ? 'ring-1 ring-primary/60' : ''} group border-border/80 transition-[border-color,box-shadow] duration-300 hover:border-primary/35 hover:shadow-lg focus-within:border-primary/50 motion-reduce:transition-none`}>
             <div className="relative aspect-[16/10] overflow-hidden bg-muted">
                 <Image
-                    src={destinationImage}
+                    src={isSemuc && !imageError ? "https://commons.wikimedia.org/wiki/Special:FilePath/Semuc_Champey%2C_Guatemala.jpg?width=960" : destinationImage}
+                    unoptimized={isSemuc && !imageError}
                     alt=""
                     fill
                     className="object-cover transition-transform duration-500 group-hover:scale-[1.025] motion-reduce:transform-none motion-reduce:transition-none"
@@ -77,6 +79,8 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                 />
                 <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/30" />
                 {isSemuc && !imageError && <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden opacity-0 transition-opacity duration-700 motion-safe:group-hover:opacity-100"><div className="absolute -inset-[30%] -translate-x-1/3 rotate-12 bg-gradient-to-r from-transparent via-cyan-100/20 to-transparent transition-transform duration-[1800ms] ease-out motion-safe:group-hover:translate-x-1/3" /></div>}
+                {featured && <span className="absolute right-3 top-4 rounded-full bg-[#97e5ec] px-3 py-1.5 text-xs font-semibold text-[#080f13]">{isEnglish ? 'Featured route' : 'Ruta destacada'}</span>}
+                {isSemuc && !imageError && <a href="https://commons.wikimedia.org/wiki/File:Semuc_Champey,_Guatemala.jpg" target="_blank" rel="noreferrer" className="absolute bottom-2 right-2 rounded bg-black/70 px-2 py-1 text-[10px] text-white">Christopher Crouzet · CC BY-SA 3.0</a>}
                 <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#101923]/85 px-3 py-1.5 text-xs font-medium text-white">
                     <Users aria-hidden="true" className="h-3.5 w-3.5 text-[#97e5ec]" />
                     {shuttle.type === 'shared' ? t('sharedType') : t('privateType')}
@@ -92,6 +96,7 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                     </h3>
                     {flags.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{flags.map(flag => <span key={flag} className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">{flag}</span>)}</div>}
                 </header>
+                {featured && <p className="text-sm font-medium text-primary">{isEnglish ? 'Travel overnight and make the most of your next day.' : 'Viaja de noche y aprovecha el día siguiente.'}</p>}
                 <dl className="space-y-3 border-y border-border/70 py-4">
                     {shuttle.duration && <div className="flex items-start gap-3">
                         <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
