@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildAvailableDates,
   calculateBookingTotal,
+  resolveTourBookingPrice,
   resolveBookingOptionConfig,
   type BookingOptionConfig,
 } from './tour-booking-options';
@@ -112,5 +113,34 @@ describe('tour booking option logic', () => {
     expect(config.minGuests).toBe(1);
     expect(config.pricingMode).toBe('per_group');
     expect(config.availableDates[0]).toBe('2026-04-26');
+  });
+});
+
+describe('server-owned tour pricing', () => {
+  const options = [
+    { id: 'basic', name: 'Basic', price: 350, pricingMode: 'per_person', minGuests: 1, maxGuests: 10 },
+    { id: 'private', name: 'Private', price: 1000, pricingMode: 'per_group', minGuests: 1, maxGuests: 10 },
+  ];
+  const base = { basePrice: 150, options, optionId: 'basic', guests: 2, minGuests: 1, maxGuests: 10, submittedTotal: 700 };
+  it('uses canonical price and label', () => {
+    expect(resolveTourBookingPrice(base)).toEqual({ok: true, total: 700, optionId: 'basic', optionName: 'Basic'});
+  });
+  it('rejects tampered amount and unknown option', () => {
+    expect(resolveTourBookingPrice({...base, submittedTotal: 1})).toEqual({ok: false});
+    expect(resolveTourBookingPrice({...base, optionId: 'fake'})).toEqual({ok: false});
+  });
+  it('uses a group price without multiplying by guests', () => {
+    expect(resolveTourBookingPrice({...base, optionId: 'private', guests: 4, submittedTotal: 1000})).toMatchObject({ok: true,total: 1000});
+  });
+  it('uses the published base when no options exist', () => {
+    expect(resolveTourBookingPrice({...base, options: [], optionId: null, submittedTotal: 300})).toMatchObject({ok: true,total: 300});
+  });
+  it('rejects invalid group size and invented option on an unpriced tour', () => {
+    expect(resolveTourBookingPrice({...base,guests: 11})).toEqual({ok: false});
+    expect(resolveTourBookingPrice({...base,options: [],basePrice: null,optionId: 'fake',submittedTotal: null})).toEqual({ok: false});
+  });
+  it('requires a quote when no price is configured', () => {
+    expect(resolveTourBookingPrice({...base,options: [],basePrice: null,optionId: null,submittedTotal: null})).toMatchObject({ok: true,total: null});
+    expect(resolveTourBookingPrice({...base,options: [],basePrice: null,optionId: null,submittedTotal: 10})).toEqual({ok: false});
   });
 });
