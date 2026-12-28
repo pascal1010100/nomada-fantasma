@@ -55,15 +55,17 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
     const candidate = isLocal && remote ? remote : getDestinationImage(shuttle.destination);
     const destinationImage = imageError ? '/images/shuttles/default-shuttle.svg' : candidate;
     const isEnglish = locale.startsWith('en');
+    const isSemuc = /lanqu[ií]n|semuc/i.test(shuttle.destination);
+    const staysOvernight = /pernocta en|overnight in/i.test(scheduleText);
     const priceKnown = Number.isFinite(shuttle.price) && shuttle.price > 0;
     const flags = [
         isDirect && !hasScale ? (isEnglish ? 'Direct' : 'Directo') : hasScale && !isDirect ? (isEnglish ? 'Stopover' : 'Con escala') : null,
         isLimitedDays ? (isEnglish ? 'Limited days' : 'Días específicos') : null,
-        isOvernight ? (isEnglish ? 'Overnight' : 'Pernocta') : null,
+        isOvernight ? (staysOvernight ? (isEnglish ? 'Overnight stop' : 'Pernocta') : (isEnglish ? 'Night shuttle' : 'Shuttle nocturno')) : null,
     ].filter(Boolean);
 
     return (
-        <article data-shuttle-card className={`${cardSurface} border-border/80 transition-colors hover:border-primary/35 focus-within:border-primary/50 motion-reduce:transition-none`}>
+        <article data-shuttle-card className={`${cardSurface} group border-border/80 transition-[border-color,box-shadow] duration-300 hover:border-primary/35 hover:shadow-lg focus-within:border-primary/50 motion-reduce:transition-none`}>
             <div className="relative aspect-[16/10] overflow-hidden bg-muted">
                 <Image
                     src={destinationImage}
@@ -74,6 +76,7 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                     sizes="(min-width:1280px) 33vw, (min-width:768px) 50vw, 100vw"
                 />
                 <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/30" />
+                {isSemuc && !imageError && <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden opacity-0 transition-opacity duration-700 motion-safe:group-hover:opacity-100"><div className="absolute -inset-[30%] -translate-x-1/3 rotate-12 bg-gradient-to-r from-transparent via-cyan-100/20 to-transparent transition-transform duration-[1800ms] ease-out motion-safe:group-hover:translate-x-1/3" /></div>}
                 <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#101923]/85 px-3 py-1.5 text-xs font-medium text-white">
                     <Users aria-hidden="true" className="h-3.5 w-3.5 text-[#97e5ec]" />
                     {shuttle.type === 'shared' ? t('sharedType') : t('privateType')}
