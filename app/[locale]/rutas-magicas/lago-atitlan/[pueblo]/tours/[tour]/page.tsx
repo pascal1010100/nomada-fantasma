@@ -281,7 +281,7 @@ export default async function TourDetailPage({
                 catalogSlug={local?.slug}
                 quoteRequired={Boolean(local)}
                 tourName={localizedTitle}
-                price={local ? 0 : (tour.price_min ?? 0)}
+                price={local ? 0 : (tour.price_min ?? tour.price ?? 0)}
                 minCapacity={minGuests}
                 maxCapacity={maxGuests ?? 10}
                 availableDays={safeAvailableDays}
