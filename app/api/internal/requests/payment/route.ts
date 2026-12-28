@@ -109,6 +109,17 @@ export async function PATCH(request: Request) {
     const paymentAmount = kind === 'shuttle'
       ? resolveShuttleAmount(existing as ShuttleBookingRow, normalizedAmount)
       : resolveReservationAmount(existing as ReservationRow, normalizedAmount);
+    if (kind === 'shuttle' && ['paid', 'proof_received'].includes(paymentStatus)) {
+      const row = existing as ShuttleBookingRow;
+      const base = calculateShuttleTotal(row.price, row.passengers, row.type);
+      const expected = paymentMethod === 'card' ? getRecurrenteQuote(base)?.total : base;
+      if (!paymentMethod || !expected || paymentAmount !== expected || (paymentMethod === 'card' && (!['payment_requested', 'proof_received', 'paid'].includes(row.payment_status ?? '') || row.payment_method !== 'card' || row.payment_amount !== expected))) {
+        return NextResponse.json({ error: 'El importe o método no coincide con la cotización de transporte. Revisa el pago antes de confirmarlo.' }, { status: 409 });
+      }
+    }
+    if (existing.payment_status === 'paid' && paymentStatus !== 'paid' && paymentStatus !== 'refunded') {
+      return NextResponse.json({ error: 'No se puede revertir un pago confirmado sin registrar un reembolso.' }, { status: 409 });
+    }
     const confirmedAt = paymentStatus === 'paid'
       ? ('payment_confirmed_at' in existing && existing.payment_confirmed_at ? existing.payment_confirmed_at : now)
       : paymentStatus === 'refunded' || paymentStatus === 'failed' || paymentStatus === 'unpaid'
