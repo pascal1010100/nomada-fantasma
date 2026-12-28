@@ -62,6 +62,7 @@ const validBody = {
   type: 'tour',
   tourId: '550e8400-e29b-41d4-a716-446655440000',
   totalPrice: 700,
+  bookingOptionId: 'basic-group',
   notes: 'Unit test reservation',
 };
 
@@ -125,6 +126,9 @@ function createTourLookupQuery() {
     }),
     eq: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn(async () => {
+      if (selectedColumns.includes('price_min')) {
+        return { data: { id: validBody.tourId, slug: 'cabalgata-panoramica-san-pedro', pueblo_slug: 'san-pedro', title: 'Free Riders Horseback Volcano View Trail Adventure', title_en: null, is_active: true, currency: 'GTQ', price_min: 350, price: 350, min_guests: 1, max_guests: 10 }, error: null };
+      }
       if (selectedColumns.includes('meeting_point')) {
         return {
           data: {
@@ -150,7 +154,10 @@ describe('POST /api/reservations', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    mocks.getTranslations.mockResolvedValue((key: string) => key);
+    mocks.getTranslations.mockResolvedValue(Object.assign((key: string) => key, {
+      has: (key: string) => key.endsWith('.bookingOptions'),
+      raw: () => [{ id: 'basic-group', name: 'Ride grupal básico', price: 350, pricingMode: 'per_person', minGuests: 1, maxGuests: 10 }],
+    }));
     mocks.getClientIP.mockReturnValue('203.0.113.20');
     mocks.checkRateLimitShared.mockResolvedValue({
       allowed: true,
@@ -262,6 +269,17 @@ describe('POST /api/reservations', () => {
     }));
     expect(insertSpy.mock.calls[1][0][0]).not.toHaveProperty('admin_notes');
     expect(insertSpy.mock.calls[1][0][0]).not.toHaveProperty('customer_locale');
+  });
+
+  it('rejects a client-supplied lower tour price before creating a reservation', async () => {
+    mocks.from.mockImplementation((table: string) => {
+      if (table === 'tours') return createTourLookupQuery();
+      throw new Error('Unexpected write attempt: ' + table);
+    });
+    const response = await POST(createRequest({...validBody, totalPrice: 1}));
+    expect(response.status).toBe(409);
+    expect(mocks.sendTourConfirmationEmails).not.toHaveBeenCalled();
+    expect(mocks.from).not.toHaveBeenCalledWith('reservations');
   });
 
   it('returns rate-limit headers when blocked', async () => {
