@@ -313,7 +313,7 @@
     "Map": {
         "badge": "Explore with useful data",
         "titleTop": "Interactive Map",
-        "titleGradient": "Ghost Nomad",
+        "titleGradient": "Nómada Fantasma",
         "description": "Find useful places in Guatemala: WiFi, stays, transport, banks, docks, and local experiences.",
         "stats": {
             "places": "Places",
@@ -1347,7 +1347,7 @@
         "statusWait": "Awaiting Command...",
         "statusActive": "Ghost Link Active...",
         "inputPlaceholder": "Enter query / request assistance...",
-        "welcomeMessage": "Ghost Nomad Tactical Link initialized. How can I assist your mission today?",
+        "welcomeMessage": "Nómada Fantasma Tactical Link initialized. How can I assist your mission today?",
         "errorMessage": "Communication failure. Link unstable. Retry protocol.",
         "clearTooltip": "Clear logs",
         "closeMenu": "Close chat",
