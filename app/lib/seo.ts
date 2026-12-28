@@ -1,17 +1,60 @@
 import type { Metadata } from 'next';
+
 export const SITE_URL = 'https://nomadafantasma.com';
-export function localizedMetadata(locale: string, path: string, title: string, description: string): Metadata {
+export const BRAND_SOCIAL_IMAGE = '/social/nomada-fantasma-v2.jpg';
+
+type SocialOptions = {
+    title?: string;
+    description?: string;
+    image?: string | null;
+    imageAlt?: string;
+};
+
+function socialImage(path: string, language: 'es' | 'en', candidate?: string | null) {
+    // Use shareable raster covers, never SVG placeholders or insecure URLs.
+    if (candidate?.trim()) {
+        try {
+            const url = new URL(candidate.trim(), SITE_URL);
+            if (url.protocol === 'https:' && /\.(jpe?g|png|webp)$/i.test(url.pathname)) {
+                return { url: url.href };
+            }
+        } catch {
+            // Fall back to a branded card for invalid catalog data.
+        }
+    }
+    const section = /^\/shuttles(?:\/|$)/.test(path)
+        ? 'shuttles'
+        : /^\/rutas-magicas(?:\/|$)/.test(path)
+            ? 'destinos'
+            : null;
+    const asset = section ? `/social/nomada-${section}-${language}-v2.jpg` : BRAND_SOCIAL_IMAGE;
+    return { url: new URL(asset, SITE_URL).href, width: 1200, height: 630, type: 'image/jpeg' };
+}
+
+export function localizedMetadata(
+    locale: string,
+    path: string,
+    title: string,
+    description: string,
+    social: SocialOptions = {},
+): Metadata {
     const language = locale === 'en' ? 'en' : 'es';
     const url = `${SITE_URL}/${language}${path}`;
+    const shareTitle = social.title ?? title;
+    const shareDescription = (social.description ?? description).replace(/\s+/g, ' ').trim();
+    const image = {
+        ...socialImage(path, language, social.image),
+        alt: social.imageAlt ?? shareTitle,
+    };
     return {
         title, description,
         alternates: { canonical: url, languages: { es: `${SITE_URL}/es${path}`, en: `${SITE_URL}/en${path}` } },
         openGraph: {
-            title, description, url, type: 'website', siteName: 'Nómada Fantasma',
+            title: shareTitle, description: shareDescription, url, type: 'website', siteName: 'Nómada Fantasma',
             locale: language === 'en' ? 'en_US' : 'es_GT',
             alternateLocale: language === 'en' ? ['es_GT'] : ['en_US'],
-            images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Nómada Fantasma' }],
+            images: [image],
         },
-        twitter: { card: 'summary_large_image', title, description, images: ['/og-image.jpg'] },
+        twitter: { card: 'summary_large_image', title: shareTitle, description: shareDescription, images: [image] },
     };
 }

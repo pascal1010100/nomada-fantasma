@@ -7,6 +7,7 @@ import ReservationFormWrapper from '@/app/[locale]/rutas-magicas/components/Rese
 import type { BookingOptionConfig as BookingOption } from '@/app/lib/tour-booking-options';
 import type { Database } from '@/types/database.types';
 import type { Metadata } from 'next';
+import { localizedMetadata } from '@/app/lib/seo';
 import { getTranslations } from 'next-intl/server';
 import { findLocalExperience, experienceLocale } from '@/app/lib/local-experiences';
 import { getTourCoverImage } from '@/app/lib/tours';
@@ -35,36 +36,10 @@ export async function generateMetadata({
       ? (tour.description_en ?? tour.description ?? '')
       : (tour.description ?? tour.description_en ?? '');
   const image = getTourCoverImage(tour);
-  const url = `/${locale}/rutas-magicas/lago-atitlan/${pueblo}/tours/${tourSlug}`;
-
-  return {
-    title: `${title} | Nómada Fantasma`,
-    description,
-    alternates: {
-      canonical: url,
-    },
-    openGraph: {
-      type: 'website',
-      title,
-      description,
-      url,
-      siteName: 'Nómada Fantasma',
-      images: [
-        {
-          url: image,
-          width: 1200,
-          height: 630,
-          alt: title,
-        },
-      ],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-      images: [image],
-    },
-  };
+  const route = `/rutas-magicas/lago-atitlan/${pueblo}/tours/${tourSlug}`;
+  return localizedMetadata(locale, route, `${title} | Nómada Fantasma`, description, {
+    title, image, imageAlt: title,
+  });
 }
 
 export default async function TourDetailPage({

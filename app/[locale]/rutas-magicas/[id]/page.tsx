@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { localizedMetadata } from '@/app/lib/seo';
 import type { Route } from '../lib/types';
 import RouteDetailPageClient from './RouteDetailPageClient';
 import { getRecommendedToursFromDB, getTourBySlugFromDB, type SupabaseTour } from '@/app/lib/supabase/tours';
@@ -126,6 +127,28 @@ async function buildRelatedRoutes(currentSlug: string): Promise<Route[]> {
   const relatedTours = await getRecommendedToursFromDB(currentSlug, 3);
 
   return relatedTours.map((tour) => mapTourToRoute(tour));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string; locale: string }> }) {
+  const { id, locale } = await params;
+  const slug = id === '1' ? 'lago-atitlan' : id;
+  const route = `/rutas-magicas/${slug}`;
+  const editorial = getEditorialRouteBySlug(slug);
+  if (editorial) {
+    if (slug === 'lago-atitlan') {
+      return localizedMetadata(locale, route,
+        locale === 'en' ? 'Lake Atitlán | Nómada Fantasma' : 'Lago de Atitlán | Nómada Fantasma',
+        locale === 'en' ? 'Discover towns, routes and local experiences around Lake Atitlán.' : 'Descubre pueblos, rutas y experiencias locales alrededor del Lago de Atitlán.');
+    }
+    return localizedMetadata(locale, route, `${editorial.title} | Nómada Fantasma`, editorial.summary, { image: editorial.coverImage });
+  }
+  const tour = await getTourBySlugFromDB(id);
+  if (!tour) return { robots: { index: false, follow: false } };
+  const title = locale === 'en' ? tour.title_en ?? tour.title : tour.title;
+  const description = locale === 'en' ? tour.description_en ?? tour.description ?? '' : tour.description ?? '';
+  return localizedMetadata(locale, route, `${title} | Nómada Fantasma`, description, {
+    title, image: tour.cover_image ?? tour.cover_image_url ?? tour.images?.[0],
+  });
 }
 
 export default async function RouteDetailPage({ params }: { params: Promise<{ id: string; locale: string }> }) {

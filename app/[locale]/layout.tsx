@@ -9,13 +9,14 @@ import Footer from "../components/layout/Footer";
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { BRAND_SOCIAL_IMAGE, SITE_URL } from "@/app/lib/seo";
 
 const siteDescription =
   "Experiencias locales, rutas, guias y transportes alrededor del Lago de Atitlan.";
 
 // Metadata de la aplicación (Podemos hacer esto dinámico después)
 export const metadata: Metadata = {
-  metadataBase: new URL('https://nomadafantasma.com'),
+  metadataBase: new URL(SITE_URL),
   title: "Nómada Fantasma",
   description: siteDescription,
   keywords: ["Atitlan", "San Pedro", "tours", "guias locales", "shuttles", "experiencias"],
@@ -27,16 +28,17 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    locale: "es_ES", // TODO: Dynamic locale
+    locale: "es_GT",
     url: "https://nomadafantasma.com",
     title: "Nómada Fantasma",
     description: siteDescription,
     siteName: "Nómada Fantasma",
     images: [
       {
-        url: "/og-image.jpg",
+        url: new URL(BRAND_SOCIAL_IMAGE, SITE_URL).href,
         width: 1200,
         height: 630,
+        type: "image/jpeg",
         alt: "Nómada Fantasma",
       },
     ],
@@ -45,7 +47,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Nómada Fantasma",
     description: siteDescription,
-    images: ["/og-image.jpg"],
+    images: [new URL(BRAND_SOCIAL_IMAGE, SITE_URL).href],
     creator: "@nomadafantasma",
   },
 };

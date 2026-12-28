@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { localizedMetadata } from '@/app/lib/seo';
 import { cache } from 'react';
 import { TownTravelGuide } from '../../components/TownTravelGuide';
 import { getToursByPuebloFromDB } from '@/app/lib/supabase/tours';
@@ -28,8 +29,7 @@ export async function generateMetadata({params}:{params:Promise<{pueblo:string;l
  const title=locale==='es'?`${name}: qué hacer y cómo llegar | Nómada Fantasma`:`${name}: things to do and travel guide | Nómada Fantasma`;
  const description=locale==='es'?`${summary}. Descubre experiencias, conexiones y consejos para visitar el Lago de Atitlán.`:`${summary}. Explore experiences, connections and travel tips for Lake Atitlán.`;
  const route=`/rutas-magicas/lago-atitlan/${slug}`;
- const canonical=`https://nomadafantasma.com/${locale}${route}`;
- return {title,description,alternates:{canonical,languages:{es:`https://nomadafantasma.com/es${route}`,en:`https://nomadafantasma.com/en${route}`}},openGraph:{title,description,url:canonical,locale:locale==='es'?'es_GT':'en_US',type:'website',images:town.cover_image?[{url:town.cover_image}]:undefined},twitter:{card:'summary_large_image',title,description}};
+ return localizedMetadata(locale, route, title, description, { title: `${name} | Nómada Fantasma`, description: summary, image: town.cover_image, imageAlt: name });
 }
 export default async function TownPage({ params }: { params: Promise<{ pueblo: string; locale: string }> }) {
   const { pueblo, locale } = await params;
