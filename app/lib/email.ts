@@ -12,9 +12,10 @@ import TourLeadNotification from '../components/emails/TourLeadNotification';
 import TourCancellationNotice from '../components/emails/TourCancellationNotice';
 import TourProviderConfirmationEmail from '../components/emails/TourProviderConfirmationEmail';
 import logger from './logger';
+import { parsePlunkSendResponse, PlunkSendError } from './plunk-response';
 
 // Plunk is the sole transactional email provider.
-const plunkKey = process.env.PLUNK_SECRET_KEY;
+const plunkKey = process.env.PLUNK_SECRET_KEY?.trim();
 type TransactionalMessage = { from: string; to: string[]; subject: string; react: ReactElement; replyTo?: string };
 const plunk = plunkKey ? {
     emails: {
@@ -32,15 +33,13 @@ const plunk = plunkKey ? {
                     }),
                     signal: AbortSignal.timeout(15000),
                 });
-                if (!response.ok) return { data: null, error: { statusCode: response.status, message: 'Plunk rejected email' } };
-                const result = await response.json() as { success?: boolean; data?: { emails?: { email: string; status: string }[] } };
-                const emails = result.data?.emails;
-                if (!result.success || !emails || emails.length !== message.to.length || !emails.every(email => email.status === 'queued' && email.email)) {
-                    return { data: null, error: new Error('Plunk did not acknowledge all recipients') };
-                }
-                return { data: { id: emails[0].email }, error: null };
-            } catch {
-                return { data: null, error: new Error('Plunk send failed') };
+                return { data: await parsePlunkSendResponse(response, message.to.length), error: null };
+            } catch (error) {
+                const safeError = error instanceof PlunkSendError
+                    ? error
+                    : new PlunkSendError('No se pudo completar la conexión con Plunk. Revisa la actividad antes de reenviar.');
+                logger.warn('[email:plunk]', safeError.message);
+                return { data: null, error: safeError };
             }
         },
     },

@@ -958,7 +958,7 @@ export default function RecepcionRequestsPage() {
                 { label: 'No disponible', template: 'not_available' },
             ];
         }
-        if (status === 'confirmed') {
+        if (status === 'confirmed' || (status === 'completed' && item.kind === 'shuttle' && item.paymentStatus === 'paid')) {
             return [{ label: 'Enviar confirmación', template: 'booking_confirmed' }];
         }
         return [];
@@ -995,7 +995,7 @@ export default function RecepcionRequestsPage() {
                 confirmLabel: 'Confirmar y enviar correo',
                 modalStatus: 'confirmed',
                 showNoteInput: true,
-                initialNote: 'Reserva confirmada y correo final enviado automáticamente',
+                initialNote: 'Reserva confirmada. Se intentará enviar el correo final al cliente.',
                 noteRequired: false,
                 noteMinLength: 0,
             });
@@ -1190,7 +1190,7 @@ export default function RecepcionRequestsPage() {
                       ? 'Correo de no disponibilidad enviado'
                       : template === 'availability_confirmed'
                         ? 'Correo de disponibilidad enviado'
-                        : 'Correo de confirmación enviado';
+                        : 'Confirmación aceptada por Plunk';
 
             if (payload?.simulated) {
                 pushToast(

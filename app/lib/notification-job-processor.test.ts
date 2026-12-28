@@ -55,12 +55,17 @@ function createSingleSelectQuery(result: unknown) {
   };
 }
 
-function createUpdateQuery(updateSpy: ReturnType<typeof vi.fn>) {
-  return {
-    update: updateSpy.mockReturnValue({
-      eq: vi.fn().mockResolvedValue({ error: null }),
-    }),
+function createUpdateQuery(updateSpy: ReturnType<typeof vi.fn>, data: unknown = { id: 'job-1' }, error: unknown = null) {
+  const result = { data, error };
+  const query = {
+    eq: vi.fn().mockReturnThis(),
+    lte: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue(result),
+    // Non-returning Supabase updates resolve the chain itself.
+    then: (resolve: (value: typeof result) => void) => Promise.resolve(result).then(resolve),
   };
+  return { update: updateSpy.mockReturnValue(query) };
 }
 
 describe('processDueNotificationJobs', () => {
@@ -84,6 +89,8 @@ describe('processDueNotificationJobs', () => {
       attempts: 1,
       max_attempts: 5,
       payload: {},
+      last_error: '{"statusCode":429,"message":"rate limited"}',
+      provider_message_id: null,
     }];
 
     mocks.sendShuttleInitialNotificationEmail.mockResolvedValue({
@@ -160,4 +167,71 @@ describe('processDueNotificationJobs', () => {
       triggeredBy: 'notification_worker',
     }));
   });
+  const baseJob = {
+    id: 'job-1', request_kind: 'shuttle', request_id: 'booking-1',
+    recipient_type: 'customer', recipient_email: 'customer@example.com',
+    template: 'booking_received_customer', status: 'pending', attempts: 0,
+    max_attempts: 5, payload: {}, last_error: null, provider_message_id: null,
+  };
+
+  function setupWorker(job: Record<string, unknown>, booking: Record<string, unknown>, claimData: unknown = { id: 'job-1' }, persistError: unknown = null) {
+    const claimSpy = vi.fn();
+    const resultSpy = vi.fn();
+    let calls = 0;
+    mocks.from.mockImplementation((table: string) => {
+      if (table === 'notification_jobs') {
+        calls += 1;
+        if (calls === 1) return createJobSelectQuery([job]);
+        if (calls === 2) return createUpdateQuery(claimSpy, claimData);
+        return createUpdateQuery(resultSpy, persistError ? null : { id: 'job-1' }, persistError);
+      }
+      if (table === 'shuttle_bookings') return createSingleSelectQuery({ data: booking, error: null });
+      throw new Error(`Unexpected table ${table}`);
+    });
+    return { claimSpy, resultSpy };
+  }
+
+  it('does not send when another worker won the claim', async () => {
+    const { resultSpy } = setupWorker(baseJob, {}, null);
+    expect(await processDueNotificationJobs(5)).toMatchObject({ sent: 0, skipped: 1 });
+    expect(mocks.sendShuttleInitialNotificationEmail).not.toHaveBeenCalled();
+    expect(resultSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { travel_date: '2000-01-01', status: 'processing' },
+    { travel_date: '2099-01-01', status: 'confirmed' },
+  ])('cancels obsolete initial notices without sending ($status $travel_date)', async (booking) => {
+    const { resultSpy } = setupWorker(baseJob, booking);
+    expect(await processDueNotificationJobs(5)).toMatchObject({ sent: 0, skipped: 1 });
+    expect(mocks.sendShuttleInitialNotificationEmail).not.toHaveBeenCalled();
+    expect(resultSpy).toHaveBeenCalledWith(expect.objectContaining({ status: 'cancelled' }));
+  });
+
+  it.each([
+    '{"statusCode":401}', '{"statusCode":403}', 'Plunk send failed',
+  ])('blocks authentication failures and ambiguous prior outcomes without resending (%s)', async (last_error) => {
+    const { resultSpy } = setupWorker({ ...baseJob, status: 'failed', attempts: 1, last_error }, {});
+    expect(await processDueNotificationJobs(5)).toMatchObject({ sent: 0, failed: 1 });
+    expect(mocks.sendShuttleInitialNotificationEmail).not.toHaveBeenCalled();
+    expect(resultSpy).toHaveBeenCalledWith(expect.objectContaining({ status: 'failed', max_attempts: 2 }));
+  });
+
+  it('does not requeue a provider-accepted message when database persistence fails', async () => {
+    const { resultSpy } = setupWorker(baseJob, { travel_date: '2099-01-01', status: 'pending' }, { id: 'job-1' }, new Error('Database unavailable'));
+    mocks.sendShuttleInitialNotificationEmail.mockResolvedValue({ success: true, id: 'mail-1', subject: 'Booking received' });
+    expect(await processDueNotificationJobs(5)).toMatchObject({ sent: 0, failed: 1 });
+    expect(mocks.sendShuttleInitialNotificationEmail).toHaveBeenCalledTimes(1);
+    expect(resultSpy).toHaveBeenCalledTimes(1);
+    expect(resultSpy).toHaveBeenCalledWith(expect.objectContaining({ status: 'sent', provider_message_id: 'mail-1' }));
+    expect(mocks.recordInternalNotification).not.toHaveBeenCalled();
+  });
+
+  it('records a new auth rejection as failed and stops automatic retries', async () => {
+    const { resultSpy } = setupWorker(baseJob, { travel_date: '2099-01-01', status: 'pending' });
+    mocks.sendShuttleInitialNotificationEmail.mockResolvedValue({ success: false, subject: 'Booking received', error: { statusCode: 401 } });
+    expect(await processDueNotificationJobs(5)).toMatchObject({ sent: 0, failed: 1 });
+    expect(resultSpy).toHaveBeenCalledWith(expect.objectContaining({ status: 'failed', max_attempts: 1 }));
+  });
+
 });
