@@ -20,6 +20,8 @@ type NotificationJobRow = {
   attempts: number;
   max_attempts: number;
   payload: Record<string, unknown> | null;
+  last_error: string | null;
+  provider_message_id: string | null;
 };
 
 type ProcessNotificationJobsResult = {
@@ -34,6 +36,28 @@ function getErrorMessage(error: unknown, fallback = 'Unknown notification job er
   if (typeof error === 'string' && error.trim()) return error;
   if (error) return JSON.stringify(error);
   return fallback;
+}
+
+// Only a definitive provider rate-limit rejection is safe to resend automatically.
+// For authentication failures and ambiguous outcomes, retain a failed job for review.
+function isSafeRetry(error: unknown): boolean {
+  if (typeof error === 'string') {
+    try { return isSafeRetry(JSON.parse(error)); } catch { return false; }
+  }
+  return !!error && typeof error === 'object' &&
+    (error as { statusCode?: unknown }).statusCode === 429;
+}
+
+class ObsoleteNotification extends Error {}
+
+function ensureCurrentBooking(date: unknown, status: unknown): void {
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guatemala' }).format(new Date());
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new ObsoleteNotification('Initial notification cancelled: booking travel date unavailable.');
+  }
+  if (date < today || ['confirmed', 'completed', 'cancelled', 'canceled'].includes(String(status))) {
+    throw new ObsoleteNotification('Initial notification cancelled: booking is past or already resolved.');
+  }
 }
 
 function getNextRetryAt(attempts: number): string {
@@ -67,6 +91,7 @@ async function sendTourOrGuideJob(job: NotificationJobRow) {
   }
 
   const reservation = reservationResult.data;
+  ensureCurrentBooking(reservation.date, reservation.status);
   const metadata = parseRequestMetadata(typeof reservation.admin_notes === 'string' ? reservation.admin_notes : null);
   const locale = normalizeLocale(
     typeof reservation.customer_locale === 'string' ? reservation.customer_locale : metadata.locale
@@ -124,6 +149,7 @@ async function sendShuttleJob(job: NotificationJobRow) {
   }
 
   const shuttle = shuttleResult.data;
+  ensureCurrentBooking(shuttle.travel_date, shuttle.status);
   const metadata = parseRequestMetadata(typeof shuttle.admin_notes === 'string' ? shuttle.admin_notes : null);
   const locale = normalizeLocale(
     typeof shuttle.customer_locale === 'string' ? shuttle.customer_locale : metadata.locale
@@ -161,7 +187,7 @@ async function dispatchNotificationJob(job: NotificationJobRow) {
   return sendTourOrGuideJob(job);
 }
 
-async function markProcessing(job: NotificationJobRow, attempts: number): Promise<void> {
+async function markProcessing(job: NotificationJobRow, attempts: number): Promise<boolean> {
   const result = await supabaseAdmin
     .from('notification_jobs' as never)
     .update({
@@ -170,9 +196,16 @@ async function markProcessing(job: NotificationJobRow, attempts: number): Promis
       locked_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     } as never)
-    .eq('id', job.id);
+    .eq('id', job.id)
+    .eq('status', job.status)
+    .eq('attempts', job.attempts)
+    .eq('max_attempts', job.max_attempts)
+    .lte('scheduled_at', new Date().toISOString())
+    .select('id')
+    .maybeSingle();
 
   if (result.error) throw result.error;
+  return Boolean(result.data);
 }
 
 async function markResult(
@@ -183,6 +216,7 @@ async function markResult(
   const now = new Date().toISOString();
   const errorMessage = result.success ? null : getErrorMessage(result.error, 'No se pudo enviar el email.');
   const nextStatus = result.success ? 'sent' : 'failed';
+  const retryable = !result.success && !result.id && isSafeRetry(result.error);
   const updateResult = await supabaseAdmin
     .from('notification_jobs' as never)
     .update({
@@ -191,13 +225,20 @@ async function markResult(
       provider_message_id: result.id ?? null,
       last_error: errorMessage,
       processed_at: result.success ? now : null,
-      scheduled_at: result.success ? now : getNextRetryAt(attempts),
+      scheduled_at: retryable ? getNextRetryAt(attempts) : now,
+      ...(!result.success && !retryable ? { max_attempts: attempts } : {}),
       locked_at: null,
       updated_at: now,
     } as never)
-    .eq('id', job.id);
+    .eq('id', job.id)
+    .eq('status', 'processing')
+    .eq('attempts', attempts)
+    .select('id')
+    .maybeSingle();
 
-  if (updateResult.error) throw updateResult.error;
+  if (updateResult.error || !updateResult.data) {
+    throw updateResult.error || new Error('Notification claim changed before persisting the result.');
+  }
 
   await recordInternalNotification({
     requestKind: job.request_kind,
@@ -213,29 +254,33 @@ async function markResult(
   });
 }
 
-async function markFailed(job: NotificationJobRow, attempts: number, error: unknown): Promise<void> {
+async function finishWithoutSending(job: NotificationJobRow, attempts: number, error: unknown, obsolete = false): Promise<void> {
+  const now = new Date().toISOString();
   const errorMessage = getErrorMessage(error);
   const updateResult = await supabaseAdmin
     .from('notification_jobs' as never)
     .update({
-      status: 'failed',
+      status: obsolete ? 'cancelled' : 'failed',
       last_error: errorMessage,
-      scheduled_at: getNextRetryAt(attempts),
+      // Cap retries without inventing a successful send or increasing the attempt counter.
+      max_attempts: attempts,
+      scheduled_at: now,
+      processed_at: obsolete ? now : null,
       locked_at: null,
-      updated_at: new Date().toISOString(),
+      updated_at: now,
     } as never)
-    .eq('id', job.id);
+    .eq('id', job.id)
+    .eq('status', 'processing')
+    .eq('attempts', attempts);
 
-  if (updateResult.error) {
-    logger.error('Unable to mark notification job failed:', updateResult.error);
-  }
+  if (updateResult.error) throw updateResult.error;
 }
 
 export async function processDueNotificationJobs(limit = 20): Promise<ProcessNotificationJobsResult> {
   const now = new Date().toISOString();
   const queryResult = await supabaseAdmin
     .from('notification_jobs' as never)
-    .select('id, request_kind, request_id, recipient_type, recipient_email, template, status, attempts, max_attempts, payload')
+    .select('id, request_kind, request_id, recipient_type, recipient_email, template, status, attempts, max_attempts, payload, last_error, provider_message_id')
     .in('status', ['pending', 'failed'])
     .lte('scheduled_at', now)
     .order('scheduled_at', { ascending: true })
@@ -258,15 +303,52 @@ export async function processDueNotificationJobs(limit = 20): Promise<ProcessNot
   for (const job of jobs) {
     const attempts = job.attempts + 1;
     try {
-      await markProcessing(job, attempts);
-      const result = await dispatchNotificationJob(job);
+      if (!(await markProcessing(job, attempts))) {
+        summary.skipped += 1;
+        continue;
+      }
+    } catch (error) {
+      logger.error('Unable to claim notification job:', error);
+      summary.skipped += 1;
+      continue;
+    }
+
+    summary.processed += 1;
+    // A previous timeout, authentication failure or unknown acknowledgment is not proof
+    // that no message was delivered. Require operator reconciliation, not blind replay.
+    if (job.status === 'failed' && (job.provider_message_id || !isSafeRetry(job.last_error))) {
+      try {
+        await finishWithoutSending(job, attempts, job.last_error || 'Previous delivery outcome requires review.');
+      } catch (error) {
+        logger.error('Unable to block notification job:', error);
+      }
+      summary.failed += 1;
+      continue;
+    }
+
+    let result: Awaited<ReturnType<typeof dispatchNotificationJob>>;
+    try {
+      result = await dispatchNotificationJob(job);
+    } catch (error) {
+      const obsolete = error instanceof ObsoleteNotification;
+      try {
+        await finishWithoutSending(job, attempts, error, obsolete);
+      } catch (persistError) {
+        logger.error('Unable to finalize notification job:', persistError);
+      }
+      if (obsolete) summary.skipped += 1;
+      else summary.failed += 1;
+      continue;
+    }
+
+    try {
       await markResult(job, attempts, result);
-      summary.processed += 1;
       if (result.success) summary.sent += 1;
       else summary.failed += 1;
     } catch (error) {
-      await markFailed(job, attempts, error);
-      summary.processed += 1;
+      // Preserve processing instead of reverting to failed after a potentially
+      // accepted message. A human must reconcile the provider activity first.
+      logger.error('Notification outcome requires reconciliation:', error);
       summary.failed += 1;
     }
   }
