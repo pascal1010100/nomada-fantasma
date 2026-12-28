@@ -92,7 +92,7 @@ type InternalResponse = {
 };
 type NoteQuality = 'strong' | 'weak' | 'risk';
 type ToastKind = 'success' | 'error' | 'info';
-type ManualEmailTemplate = 'payment_instructions' | 'not_available' | 'booking_confirmed';
+type ManualEmailTemplate = 'payment_instructions' | 'not_available' | 'booking_confirmed' | 'availability_confirmed';
 type ProviderEmailTemplate = 'provider_confirmation';
 type PaymentDraft = { key: string; url: string; reviewed: boolean; pickupTime?: string; connection?: string; dropoff?: string };
 type ToastMessage = {
@@ -321,6 +321,7 @@ function getNotificationRecipientLabel(type: InternalRequestItem['notifications'
 
 function getNotificationTemplateLabel(template: string): string {
     if (template === 'payment_instructions') return 'Pago';
+    if (template === 'availability_confirmed') return 'Disponibilidad y horario';
     if (template === 'booking_received_ops') return 'Aviso operativo de solicitud';
     if (template === 'booking_confirmed') return 'Confirmación';
     if (template === 'booking_confirmed_provider') return 'Confirmación proveedor';
@@ -633,6 +634,7 @@ export default function RecepcionRequestsPage() {
     const [emailActionLoadingId, setEmailActionLoadingId] = useState<string | null>(null);
     const [paymentActionLoadingId, setPaymentActionLoadingId] = useState<string | null>(null);
     const [paymentDraft, setPaymentDraft] = useState<PaymentDraft | null>(null);
+    const [availabilityDraft, setAvailabilityDraft] = useState<{ key: string; time: string; reviewed: boolean } | null>(null);
     const [quoteDrafts, setQuoteDrafts] = useState<Record<string, { amount: string; reviewed: boolean }>>({});
     const [quoteSaving, setQuoteSaving] = useState<string | null>(null);
     const [reviewLinks, setReviewLinks] = useState<Record<string, string>>({});
@@ -951,6 +953,7 @@ export default function RecepcionRequestsPage() {
     const getEmailActions = (item: InternalRequestItem, status: RequestStatus): Array<{ label: string; template: ManualEmailTemplate }> => {
         if (status === 'processing') {
             return [
+                ...(item.kind === 'shuttle' && canRequestRecurrentePayment(item.paymentStatus) ? [{ label: 'Avisar disponibilidad', template: 'availability_confirmed' as const }] : []),
                 ...(canRequestRecurrentePayment(item.paymentStatus) ? [{ label: 'Preparar pago', template: 'payment_instructions' as const }] : []),
                 { label: 'No disponible', template: 'not_available' },
             ];
@@ -1126,7 +1129,11 @@ export default function RecepcionRequestsPage() {
         finally { setQuoteSaving(null); }
     };
 
-    const sendCustomerEmail = async (item: InternalRequestItem, template: ManualEmailTemplate, payment?: { url: string; amount: number; reviewed: boolean; pickupTime?: string; connection?: string; dropoff?: string }) => {
+    const sendCustomerEmail = async (item: InternalRequestItem, template: ManualEmailTemplate, payment?: { url: string; amount: number; reviewed: boolean; pickupTime?: string; connection?: string; dropoff?: string }, availability?: { time: string; reviewed: boolean }) => {
+        if (template === 'availability_confirmed' && (!availability?.reviewed || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(availability.time))) {
+            pushToast('error', 'Revisa la disponibilidad', 'Confirma la hora de salida y el destinatario antes de enviar.');
+            return;
+        }
         if (template === 'payment_instructions' && (!payment || !payment.reviewed || !normalizeRecurrentePaymentUrl(payment.url))) {
             pushToast('error', 'Revisa el pago', 'Necesitas un enlace real de Recurrente y confirmar el importe antes de enviar.');
             return;
@@ -1154,6 +1161,7 @@ export default function RecepcionRequestsPage() {
                     id: item.id,
                     template,
                     ...(payment ? { paymentUrl: payment.url, expectedAmount: payment.amount, paymentReviewed: payment.reviewed, pickupTime: payment.pickupTime, connection: payment.connection, dropoff: payment.dropoff } : {}),
+                    ...(availability ? { confirmedDepartureTime: availability.time, availabilityReviewed: availability.reviewed } : {}),
                 }),
             });
 
@@ -1180,7 +1188,9 @@ export default function RecepcionRequestsPage() {
                     ? 'Correo de pago enviado'
                     : template === 'not_available'
                       ? 'Correo de no disponibilidad enviado'
-                      : 'Correo de confirmación enviado';
+                      : template === 'availability_confirmed'
+                        ? 'Correo de disponibilidad enviado'
+                        : 'Correo de confirmación enviado';
 
             if (payload?.simulated) {
                 pushToast(
@@ -1191,6 +1201,7 @@ export default function RecepcionRequestsPage() {
             } else {
                 pushToast('success', successTitle, item.customerEmail);
                 if (template === 'payment_instructions') setPaymentDraft(null);
+                if (template === 'availability_confirmed') setAvailabilityDraft(null);
             }
             await fetchRequests();
         } catch (requestError) {
@@ -1721,6 +1732,7 @@ export default function RecepcionRequestsPage() {
                     const isLocalExperience = item.kind === 'tour' && Boolean(findLocalExperience(item.serviceSlug ?? undefined));
                     const quoteDraft = quoteDrafts[item.id] ?? { amount: '', reviewed: false };
                     const activePaymentDraft = paymentDraft?.key === itemKey ? paymentDraft : null;
+                    const activeAvailabilityDraft = availabilityDraft?.key === itemKey ? availabilityDraft : null;
                     const activeReviewLink = reviewLinks[itemKey];
                     const reviewedPaymentUrl = normalizeRecurrentePaymentUrl(activePaymentDraft?.url);
                     const providerNotification = getLatestProviderNotification(item);
@@ -1901,8 +1913,10 @@ export default function RecepcionRequestsPage() {
                                                             key={emailKey}
                                                             type="button"
                                                             onClick={() => action.template === 'payment_instructions'
-                                                                ? setPaymentDraft({ key: itemKey, url: '', reviewed: false })
-                                                                : sendCustomerEmail(item, action.template)}
+                                                                ? (setAvailabilityDraft(null), setPaymentDraft({ key: itemKey, url: '', reviewed: false }))
+                                                                : action.template === 'availability_confirmed'
+                                                                    ? (setPaymentDraft(null), setAvailabilityDraft({ key: itemKey, time: '', reviewed: false }))
+                                                                    : sendCustomerEmail(item, action.template)}
                                                             disabled={Boolean(emailActionLoadingId) || authLoading || hasTestEmail || (action.template === 'payment_instructions' && !paymentQuote)}
                                                             title={hasTestEmail ? 'Esta reserva usa un correo de prueba. Usa un correo real para enviar.' : undefined}
                                                             className="min-w-[118px] rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-left text-sm leading-snug text-emerald-800 transition hover:border-emerald-400/40 disabled:opacity-50 dark:text-emerald-100"
@@ -1920,6 +1934,22 @@ export default function RecepcionRequestsPage() {
                                                     </span>
                                                 ) : null}
                                             </div>
+                                            {activeAvailabilityDraft && normalizedStatus === 'processing' && item.kind === 'shuttle' && canRequestRecurrentePayment(item.paymentStatus) ? (
+                                                <div className="mt-3 space-y-3 rounded-xl border border-border bg-background p-3">
+                                                    <p className="text-sm font-semibold">Aviso de disponibilidad y horario</p>
+                                                    <p className="break-all text-xs text-muted-foreground">Destinatario: {item.customerEmail}. Se pide al cliente confirmar el horario. No se solicita pago ni se confirma la reserva.</p>
+                                                    <label className="block text-sm font-medium">Hora de salida confirmada (Guatemala)
+                                                        <input type="time" value={activeAvailabilityDraft.time} onChange={event => setAvailabilityDraft({ ...activeAvailabilityDraft, time: event.target.value, reviewed: false })} className="mt-1 block w-full rounded-lg border border-border bg-background p-2 text-sm" />
+                                                    </label>
+                                                    <label className="flex items-start gap-2 text-sm">
+                                                        <input type="checkbox" checked={activeAvailabilityDraft.reviewed} onChange={event => setAvailabilityDraft({ ...activeAvailabilityDraft, reviewed: event.target.checked })} disabled={!activeAvailabilityDraft.time} className="mt-1" /> Confirmé disponibilidad, hora de salida y destinatario.
+                                                    </label>
+                                                    <div className="flex flex-wrap gap-2">
+                                                        <button type="button" onClick={() => void sendCustomerEmail(item, 'availability_confirmed', undefined, activeAvailabilityDraft)} disabled={!activeAvailabilityDraft.time || !activeAvailabilityDraft.reviewed || Boolean(emailActionLoadingId) || authLoading || isTestEmail(item.customerEmail)} className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm font-medium text-emerald-800 disabled:opacity-50 dark:text-emerald-100">Enviar aviso de disponibilidad</button>
+                                                        <button type="button" onClick={() => setAvailabilityDraft(null)} disabled={Boolean(emailActionLoadingId)} className="rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground">Cerrar</button>
+                                                    </div>
+                                                </div>
+                                            ) : null}
                                             {normalizedStatus === 'processing' && canRequestRecurrentePayment(item.paymentStatus) && !paymentQuote ? (
                                                 item.kind === 'tour' ? <div className="mt-3 space-y-3 rounded-xl border border-border bg-background p-3">
                                                     <label className="block text-sm font-medium">Total del servicio (GTQ, antes del 12% de tarjeta)
