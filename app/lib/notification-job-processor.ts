@@ -41,6 +41,25 @@ function getNextRetryAt(attempts: number): string {
   return new Date(Date.now() + waitSeconds * 1000).toISOString();
 }
 
+class ObsoleteNotificationError extends Error {}
+
+function assertBookingStillRelevant(date: unknown, status: unknown): void {
+  const today = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'America/Guatemala', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date());
+  if (status === 'cancelled' || status === 'completed' ||
+      (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && date < today)) {
+    throw new ObsoleteNotificationError('Booking is no longer eligible for initial notification.');
+  }
+}
+
+function isSafeToRetry(error: unknown): boolean {
+  // Only a confirmed provider rejection due to rate limiting is automatically retryable.
+  // Authentication errors, timeouts and ambiguous acknowledgements require reconciliation.
+  return Boolean(error && typeof error === 'object' &&
+    'statusCode' in error && error.statusCode === 429);
+}
+
 function getTourJobLabel(job: NotificationJobRow): 'tour_customer' | 'tour_admin' | 'tour_agency' | 'guide_customer' | 'guide_admin' | 'guide_agency' {
   return `${job.request_kind}_${job.recipient_type}` as ReturnType<typeof getTourJobLabel>;
 }
@@ -67,6 +86,7 @@ async function sendTourOrGuideJob(job: NotificationJobRow) {
   }
 
   const reservation = reservationResult.data;
+  assertBookingStillRelevant(reservation.date, reservation.status);
   const metadata = parseRequestMetadata(typeof reservation.admin_notes === 'string' ? reservation.admin_notes : null);
   const locale = normalizeLocale(
     typeof reservation.customer_locale === 'string' ? reservation.customer_locale : metadata.locale
@@ -124,6 +144,7 @@ async function sendShuttleJob(job: NotificationJobRow) {
   }
 
   const shuttle = shuttleResult.data;
+  assertBookingStillRelevant(shuttle.travel_date, shuttle.status);
   const metadata = parseRequestMetadata(typeof shuttle.admin_notes === 'string' ? shuttle.admin_notes : null);
   const locale = normalizeLocale(
     typeof shuttle.customer_locale === 'string' ? shuttle.customer_locale : metadata.locale
@@ -161,7 +182,7 @@ async function dispatchNotificationJob(job: NotificationJobRow) {
   return sendTourOrGuideJob(job);
 }
 
-async function markProcessing(job: NotificationJobRow, attempts: number): Promise<void> {
+async function markProcessing(job: NotificationJobRow, attempts: number): Promise<boolean> {
   const result = await supabaseAdmin
     .from('notification_jobs' as never)
     .update({
@@ -170,9 +191,15 @@ async function markProcessing(job: NotificationJobRow, attempts: number): Promis
       locked_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     } as never)
-    .eq('id', job.id);
+    .eq('id', job.id)
+    .eq('status', job.status)
+    .eq('attempts', job.attempts)
+    .lte('scheduled_at', new Date().toISOString())
+    .select('id')
+    .maybeSingle();
 
   if (result.error) throw result.error;
+  return Boolean(result.data);
 }
 
 async function markResult(
@@ -187,6 +214,7 @@ async function markResult(
     .from('notification_jobs' as never)
     .update({
       status: nextStatus,
+      ...(!result.success && !isSafeToRetry(result.error) ? { max_attempts: attempts } : {}),
       subject: result.subject,
       provider_message_id: result.id ?? null,
       last_error: errorMessage,
@@ -218,7 +246,8 @@ async function markFailed(job: NotificationJobRow, attempts: number, error: unkn
   const updateResult = await supabaseAdmin
     .from('notification_jobs' as never)
     .update({
-      status: 'failed',
+      status: error instanceof ObsoleteNotificationError ? 'cancelled' : 'failed',
+      max_attempts: attempts,
       last_error: errorMessage,
       scheduled_at: getNextRetryAt(attempts),
       locked_at: null,
@@ -258,14 +287,36 @@ export async function processDueNotificationJobs(limit = 20): Promise<ProcessNot
   for (const job of jobs) {
     const attempts = job.attempts + 1;
     try {
-      await markProcessing(job, attempts);
-      const result = await dispatchNotificationJob(job);
+      if (!(await markProcessing(job, attempts))) {
+        summary.skipped += 1;
+        continue;
+      }
+    } catch (error) {
+      logger.error('Unable to claim notification job:', error);
+      summary.skipped += 1;
+      continue;
+    }
+
+    let result: Awaited<ReturnType<typeof dispatchNotificationJob>>;
+    try {
+      result = await dispatchNotificationJob(job);
+    } catch (error) {
+      await markFailed(job, attempts, error);
+      summary.processed += 1;
+      if (error instanceof ObsoleteNotificationError) summary.skipped += 1;
+      else summary.failed += 1;
+      continue;
+    }
+
+    try {
       await markResult(job, attempts, result);
       summary.processed += 1;
       if (result.success) summary.sent += 1;
       else summary.failed += 1;
     } catch (error) {
-      await markFailed(job, attempts, error);
+      // The provider may already have accepted this email. Never requeue it
+      // just because writing the result or audit trail failed.
+      logger.error('Notification outcome needs reconciliation:', error);
       summary.processed += 1;
       summary.failed += 1;
     }
