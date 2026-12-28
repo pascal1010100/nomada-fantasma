@@ -18,7 +18,7 @@ import type { Database } from '@/types/database.types';
 import { prepareShuttleReview } from '@/app/lib/shuttle-payment-review';
 
 type RequestKind = 'tour' | 'guide' | 'shuttle';
-type ManualTemplate = 'payment_instructions' | 'not_available' | 'booking_confirmed' | 'provider_confirmation';
+type ManualTemplate = 'payment_instructions' | 'not_available' | 'booking_confirmed' | 'provider_confirmation' | 'availability_confirmed';
 type ReservationRow = Database['public']['Tables']['reservations']['Row'];
 type ShuttleBookingRow = Database['public']['Tables']['shuttle_bookings']['Row'];
 
@@ -36,7 +36,7 @@ type GuidePriceDetails = {
   priceLabelOverride?: string;
 };
 
-const TEMPLATE_WHITELIST: ManualTemplate[] = ['payment_instructions', 'not_available', 'booking_confirmed', 'provider_confirmation'];
+const TEMPLATE_WHITELIST: ManualTemplate[] = ['payment_instructions', 'not_available', 'booking_confirmed', 'provider_confirmation', 'availability_confirmed'];
 
 type ProviderContext = {
   email: string | null;
@@ -357,6 +357,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'template inválido.' }, { status: 400 });
     }
 
+    const confirmedDepartureTime = typeof body?.confirmedDepartureTime === 'string' ? body.confirmedDepartureTime : undefined;
+    if (template === 'availability_confirmed' && (kind !== 'shuttle' || !confirmedDepartureTime || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(confirmedDepartureTime) || body?.availabilityReviewed !== true)) {
+      return NextResponse.json({ error: 'Confirma disponibilidad y una hora de salida válida para el shuttle.' }, { status: 400 });
+    }
+
     const paymentUrl = template === 'payment_instructions' ? normalizeRecurrentePaymentUrl(body?.paymentUrl) : null;
     if (template === 'payment_instructions' && (!paymentUrl || body?.paymentReviewed !== true)) {
       return NextResponse.json({ error: 'Debes proporcionar y revisar un enlace de pago real de Recurrente.' }, { status: 400 });
@@ -599,6 +604,9 @@ export async function POST(request: Request) {
     }
 
     const shuttle = shuttleResult.data;
+    if (template === 'availability_confirmed' && (shuttle.status !== 'processing' || !canRequestRecurrentePayment(shuttle.payment_status))) {
+      return NextResponse.json({ error: 'El aviso requiere una reserva en gestión sin pago solicitado.' }, { status: 409 });
+    }
     if ((template === 'booking_confirmed' || template === 'provider_confirmation') && (shuttle.payment_status !== 'paid' || !['confirmed', 'completed'].includes(shuttle.status ?? ''))) {
       return NextResponse.json({ error: 'Solo se puede notificar una confirmación de shuttle pagado y confirmado.' }, { status: 409 });
     }
@@ -712,6 +720,7 @@ export async function POST(request: Request) {
       paymentOptions: quote && reviewUrl ? getPaymentOptions(locale, reviewUrl, quote) : undefined,
       travelTime: shuttle.travel_time,
       pickupLocation: shuttle.pickup_location,
+      confirmedDepartureTime: template === 'availability_confirmed' ? confirmedDepartureTime : undefined,
     });
 
     const emailResult = await sendManualCustomerEmail({

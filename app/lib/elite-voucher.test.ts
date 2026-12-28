@@ -75,6 +75,15 @@ describe('Elite Voucher Logic (buildCustomerActionEmail)', () => {
     });
 
     describe('Template Variations', () => {
+        it('uses an availability subject rather than final confirmation for shuttles', () => {
+            const result = buildCustomerActionEmail({
+                ...baseData, template: 'availability_confirmed', kind: 'shuttle', locale: 'en-US',
+                confirmedDepartureTime: '09:00', pickupLocation: 'Hotel Atitlan',
+            });
+            expect(result.subject).toBe('Shuttle availability and departure time: Test Adventure');
+            expect(result.react).toBeDefined();
+        });
+
         it('should handle payment instructions subject correctly', () => {
             const result = buildCustomerActionEmail({
                 ...baseData,

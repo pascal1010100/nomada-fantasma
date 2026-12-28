@@ -216,6 +216,49 @@ describe('POST /api/internal/requests/send-email', () => {
     }));
   });
 
+  it('sends a reviewed shuttle availability notice without requesting or marking payment', async () => {
+    const updateSpy = vi.fn();
+    const shuttle = {
+      id: 'shuttle-1', customer_name: 'Shuttle Customer', customer_email: 'customer@nomadafantasma.com',
+      route_origin: 'San Pedro La Laguna', route_destination: 'Antigua Guatemala',
+      travel_date: '2099-05-05', travel_time: '09:30', passengers: 4, pickup_location: 'Hotel Unit',
+      type: 'shared', price: 200, status: 'processing', payment_status: 'unpaid',
+      customer_locale: 'es', admin_notes: '[[meta:locale=es]]',
+    };
+    let calls = 0;
+    mocks.from.mockImplementation(() => ++calls === 1
+      ? createSingleSelectQuery({ data: shuttle, error: null })
+      : createUpdateQuery({ error: null }, updateSpy));
+    const response = await POST(createRequest({
+      kind: 'shuttle', id: 'shuttle-1', template: 'availability_confirmed',
+      confirmedDepartureTime: '09:00', availabilityReviewed: true,
+    }));
+    expect(response.status).toBe(200);
+    expect(mocks.buildCustomerActionEmail).toHaveBeenCalledWith(expect.objectContaining({
+      template: 'availability_confirmed', confirmedDepartureTime: '09:00',
+      travelTime: '09:30', pickupLocation: 'Hotel Unit', paymentOptions: undefined,
+    }));
+    expect(mocks.sendManualCustomerEmail).toHaveBeenCalledWith(expect.objectContaining({
+      to: 'customer@nomadafantasma.com', label: 'manual_availability_confirmed_shuttle',
+    }));
+    expect(mocks.recordInternalNotification).toHaveBeenCalledWith(expect.objectContaining({
+      template: 'availability_confirmed', deliveryStatus: 'sent',
+    }));
+    expect(mocks.prepareShuttleReview).not.toHaveBeenCalled();
+    expect(updateSpy).toHaveBeenCalledWith(expect.objectContaining({ email_delivery_status: 'sent' }));
+    expect(updateSpy.mock.calls[0][0]).not.toHaveProperty('payment_status');
+    expect(updateSpy.mock.calls[0][0]).not.toHaveProperty('status');
+  });
+
+  it('rejects availability notices without a reviewed valid departure time', async () => {
+    const response = await POST(createRequest({
+      kind: 'shuttle', id: 'shuttle-1', template: 'availability_confirmed',
+      confirmedDepartureTime: '25:00', availabilityReviewed: true,
+    }));
+    expect(response.status).toBe(400);
+    expect(mocks.sendManualCustomerEmail).not.toHaveBeenCalled();
+  });
+
   it('rejects a payment request when link or manual review is missing', async () => {
     const response = await POST(createRequest({ kind: 'shuttle', id: 'shuttle-1', template: 'payment_instructions' }));
     expect(response.status).toBe(400);

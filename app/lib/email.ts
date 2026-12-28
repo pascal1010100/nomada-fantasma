@@ -140,7 +140,7 @@ type TourInitialNotificationLabel =
 
 type ShuttleInitialNotificationLabel = 'shuttle_customer' | 'shuttle_admin' | 'shuttle_agency';
 
-type ManualCustomerEmailTemplate = 'payment_instructions' | 'not_available' | 'booking_confirmed' | 'booking_cancelled';
+type ManualCustomerEmailTemplate = 'payment_instructions' | 'not_available' | 'booking_confirmed' | 'booking_cancelled' | 'availability_confirmed';
 
 type ManualCustomerEmailProps = {
     to: string;
@@ -293,6 +293,7 @@ type BuildCustomerActionEmailInput = {
     meetingPoint?: string;
     travelTime?: string;
     cancellationReason?: string;
+    confirmedDepartureTime?: string;
 };
 
 function formatEmailDate(value: string, locale: string) {
@@ -352,6 +353,48 @@ export function buildCustomerActionEmail(data: BuildCustomerActionEmailInput): C
     const footerSignature = isEnglish
         ? 'Nómada Fantasma - Epic Travels in Guatemala'
         : 'Nómada Fantasma - Viajes Épicos en Guatemala';
+
+    if (data.template === 'availability_confirmed') {
+        const subject = isEnglish
+            ? `Shuttle availability and departure time: ${data.serviceName}`
+            : `Disponibilidad y horario de tu shuttle: ${data.serviceName}`;
+        return {
+            subject,
+            react: CustomerActionEmail({
+                preview: subject,
+                eyebrow,
+                title: isEnglish ? 'Availability confirmed' : 'Disponibilidad confirmada',
+                subtitle: isEnglish
+                    ? 'The operator has confirmed availability for your requested trip.'
+                    : 'El operador confirmó disponibilidad para tu viaje solicitado.',
+                greeting: isEnglish ? `Hi ${data.customerName},` : `Hola ${data.customerName},`,
+                intro: isEnglish
+                    ? `The available departure is at ${data.confirmedDepartureTime} (Guatemala local time). Please confirm that this time works for you.`
+                    : `La salida disponible es a las ${data.confirmedDepartureTime} (hora de Guatemala). Por favor confirma que este horario te funciona.`,
+                summaryTitle,
+                serviceLabel,
+                serviceValue: data.serviceName,
+                dateLabel,
+                dateValue: formattedDate,
+                travelersLabel,
+                travelersValue: travelerValue,
+                priceLabel,
+                priceValue,
+                priceBreakdown: data.priceBreakdown,
+                requestIdLabel,
+                requestId: data.requestId,
+                infoTitle: isEnglish ? 'Pickup and next step' : 'Recogida y siguiente paso',
+                infoBody: isEnglish
+                    ? `Pickup location: ${data.pickupLocation || 'To be confirmed'}. Please confirm the departure time with our team via WhatsApp. We will then share the secure payment instructions. The booking is finalized only after we verify your payment.`
+                    : `Punto de recogida: ${data.pickupLocation || 'Por confirmar'}. Confirma el horario con nuestro equipo por WhatsApp. Después te compartiremos las instrucciones de pago seguro. La reserva se finaliza únicamente tras verificar tu pago.`,
+                contactTitle,
+                contactLine: isEnglish ? 'Contact our team on WhatsApp to confirm.' : 'Contáctanos por WhatsApp para confirmar.',
+                contactWhatsAppLabel,
+                footerNote,
+                footerSignature,
+            }),
+        };
+    }
 
     if (data.template === 'payment_instructions') {
         const subject = isEnglish
