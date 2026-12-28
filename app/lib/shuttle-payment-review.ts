@@ -36,7 +36,7 @@ export async function prepareShuttleReview(
   if (process.env.VERCEL_ENV === 'preview') return { ok: false, status: 403, error: 'La emisión de enlaces reales solo está disponible en producción.' };
   if (!paymentReviewConfigured()) return { ok: false, status: 503, error: 'La configuración del enlace privado todavía no está disponible.' };
   const url = normalizeRecurrentePaymentUrl(input.paymentUrl);
-  if (!url || input.reviewed !== true) return { ok: false, status: 400, error: 'Verifica el enlace real de Recurrente y confirma el importe.' };
+  if (!url || !new URL(url).pathname.startsWith('/s/guateraw-travel/') || input.reviewed !== true) return { ok: false, status: 400, error: 'Verifica el enlace real de Recurrente de GuateRaw Travel y confirma el importe.' };
   if (shuttle.status !== 'processing' || !canRequestRecurrentePayment(shuttle.payment_status)) {
     return { ok: false, status: 409, error: 'La reserva debe estar en seguimiento y sin una solicitud de pago activa.' };
   }
