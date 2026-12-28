@@ -7,6 +7,7 @@ import { checkRateLimitShared, getClientIP } from '@/app/lib/rate-limit';
 import { getLocaleFromRequest } from '@/app/lib/locale';
 import logger from '@/app/lib/logger';
 import { findLocalExperience, experienceLocale } from '@/app/lib/local-experiences';
+import { resolveTourBookingPrice } from '@/app/lib/tour-booking-options';
 import { buildRequestMetadataNote } from '@/app/lib/request-metadata';
 import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
 import { recordInternalNotification } from '@/app/lib/internal-notifications';
@@ -256,11 +257,52 @@ export async function POST(request: Request) {
             sanitizedData.booking_option_name = null;
         }
 
-        if (sanitizedData.reservation_type === 'tour' && !sanitizedData.tour_id && !sanitizedData.tour_name) {
-            return NextResponse.json(
-                { error: tApi('errors.requiredTour') },
-                { status: 400 }
-            );
+        // Ordinary tours use the active catalogue row and server-owned booking option configuration.
+        // A name, arbitrary client amount or invented option cannot define the price.
+        if (sanitizedData.reservation_type === 'tour' && !validation.data.tourSlug) {
+            if (!sanitizedData.tour_id) {
+                return NextResponse.json({ error: tApi('errors.requiredTour') }, { status: 400 });
+            }
+            const { data: tour, error: tourError } = await supabaseAdmin.from('tours')
+                .select('id,slug,pueblo_slug,title,title_en,is_active,currency,price_min,price,min_guests,max_guests')
+                .eq('id', sanitizedData.tour_id).maybeSingle();
+            if (tourError) return NextResponse.json({ error: tApi('databaseErrorCreate') }, { status: 503 });
+            if (!tour || !tour.is_active) return NextResponse.json({ error: tApi('errors.requiredTour') }, { status: 404 });
+            const language = experienceLocale(locale);
+            const local = findLocalExperience(tour.slug, tour.pueblo_slug);
+            if (local) {
+                if (sanitizedData.number_of_people < local.group[0] || sanitizedData.number_of_people > local.group[1]) {
+                    return NextResponse.json({ error: tApi('errors.invalidRequest') }, { status: 400 });
+                }
+                sanitizedData.tour_name = local.copy[language].title;
+                sanitizedData.total_price = null;
+                sanitizedData.booking_option_id = null;
+                sanitizedData.booking_option_name = null;
+            } else {
+                const tTours = await getTranslations({ locale, namespace: 'Data.tours' });
+                const key = tour.slug.toLowerCase();
+                const optionsKey = key + '.bookingOptions';
+                const options: unknown = tTours.has(optionsKey) ? tTours.raw(optionsKey) : [];
+                const price = resolveTourBookingPrice({
+                    // Keep the published formula used by the tour page; availability remains pending.
+                    basePrice: tour.price_min ?? tour.price ?? null,
+                    options,
+                    optionId: sanitizedData.booking_option_id,
+                    guests: sanitizedData.number_of_people,
+                    minGuests: tour.min_guests,
+                    maxGuests: tour.max_guests,
+                    submittedTotal: sanitizedData.total_price,
+                });
+                if (tour.currency !== 'GTQ' || !price.ok) {
+                    return NextResponse.json({
+                        error: language === 'en' ? 'The tour price or option changed. Refresh the tour and review the total.' : 'El precio o la opción del tour cambió. Actualiza la página del tour y revisa el total.',
+                    }, { status: 409 });
+                }
+                sanitizedData.tour_name = tTours.has(key + '.title') ? tTours(key + '.title') : (language === 'en' ? tour.title_en ?? tour.title : tour.title);
+                sanitizedData.total_price = price.total;
+                sanitizedData.booking_option_id = price.optionId;
+                sanitizedData.booking_option_name = price.optionName;
+            }
         }
 
         if (sanitizedData.reservation_type === 'accommodation' && !sanitizedData.accommodation_id) {
