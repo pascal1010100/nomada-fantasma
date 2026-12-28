@@ -10,12 +10,14 @@ export function calculateShuttleTotal(
   passengers: number | null | undefined,
   type: string | null | undefined
 ): number | null {
-  if (typeof unitOrTotalPrice !== 'number' || Number.isNaN(unitOrTotalPrice) || unitOrTotalPrice <= 0) {
+  if (typeof unitOrTotalPrice !== 'number' || !Number.isFinite(unitOrTotalPrice) || unitOrTotalPrice <= 0) {
     return null;
   }
 
-  const safePassengers = Math.max(1, passengers || 1);
-  return type === 'private' ? unitOrTotalPrice : unitOrTotalPrice * safePassengers;
+  if (typeof passengers !== 'number' || !Number.isSafeInteger(passengers) || passengers < 1) return null;
+  const cents = Math.round(unitOrTotalPrice * 100);
+  const total = type === 'private' ? cents : cents * passengers;
+  return Number.isSafeInteger(total) && total > 0 ? total / 100 : null;
 }
 
 export function getShuttleCustomerPriceDetails(
