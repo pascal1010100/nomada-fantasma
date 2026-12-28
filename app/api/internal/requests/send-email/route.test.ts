@@ -347,7 +347,11 @@ describe('POST /api/internal/requests/send-email', () => {
     }));
   });
 
-  it('sends a booking confirmation for a paid shuttle without changing its payment state', async () => {
+  it.each([
+    { locale: 'es', amount: 448, label: 'Total pagado', priceText: 'Q448.00' },
+    { locale: 'en', amount: 448, label: 'Total paid', priceText: 'Q448.00' },
+    { locale: 'es', amount: null, label: 'Total pagado', priceText: undefined },
+  ])('sends a paid shuttle confirmation with the recorded amount ($locale, $amount)', async ({ locale, amount, label, priceText }) => {
     const updateSpy = vi.fn();
     const shuttle = {
       id: 'shuttle-1',
@@ -363,9 +367,9 @@ describe('POST /api/internal/requests/send-email', () => {
       price: 200,
       status: 'confirmed',
       payment_status: 'paid',
-      payment_amount: 400,
+      payment_amount: amount,
       payment_confirmed_at: '2099-05-01T10:00:00Z',
-      customer_locale: 'es',
+      customer_locale: locale,
       admin_notes: null,
     };
     let shuttleCalls = 0;
@@ -387,6 +391,14 @@ describe('POST /api/internal/requests/send-email', () => {
     }));
 
     expect(response.status).toBe(200);
+    expect(mocks.buildCustomerActionEmail).toHaveBeenCalledWith(expect.objectContaining({
+      template: 'booking_confirmed',
+      price: amount ?? undefined,
+      priceText,
+      priceLabelOverride: label,
+      priceBreakdown: undefined,
+      paymentOptions: undefined,
+    }));
     expect(updateSpy).toHaveBeenCalledWith(expect.objectContaining({
       admin_notes: expect.stringContaining('email:booking_confirmed'),
       email_delivery_status: 'sent',
@@ -395,5 +407,16 @@ describe('POST /api/internal/requests/send-email', () => {
     expect(updatePayload.payment_status).toBeUndefined();
     expect(updatePayload.payment_amount).toBeUndefined();
     expect(updatePayload.payment_confirmed_at).toBeUndefined();
+  });
+  it.each(['tour', 'guide'])('rejects a premature %s confirmation', async (kind) => {
+    mocks.from.mockImplementation(() => createSingleSelectQuery({
+      data: { id: 'reservation-1', status: 'processing', payment_status: 'unpaid' },
+      error: null,
+    }));
+    const response = await POST(createRequest({
+      kind, id: 'reservation-1', template: 'booking_confirmed',
+    }));
+    expect(response.status).toBe(409);
+    expect(mocks.sendManualCustomerEmail).not.toHaveBeenCalled();
   });
 });

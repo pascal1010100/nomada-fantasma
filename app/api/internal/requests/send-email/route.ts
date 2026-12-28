@@ -90,6 +90,18 @@ function formatMoney(value: number): string {
   return `Q${value.toFixed(2)}`;
 }
 
+// Final confirmations must reflect the recorded payment, not the booking estimate.
+function confirmedPaymentDetails(template: ManualTemplate, amount: number | null | undefined, locale: string) {
+  if (template !== 'booking_confirmed') return {};
+  const paidAmount = typeof amount === 'number' && Number.isFinite(amount) && amount > 0 ? amount : undefined;
+  return {
+    price: paidAmount,
+    priceText: paidAmount === undefined ? undefined : formatMoney(paidAmount),
+    priceLabelOverride: locale.startsWith('en') ? 'Total paid' : 'Total pagado',
+    priceBreakdown: undefined,
+  };
+}
+
 function getPaymentOptions(locale: string, paymentUrl: string, quote: NonNullable<ReturnType<typeof getRecurrenteQuote>>): PaymentOption[] {
   const isEnglish = locale.startsWith('en');
   return [{
@@ -379,6 +391,10 @@ export async function POST(request: Request) {
       }
 
       const reservation = reservationResult.data;
+      if ((template === 'booking_confirmed' || template === 'provider_confirmation') &&
+          (reservation.payment_status !== 'paid' || !['confirmed', 'completed'].includes(reservation.status ?? ''))) {
+        return NextResponse.json({ error: 'Solo se puede notificar una confirmación de reserva pagada y confirmada.' }, { status: 409 });
+      }
       const metadata = parseRequestMetadata(reservation.admin_notes);
       const locale = normalizeLocale(reservation.customer_locale ?? metadata.locale);
       const fallbackService =
@@ -525,6 +541,7 @@ export async function POST(request: Request) {
         price: quote?.total ?? customerTotal,
         priceText: quote ? formatMoney(quote.total) : kind === 'guide' ? guidePriceDetails.priceText : undefined,
         priceLabelOverride: quote ? (locale.startsWith('en') ? 'Total to pay' : 'Total a pagar') : kind === 'guide' ? guidePriceDetails.priceLabelOverride : undefined,
+        ...confirmedPaymentDetails(template, reservation.payment_amount, locale),
         requestId: reservation.id,
         paymentOptions: quote && paymentUrl ? getPaymentOptions(locale, paymentUrl, quote) : undefined,
         pickupTime,
@@ -716,6 +733,7 @@ export async function POST(request: Request) {
       priceText: quote ? formatMoney(quote.total) : priceDetails.priceText,
       priceBreakdown: priceDetails.priceBreakdown,
       priceLabelOverride: priceDetails.priceLabelOverride,
+      ...confirmedPaymentDetails(template, shuttle.payment_amount, locale),
       requestId: shuttle.id,
       paymentOptions: quote && reviewUrl ? getPaymentOptions(locale, reviewUrl, quote) : undefined,
       travelTime: shuttle.travel_time,
