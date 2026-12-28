@@ -196,3 +196,45 @@ export function resolveBookingOptionConfig(params: {
     price: option?.price ?? 0,
   };
 }
+
+
+/** Recompute the catalogue total on the server; never trust amounts or option names from the browser. */
+export function resolveTourBookingPrice(params: {
+  basePrice: number | null;
+  options: unknown;
+  optionId: string | null;
+  guests: number;
+  minGuests: number;
+  maxGuests: number;
+  submittedTotal: number | null;
+}): { ok: true; total: number | null; optionId: string | null; optionName: string | null } | { ok: false } {
+  const { basePrice, options, optionId, guests, minGuests, maxGuests, submittedTotal } = params;
+  if (!Array.isArray(options) || !Number.isSafeInteger(guests) || guests < 1) return { ok: false };
+  let price = basePrice;
+  let mode: 'per_person' | 'per_group' = 'per_person';
+  let min = minGuests, max = maxGuests;
+  let name: string | null = null;
+  if (options.length > 0) {
+    const selected = options.find((item) => item && typeof item === 'object' && item.id === optionId);
+    if (!selected || typeof selected.price !== 'number' || !Number.isFinite(selected.price) || selected.price <= 0 ||
+        typeof selected.name !== 'string' || !selected.name.trim() ||
+        (selected.pricingMode !== undefined && !['per_person', 'per_group'].includes(selected.pricingMode))) return { ok: false };
+    price = selected.price;
+    mode = selected.pricingMode ?? 'per_person';
+    min = selected.minGuests ?? min;
+    max = selected.maxGuests ?? max;
+    name = selected.name;
+  } else if (optionId) {
+    return { ok: false };
+  }
+  if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 1 || max < min || guests < min || guests > max) return { ok: false };
+  if (price === null || price === 0) {
+    return submittedTotal === null ? { ok: true, total: null, optionId: null, optionName: null } : { ok: false };
+  }
+  if (!Number.isFinite(price) || price < 0) return { ok: false };
+  const cents = Math.round(price * 100);
+  const totalCents = mode === 'per_group' ? cents : cents * guests;
+  if (!Number.isSafeInteger(totalCents) || totalCents <= 0) return { ok: false };
+  if (submittedTotal !== null && (!Number.isFinite(submittedTotal) || Math.round(submittedTotal * 100) !== totalCents)) return { ok: false };
+  return { ok: true, total: totalCents / 100, optionId, optionName: name };
+}
