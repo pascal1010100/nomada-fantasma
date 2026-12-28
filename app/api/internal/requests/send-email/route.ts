@@ -539,7 +539,7 @@ export async function POST(request: Request) {
       });
 
       if (!emailResult.success) {
-        const errorMessage = emailResult.error instanceof Error ? emailResult.error.message : 'No se pudo enviar el correo manual.';
+        const errorMessage = getErrorMessage(emailResult.error, 'No se pudo enviar el correo manual.');
         await recordInternalNotification({
           requestKind: kind,
           requestId: reservation.id,
@@ -731,7 +731,7 @@ export async function POST(request: Request) {
     });
 
     if (!emailResult.success) {
-      const errorMessage = emailResult.error instanceof Error ? emailResult.error.message : 'No se pudo enviar el correo manual.';
+      const errorMessage = getErrorMessage(emailResult.error, 'No se pudo enviar el correo manual.');
       await recordInternalNotification({
         requestKind: 'shuttle',
         requestId: shuttle.id,
