@@ -16,9 +16,9 @@ export async function POST(request:Request) {
    if (!isUuid(body?.id) || body?.availabilityReviewed!==true || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(body?.confirmedDepartureTime??''))
      return NextResponse.json({error:'Confirma primero la disponibilidad y el horario.'},{status:422});
    await verifyMerchant(config);
-   const started=await supabaseAdmin.rpc('guateraw_begin' as never,{p_request_id:body.id,p_account_id:config.accountId,p_departure_time:body.confirmedDepartureTime,p_actor:admin.actor} as never);
+   const started=await supabaseAdmin.rpc('guateraw_begin' as never,{p_request_id:body.id,p_account_id:config.accountId,p_departure_time:body.confirmedDepartureTime,p_actor:admin.actor} as never) as unknown as {data:Attempt|null;error:unknown};
    if (started.error || !started.data) throw new RecurrenteLiveError('Reserva no elegible o pendiente de conciliación.',409);
-   const a=started.data as unknown as Attempt;
+   const a=started.data;
    if (!Number.isSafeInteger(a.total_cents) || a.total_cents<500) throw new RecurrenteLiveError('Importe de cotización inconsistente.',409);
    if (a.checkout_id && a.checkout_url) return NextResponse.json({checkoutUrl:a.checkout_url,totalCents:a.total_cents,emailStatus:await dispatchGuaterawPaymentEmail(a.id)});
    if (Date.now()-Date.parse(a.created_at)>23*60*60*1000) throw new RecurrenteLiveError('Revisa el intento pendiente en Recurrente antes de reintentar.',409);
