@@ -26,7 +26,7 @@ No pertenece al directorio de migraciones automáticas.
 2. Desde la sesión autenticada de recepción/admin de la Preview, enviar
    `POST /api/internal/requests/recurrente-checkout` con JSON
    `{"kind":"shuttle","id":"<UUID de reserva QA>"}`.
-   El servidor lee el precio de la reserva en QA y añade el 12% en centavos.
+   El servidor lee y conserva el precio final de venta acordado en QA, sin recargo por método de pago ni ajuste dinámico. La reserva ficticia nocturna de Lanquín usa un precio final fijo de Q784 como escenario de prueba (Q350 costo × 2 × 1.12 como reserva interna de costos); no cambia tarifas publicadas ni solicitudes previas.
    No acepta precios del navegador. Reintentar la misma reserva reutiliza el
    intento y el checkout. No enviar ninguna instrucción real de pago.
 3. Registrar en el Sandbox el endpoint público de la Preview:
@@ -57,7 +57,7 @@ Este selfcheck usa fixtures; no llama a Recurrente ni a Supabase. Antes de integ
 - Probar el flujo y migración en una base separada; verificar payload real,
   estado y entrega del webhook. No usar resultados de éxito por redirección.
 - Integrar el CTA controlado en recepción y reemplazar instrucciones antiguas
-  de transferencia/TAB/10% por Recurrente/12%, **solo después** de decidir y
+  de transferencia/TAB/10% por un precio final fijo de Recurrente, **solo después** de decidir y
   verificar el comercio receptor.
 - Mantener pago verificado por separado de disponibilidad y confirmación de agencia.
 - Si se utiliza GuateRaw, verificar membresía y crear las credenciales LIVE y

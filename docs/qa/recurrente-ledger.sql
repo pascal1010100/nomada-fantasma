@@ -63,12 +63,12 @@ begin
     end if;
     return to_jsonb(a);
   end if;
-  if booking_status in ('cancelled','canceled','completed','rejected') or payment_status_v in ('paid','refunded')
+  if booking_status is distinct from 'processing' or payment_status_v in ('paid','refunded')
     then raise exception 'QA booking is not payable'; end if;
   if base is null or base <= 0 or base > 1000000 then raise exception 'Missing/invalid QA price'; end if;
   base_cents := round(base * 100)::integer;
   insert into public.recurrente_qa_checkouts(sandbox_id,request_kind,request_id,base_amount_cents,total_amount_cents)
-    values(p_sandbox_id,p_kind,p_request_id,base_cents,round(base_cents::numeric * 1.12)::integer)
+    values(p_sandbox_id,p_kind,p_request_id,base_cents,base_cents)
     on conflict(sandbox_id,request_kind,request_id) do nothing;
   select * into strict a from public.recurrente_qa_checkouts
     where sandbox_id = p_sandbox_id and request_kind = p_kind and request_id = p_request_id;
@@ -120,14 +120,14 @@ begin
     update public.shuttle_bookings set payment_status='paid', payment_method='card',
       payment_amount=a.total_amount_cents::numeric/100, payment_confirmed_at=now(), payment_updated_at=now()
       where id=a.request_id and coalesce(status,'') not in ('cancelled','canceled','completed','rejected')
-      and payment_status not in ('paid','refunded')
+      and coalesce(payment_status, 'unpaid') not in ('paid','refunded')
       and round((case when type = 'private' then price else price * greatest(coalesce(passengers,1),1) end) * 100) = a.base_amount_cents;
   else
     update public.reservations set payment_status='paid', payment_method='card',
       payment_amount=a.total_amount_cents::numeric/100, payment_confirmed_at=now(), payment_updated_at=now()
       where id=a.request_id and reservation_type=a.request_kind
       and coalesce(status,'') not in ('cancelled','canceled','completed','rejected')
-      and payment_status not in ('paid','refunded')
+      and coalesce(payment_status, 'unpaid') not in ('paid','refunded')
       and round(total_price * 100) = a.base_amount_cents;
   end if;
   get diagnostics affected = row_count;

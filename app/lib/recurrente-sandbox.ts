@@ -19,10 +19,10 @@ export function sandboxConfig(env: NodeJS.ProcessEnv = process.env) {
 }
 export type SandboxConfig = ReturnType<typeof sandboxConfig>;
 
-export function cardTotalCents(base: number) {
+export function fixedTotalCents(base: number) {
   if (!Number.isSafeInteger(base) || base <= 0 || base > 100_000_000)
     throw new SandboxError('Invalid base amount.', 422);
-  const total = Math.floor((base * 112 + 50) / 100);
+  const total = base;
   if (total < 500) throw new SandboxError('Minimum checkout amount is Q5.', 422);
   return total;
 }
@@ -95,7 +95,7 @@ export async function createSandboxCheckout(config: SandboxConfig, attempt: {
     method: 'POST', idempotencyKey: 'nf-qa-' + attempt.id,
     body: {
       items: [{ name: 'Nómada Fantasma QA — ' + attempt.requestKind, amount_in_cents: attempt.totalCents,
-        currency: 'GTQ', quantity: 1, charge_type: 'one_time', payment_method_types: ['card'], available_installments: [] }],
+        currency: 'GTQ', quantity: 1, charge_type: 'one_time', has_dynamic_pricing: false, payment_method_types: ['card'], available_installments: [] }],
       metadata: { nf_qa_attempt_id: attempt.id, nf_request_id: attempt.requestId, nf_request_kind: attempt.requestKind },
     },
   }, fetcher);

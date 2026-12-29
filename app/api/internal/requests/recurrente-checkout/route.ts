@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
-import { cardTotalCents, createSandboxCheckout, isUuid, SandboxError, sandboxConfig, type RequestKind } from '@/app/lib/recurrente-sandbox';
+import { fixedTotalCents, createSandboxCheckout, isUuid, SandboxError, sandboxConfig, type RequestKind } from '@/app/lib/recurrente-sandbox';
 import { getQaStore, type QaAttempt } from '@/app/lib/recurrente-qa-store';
 
 export const runtime = 'nodejs';
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     const started = await db.rpc('recurrente_qa_begin_checkout', { p_sandbox_id: config.sandboxId, p_kind: kind, p_request_id: id });
     if (started.error || !started.data) throw new SandboxError('QA booking is unavailable or ledger is not installed.', 409);
     const attempt = started.data as QaAttempt;
-    if (attempt.total_amount_cents !== cardTotalCents(attempt.base_amount_cents))
+    if (attempt.total_amount_cents !== fixedTotalCents(attempt.base_amount_cents))
       throw new SandboxError('QA ledger price mismatch.', 409);
     if (attempt.checkout_id && attempt.checkout_url)
       return NextResponse.json({ mode: 'sandbox', attemptId: attempt.id, checkoutId: attempt.checkout_id,
