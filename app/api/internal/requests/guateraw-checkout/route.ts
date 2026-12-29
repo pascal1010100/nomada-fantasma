@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
 import { supabaseAdmin } from '@/app/lib/supabase/server';
 import { liveConfig, verifyMerchant, createLiveCheckout, isUuid, RecurrenteLiveError } from '@/app/lib/recurrente-live';
+import { dispatchGuaterawPaymentEmail } from '@/app/lib/guateraw-payment-email';
 export const runtime='nodejs';
 type Attempt={id:string; request_id:string; base_cents:number; total_cents:number; checkout_id:string|null; checkout_url:string|null; status:string; created_at:string};
 export async function POST(request:Request) {
@@ -19,12 +20,12 @@ export async function POST(request:Request) {
    if (started.error || !started.data) throw new RecurrenteLiveError('Reserva no elegible o pendiente de conciliación.',409);
    const a=started.data as unknown as Attempt;
    if (!Number.isSafeInteger(a.total_cents) || a.total_cents<500 || a.total_cents!==a.base_cents+Math.round(a.base_cents*0.12)) throw new RecurrenteLiveError('Importe de cotización inconsistente.',409);
-   if (a.checkout_id && a.checkout_url) return NextResponse.json({checkoutUrl:a.checkout_url,totalCents:a.total_cents,emailStatus:'outbox'});
+   if (a.checkout_id && a.checkout_url) return NextResponse.json({checkoutUrl:a.checkout_url,totalCents:a.total_cents,emailStatus:await dispatchGuaterawPaymentEmail(a.id)});
    if (Date.now()-Date.parse(a.created_at)>23*60*60*1000) throw new RecurrenteLiveError('Revisa el intento pendiente en Recurrente antes de reintentar.',409);
    const checkout=await createLiveCheckout(config,{id:a.id,requestKind:'shuttle',requestId:a.request_id,totalCents:a.total_cents});
    const saved=await supabaseAdmin.rpc('guateraw_attach' as never,{p_attempt_id:a.id,p_checkout_id:checkout.id,p_checkout_url:checkout.checkoutUrl} as never);
    if(saved.error) throw new RecurrenteLiveError('Checkout pendiente de registrar; reintenta la misma reserva.');
-   return NextResponse.json({checkoutUrl:checkout.checkoutUrl,totalCents:checkout.totalCents,emailStatus:'outbox'}, {status:201});
+   return NextResponse.json({checkoutUrl:checkout.checkoutUrl,totalCents:checkout.totalCents,emailStatus:await dispatchGuaterawPaymentEmail(a.id)}, {status:201});
  } catch(error) {
    return NextResponse.json({error:error instanceof RecurrenteLiveError?error.message:'Error preparando pago GuateRaw.'},{status:error instanceof RecurrenteLiveError?error.status:500});
  }
