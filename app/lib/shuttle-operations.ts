@@ -6,13 +6,34 @@ export function shuttleOperationsRecipients(config: string | undefined, fallback
         /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email !== customer))];
 }
 
+// Persisted catalog schedules can be an itinerary rather than a bare time.
+export function agencyDepartureTime(value: string | null): string | null {
+    const schedule = value?.trim();
+    if (!schedule || /[\r\n]/.test(schedule)) return null;
+    const clock = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.exec(schedule);
+    if (clock) return clock[0].slice(0, 5);
+
+    // Only interpret a single itinerary: its first 12-hour clock must lead to
+    // the next leg/arrival, not be an arbitrary note or a choice of departures.
+    const first = /\b(1[0-2]|0?[1-9]):([0-5]\d)\s*(AM|PM)\b/i.exec(schedule);
+    if (!first) return null;
+    const before = schedule.slice(0, first.index).trim();
+    const after = schedule.slice(first.index + first[0].length);
+    if (before && !/^(?:directo(?:\s*\([^)]*\))?|opci[oó]n\s+[A-Z0-9]+)\s*:/i.test(before)) return null;
+    if (/\d{1,2}:\d{2}|\d{1,2}\s*(?:am|pm)\b|\/|\bo\s*$/i.test(before)) return null;
+    if (!/^\s*→[^|\r\n]*?\b(?:1[0-2]|0?[1-9]):[0-5]\d\s*(?:AM|PM)\b/i.test(after)) return null;
+    const hour = Number(first[1]) % 12 + (first[3].toUpperCase() === 'PM' ? 12 : 0);
+    return String(hour).padStart(2, '0') + ':' + first[2];
+}
+
 export function buildAgencyAvailabilityLink(input: {
     route: string; date: string; time: string | null; passengers: number | null;
     providerName?: string | null; mayaWhatsapp?: string;
 }): string | null {
-    if (!input.route.trim() || /[\r\n]/.test(input.route) || input.route.split('→').some(part => !part.trim()) || !/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !input.time || !/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(input.time) || !input.passengers || !Number.isInteger(input.passengers) || input.passengers < 1) return null;
+    if (!input.route.trim() || /[\r\n]/.test(input.route) || input.route.split('→').some(part => !part.trim()) || !/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !input.passengers || !Number.isInteger(input.passengers) || input.passengers < 1) return null;
+    const departure = agencyDepartureTime(input.time) ?? 'Horario por confirmar';
     // Use only route metadata, never a customer object or freeform booking details.
-    const message = `Hola, quisiera consultar disponibilidad para el siguiente viaje:\nRuta: ${input.route}\nFecha: ${input.date}\nSalida: ${input.time}\nPasajeros: ${input.passengers}\n\n¿Me podrían confirmar disponibilidad, tarifa neta por persona o grupo según corresponda y punto de salida, por favor? Muchas gracias.`;
+    const message = `Hola, quisiera consultar disponibilidad para el siguiente viaje:\nRuta: ${input.route}\nFecha: ${input.date}\nSalida: ${departure}\nPasajeros: ${input.passengers}\n\n¿Me podrían confirmar disponibilidad, tarifa neta por persona o grupo según corresponda y punto de salida${departure === 'Horario por confirmar' ? ', además del horario de salida' : ''}, por favor? Muchas gracias.`;
     const number = input.mayaWhatsapp?.replace(/[^\d]/g, '');
     const provider = (input.providerName ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
     const usesDefault = !provider || provider === 'agencia central atitlan' || /^(?:maya travels?|maya tzutujil)(?: tzutujil)?$/.test(provider);
