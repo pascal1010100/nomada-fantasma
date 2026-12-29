@@ -80,7 +80,12 @@ begin
  if p_event_type='intent.failed' then return 'failed'; end if;
  perform set_config('nomada.guateraw_verified_payment',a.id::text,true);
  update public.shuttle_bookings set payment_status='paid',payment_method='card',payment_amount=a.total_cents::numeric/100,payment_confirmed_at=now(),payment_updated_at=now()
- where id=a.request_id and status='processing' and payment_status='payment_requested' and payment_method='card' and payment_amount=a.total_cents::numeric/100;
+ where id=a.request_id and status='processing' and payment_status='payment_requested' and payment_method='card' and payment_amount=a.total_cents::numeric/100
+ and travel_date::text=a.trip_date and pickup_location is not distinct from a.pickup and lower(trim(customer_email))=a.recipient
+ and travel_time::text in (a.departure_time,a.departure_time||':00')
+ and travel_date::date >= (now() at time zone 'America/Guatemala')::date
+ and round((case when type='private' then price else price*greatest(coalesce(passengers,1),1) end)*100)=a.base_cents
+ and exists(select 1 from public.guateraw_verified_quotes q where q.request_id=a.request_id and q.final_amount_cents=a.total_cents and q.booking_amount_cents=a.base_cents);
  get diagnostics affected=row_count;
  update public.guateraw_checkout_attempts set status=case when affected=1 then 'paid' else 'review_required' end where id=a.id;
  update public.guateraw_payment_outbox set delivery_status='cancelled' where attempt_id=a.id and delivery_status='pending';
