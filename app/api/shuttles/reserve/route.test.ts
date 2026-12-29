@@ -123,14 +123,20 @@ describe('POST /api/shuttles/reserve', () => {
     mocks.recordNotificationJobsForRecipients.mockResolvedValue(undefined);
   });
 
-  it('persists route metadata, sends email, and records notifications', async () => {
+  it.each([
+    ['san-pedro-antigua', 200, false],
+    ['san-pedro-chichi-market', 200, false], // no activation until database agrees
+    ['san-pedro-chichi-market', 245, true],
+    ['san-pedro-guatemala', 350, true],
+    ['san-pedro-flores', 700, true],
+  ] as const)('persists route metadata and final-price policy for %s at %s (%s)', async (routeId, price, finalPrice) => {
     const insertSpy = vi.fn();
     const updateSpy = vi.fn();
     const routeQuery = createSelectQuery({
       data: {
-        id: 'san-pedro-antigua',
+        id: routeId,
         agency_id: null,
-        price: 200,
+        price,
         schedule: ['5:00 AM → 8:30 AM', '7:00 AM → 10:30 AM'],
       },
       error: null,
@@ -166,14 +172,15 @@ describe('POST /api/shuttles/reserve', () => {
       },
     });
     expect(insertSpy).toHaveBeenCalledWith(expect.objectContaining({
-      route_id: 'san-pedro-antigua',
-      price: 200,
+      route_id: routeId,
+      price,
       customer_locale: 'es',
-      admin_notes: expect.stringContaining('[[meta:price=200.00]]'),
+      admin_notes: expect.stringContaining(`[[meta:price=${price.toFixed(2)}]]`),
     }));
+    expect(insertSpy.mock.calls[0][0].admin_notes.includes('[[meta:shuttle_price_policy=final_v1]]')).toBe(finalPrice);
     expect(mocks.sendShuttleConfirmationEmails).toHaveBeenCalledWith(expect.objectContaining({
       bookingId: 'booking-1',
-      price: 200,
+      price,
     }));
     expect(mocks.recordInternalNotification).toHaveBeenCalledTimes(3);
     expect(mocks.recordNotificationJobsForRecipients).toHaveBeenCalledWith(expect.objectContaining({
@@ -185,7 +192,7 @@ describe('POST /api/shuttles/reserve', () => {
       triggeredBy: 'system',
       payload: expect.objectContaining({
         locale: 'es',
-        route_id: 'san-pedro-antigua',
+        route_id: routeId,
       }),
     }));
     expect(updateSpy).toHaveBeenCalledWith(expect.objectContaining({

@@ -140,7 +140,11 @@ describe('POST /api/internal/requests/send-email', () => {
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
-  it('sends a shuttle customer email and records delivery status', async () => {
+  it.each([
+    ['legacy', '[[meta:locale=es]]', 336],
+    ['final price', '[[meta:locale=es]]\n[[meta:shuttle_price_policy=final_v1]]', 300],
+  ])('sends a shuttle customer email and records delivery status (%s)', async (_name, notes, total) => {
+    mocks.prepareShuttleReview.mockResolvedValue({ ok: true, url: 'https://nomadafantasma.com/payment/es#private-review-capability', notes, total });
     const updateSpy = vi.fn();
     const shuttle = {
       id: 'shuttle-1',
@@ -157,7 +161,7 @@ describe('POST /api/internal/requests/send-email', () => {
       status: 'processing',
       payment_status: 'unpaid',
       customer_locale: 'es',
-      admin_notes: '[[meta:locale=es]]',
+      admin_notes: notes,
     };
     let shuttleCalls = 0;
 
@@ -177,7 +181,7 @@ describe('POST /api/internal/requests/send-email', () => {
       template: 'payment_instructions',
       paymentUrl: 'https://app.recurrente.com/s/guateraw-travel/shuttle-booking',
       paymentReviewed: true,
-      expectedAmount: 336,
+      expectedAmount: total,
     }));
     const json = await response.json();
 
@@ -190,15 +194,15 @@ describe('POST /api/internal/requests/send-email', () => {
       template: 'payment_instructions',
       kind: 'shuttle',
       serviceName: 'Panajachel → Antigua Guatemala',
-      price: 336,
-      priceText: 'Q336.00',
+      price: total,
+      priceText: `Q${total.toFixed(2)}`,
       paymentOptions: [expect.objectContaining({ ctaHref: 'https://nomadafantasma.com/payment/es#private-review-capability', isPrimary: true, details: [] })],
       priceBreakdown: undefined,
       priceLabelOverride: 'Total a pagar',
       travelTime: '09:00',
       pickupLocation: 'Hotel Unit',
     }));
-    expect(mocks.prepareShuttleReview).toHaveBeenCalledWith(shuttle, expect.objectContaining({ expectedAmount: 336, reviewed: true }), 'Recepcion Unit');
+    expect(mocks.prepareShuttleReview).toHaveBeenCalledWith(shuttle, expect.objectContaining({ expectedAmount: total, reviewed: true }), 'Recepcion Unit');
     expect(mocks.sendManualCustomerEmail).toHaveBeenCalledWith(expect.objectContaining({
       to: 'customer@nomadafantasma.com',
       subject: 'Instrucciones de pago',

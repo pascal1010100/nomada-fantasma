@@ -29,6 +29,14 @@ describe('private payment review', () => {
     expect(matchesReviewRecord(payload, record, row, 330)).toBe(false);
     expect(matchesReviewRecord(payload, { ...record, connection: 'Changed' }, row, 336)).toBe(false);
   });
+  it('stores and reads a signed final-price review without changing old links', () => {
+    const final = {base: 400, fee: 0, total: 400};
+    const record = makeReviewRecord(row, checkout, final)!;
+    expect(readReviewNotes(writeReviewNotes('[[meta:shuttle_price_policy=final_v1]]',record))).toEqual(record);
+    const payload = readReviewToken(makeReviewToken(id, record))!;
+    expect(matchesReviewRecord(payload, record, row, 400)).toBe(true);
+    expect(matchesReviewRecord(payload, record, row, 448)).toBe(false);
+  });
   it('rejects external destinations and incorrect totals', () => {
     expect(makeReviewRecord(row, 'https://example.com/pay', quote)).toBeNull();
     expect(makeReviewRecord(row, checkout, { ...quote, total: 335 })).toBeNull();

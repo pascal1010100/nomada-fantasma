@@ -3,6 +3,7 @@ type RequestMetadata = {
     price?: number;
     bookingOptionId?: string;
     bookingOptionName?: string;
+    shuttlePricePolicy?: 'final_v1';
 };
 
 const META_PATTERN = /^\[\[meta:([a-z_]+)=([^\]]+)\]\]$/;
@@ -26,6 +27,10 @@ export function buildRequestMetadataNote(metadata: RequestMetadata): string | nu
         lines.push(`[[meta:booking_option_name=${metadata.bookingOptionName.trim()}]]`);
     }
 
+    if (metadata.shuttlePricePolicy === 'final_v1') {
+        lines.push('[[meta:shuttle_price_policy=final_v1]]');
+    }
+
     return lines.length > 0 ? lines.join('\n') : null;
 }
 
@@ -47,6 +52,9 @@ export function parseRequestMetadata(note: string | null | undefined): RequestMe
             if (Number.isFinite(parsed)) {
                 metadata.price = parsed;
             }
+        }
+        if (key === 'shuttle_price_policy' && value === 'final_v1') {
+            metadata.shuttlePricePolicy = value;
         }
         if (key === 'booking_option_id') {
             metadata.bookingOptionId = value;

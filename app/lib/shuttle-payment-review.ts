@@ -1,5 +1,5 @@
 import { supabaseAdmin } from '@/app/lib/supabase/server';
-import { getRecurrenteQuote, canRequestRecurrentePayment, normalizeRecurrentePaymentUrl } from './recurrente-payment';
+import { getShuttlePaymentQuote, canRequestRecurrentePayment, normalizeRecurrentePaymentUrl } from './recurrente-payment';
 import { getShuttleCustomerPriceDetails } from './shuttle-pricing';
 import { parseRequestMetadata } from './request-metadata';
 import { normalizeLocale } from './locale';
@@ -15,13 +15,13 @@ type Result = { ok: true; url: string; notes: string; total: number } | { ok: fa
 export async function getShuttleReviewQuote(shuttle: Shuttle) {
   const metadata = parseRequestMetadata(shuttle.admin_notes);
   let price = typeof shuttle.price === 'number' ? shuttle.price : metadata.price;
-  if (price === undefined) {
+  if (price === undefined && metadata.shuttlePricePolicy !== 'final_v1') {
     const result = await supabaseAdmin.from('shuttle_routes').select('price')
       .eq('origin', shuttle.route_origin).eq('destination', shuttle.route_destination)
       .eq('type', shuttle.type ?? 'shared').limit(1).maybeSingle<{ price: number | null }>();
     if (!result.error && typeof result.data?.price === 'number') price = result.data.price;
   }
-  return getRecurrenteQuote(getShuttleCustomerPriceDetails(price, shuttle.passengers, shuttle.type, 'es').price);
+  return getShuttlePaymentQuote(getShuttleCustomerPriceDetails(price, shuttle.passengers, shuttle.type, 'es').price, shuttle.admin_notes);
 }
 
 function localeFor(shuttle: Shuttle) {

@@ -208,7 +208,7 @@
             "detailTitle": "Agreed details",
             "detailDesc": "Travel date, passengers, pickup and connections when applicable.",
             "paymentTitle": "Card payment",
-            "paymentDesc": "The Recurrente link displays the amount to pay. The {percent}% card fee is included in the quoted total.",
+            "paymentDesc": "The Recurrente link shows the final agreed amount before you pay.",
             "securityTitle": "Your card details",
             "securityDesc": "Enter your card details only on Recurrente's payment page; never by chat or email.",
             "demo": {
@@ -245,7 +245,7 @@
                 },
                 "payments": {
                     "q": "How do I pay for my service?",
-                    "a": "Once availability and the amount are agreed, we explain how to pay. Card payments are processed through Recurrente; the {percent}% fee is included in the total quoted before payment."
+                    "a": "Once availability and the amount are agreed, we explain how to pay. Card payments are processed through Recurrente; for shuttles, the payment link shows the same agreed final total."
                 },
                 "pickup": {
                     "q": "Where will I be picked up?",

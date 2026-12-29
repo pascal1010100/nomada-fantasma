@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canRequestRecurrentePayment, getRecurrenteQuote, normalizeRecurrentePaymentUrl } from './recurrente-payment';
+import { canRequestRecurrentePayment, getRecurrenteQuote, getFinalRecurrenteQuote, getShuttlePaymentQuote, validateStoredRecurrenteQuote, normalizeRecurrentePaymentUrl } from './recurrente-payment';
 
 describe('Recurrente manual payment safeguards', () => {
   it('calculates the agreed fee in cents', () => {
@@ -8,6 +8,17 @@ describe('Recurrente manual payment safeguards', () => {
     expect(getRecurrenteQuote(null)).toBeNull();
     expect(getRecurrenteQuote(0)).toBeNull();
     expect(getRecurrenteQuote(Infinity)).toBeNull();
+  });
+  it('charges a final-price shuttle exactly as displayed, while preserving older quotes', () => {
+    const notes = '[[meta:shuttle_price_policy=final_v1]]';
+    expect(getShuttlePaymentQuote(400, notes)).toEqual({base: 400, fee: 0, total: 400});
+    expect(getShuttlePaymentQuote(99.99, notes)).toEqual({base: 99.99, fee: 0, total: 99.99});
+    expect(getShuttlePaymentQuote(400, null)).toEqual({base: 400, fee: 48, total: 448});
+    expect(getShuttlePaymentQuote(undefined, notes)).toBeNull();
+    expect(getFinalRecurrenteQuote(Infinity)).toBeNull();
+    expect(validateStoredRecurrenteQuote({base: 850, fee: 102, total: 952})).not.toBeNull();
+    expect(validateStoredRecurrenteQuote({base: 400, fee: 0, total: 400})).not.toBeNull();
+    expect(validateStoredRecurrenteQuote({base: 400, fee: 0, total: 448})).toBeNull();
   });
   it('allows only approved merchant payment links', () => {
     expect(normalizeRecurrentePaymentUrl('https://app.recurrente.com/s/nomada-fantasma/shuttle-123')).toBe('https://app.recurrente.com/s/nomada-fantasma/shuttle-123');

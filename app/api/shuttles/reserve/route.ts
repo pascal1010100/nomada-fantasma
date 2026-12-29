@@ -6,6 +6,7 @@ import { checkRateLimitShared, getClientIP } from '@/app/lib/rate-limit';
 import { getLocaleFromRequest } from '@/app/lib/locale';
 import logger from '@/app/lib/logger';
 import { buildRequestMetadataNote } from '@/app/lib/request-metadata';
+import { isApprovedShuttleFinalPrice } from '@/app/lib/recurrente-payment';
 import { recordInternalNotification } from '@/app/lib/internal-notifications';
 import { recordNotificationJobsForRecipients } from '@/app/lib/notification-jobs';
 import { ShuttleRequestSchema, mapZodErrorToTranslationKey } from '@/app/lib/validations';
@@ -161,7 +162,7 @@ export async function POST(request: Request) {
             );
         }
 
-        const metadataNote = buildRequestMetadataNote({ locale, price });
+        const metadataNote = buildRequestMetadataNote({ locale, price, ...(isApprovedShuttleFinalPrice(routeId, price) ? { shuttlePricePolicy: 'final_v1' } : {}) });
 
         // 1. Persist to Supabase
         const payload: ShuttleBookingInsert = {

@@ -12,7 +12,7 @@ import { recordInternalNotification } from '@/app/lib/internal-notifications';
 import { normalizeLocale } from '@/app/lib/locale';
 import { parseRequestMetadata } from '@/app/lib/request-metadata';
 import { getShuttleCustomerPriceDetails } from '@/app/lib/shuttle-pricing';
-import { canRequestRecurrentePayment, getRecurrenteQuote, normalizeRecurrentePaymentUrl, RECURRENTE_CARD_FEE_PERCENT } from '@/app/lib/recurrente-payment';
+import { canRequestRecurrentePayment, getRecurrenteQuote, getShuttlePaymentQuote, normalizeRecurrentePaymentUrl, RECURRENTE_CARD_FEE_PERCENT } from '@/app/lib/recurrente-payment';
 import type { Database } from '@/types/database.types';
 import { prepareShuttleReview } from '@/app/lib/shuttle-payment-review';
 import { reviewedShuttleEmailItinerary } from '@/app/lib/shuttle-email-itinerary';
@@ -112,8 +112,9 @@ function validatePaymentRequest(
   basePrice: number | undefined,
   expectedAmount: unknown,
   paymentUrl: string | null,
+  quoteForPrice: (price: number | undefined) => ReturnType<typeof getRecurrenteQuote> = getRecurrenteQuote,
 ) {
-  const quote = getRecurrenteQuote(basePrice);
+  const quote = quoteForPrice(basePrice);
   if (status !== 'processing') return { error: 'La reserva debe estar en seguimiento activo.', quote: null };
   if (!canRequestRecurrentePayment(paymentStatus)) return { error: 'Ya existe una solicitud de pago o el pago fue registrado. Revisa su estado antes de emitir otro enlace.', quote: null };
   if (!quote || !paymentUrl || expectedAmount !== quote.total) return { error: 'Revisa el enlace de Recurrente y el monto total de la reserva.', quote: null };
@@ -580,10 +581,10 @@ export async function POST(request: Request) {
       ? shuttle.price
       : typeof metadata.price === 'number'
       ? metadata.price
-      : await getShuttleRoutePrice(shuttle.route_origin, shuttle.route_destination, shuttle.type ?? 'shared');
+      : metadata.shuttlePricePolicy === 'final_v1' ? undefined : await getShuttleRoutePrice(shuttle.route_origin, shuttle.route_destination, shuttle.type ?? 'shared');
     const priceDetails = getShuttleCustomerPriceDetails(price, shuttle.passengers, shuttle.type, locale);
     const payment = template === 'payment_instructions'
-      ? validatePaymentRequest(shuttle.status, shuttle.payment_status, priceDetails.price, body?.expectedAmount, paymentUrl)
+      ? validatePaymentRequest(shuttle.status, shuttle.payment_status, priceDetails.price, body?.expectedAmount, paymentUrl, price => getShuttlePaymentQuote(price, shuttle.admin_notes))
       : null;
     if (payment?.error) return NextResponse.json({ error: payment.error }, { status: 409 });
     const quote = payment?.quote;
