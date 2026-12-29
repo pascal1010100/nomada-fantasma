@@ -6,6 +6,7 @@ import { localizedMetadata } from '@/app/lib/seo';
 import { getShuttleCatalog } from '../lib/catalog';
 import { groupShuttleRoutes, localizeShuttlePlace } from '../utils/routeSlugs';
 import RouteBookingOptions from './RouteBookingOptions';
+import { routeQuestions, safeJsonLd, shuttleRouteStructuredData } from '../utils/routeCopy';
 
 type Params = { locale: string; route: string };
 const readRoute = cache(async (slug: string) => {
@@ -34,8 +35,11 @@ export default async function ShuttleRoutePage({ params }: { params: Promise<Par
     const routes = await readRoute(p.route);
     const { en, title, description, from, to } = routeCopy(p, routes[0].origin, routes[0].destination);
     const listing = `/${p.locale}/shuttles`;
+    const questions = routeQuestions(routes, p.locale);
+    const structuredData = shuttleRouteStructuredData(p.locale, p.route, `${from} – ${to}`, questions);
     return (
         <div className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 pb-16 sm:px-6 lg:px-8">
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }} />
             <nav aria-label={en ? 'Breadcrumb' : 'Ruta de navegación'} className="mb-7 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 <Link href={listing} className="inline-flex min-h-11 items-center gap-2 text-primary hover:underline">
                     <ArrowLeft aria-hidden="true" size={16} />{en ? 'All shuttles' : 'Todos los shuttles'}
@@ -52,18 +56,10 @@ export default async function ShuttleRoutePage({ params }: { params: Promise<Par
             </section>
             <section aria-labelledby="route-questions" className="mt-12 max-w-3xl space-y-5">
                 <h2 id="route-questions" className="text-2xl font-semibold tracking-tight">{en ? 'Before you travel' : 'Antes de viajar'}</h2>
-                <div className="border-t border-border/70 pt-4">
-                    <h3 className="font-semibold">{en ? 'Is my seat confirmed when I request a booking?' : '¿Mi asiento queda confirmado al solicitar la reserva?'}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{en ? 'No. We check availability for your selected date and service before confirming your reservation.' : 'No. Comprobamos la disponibilidad para tu fecha y servicio antes de confirmar la reserva.'}</p>
-                </div>
-                <div className="border-t border-border/70 pt-4">
-                    <h3 className="font-semibold">{en ? 'Where will I be picked up?' : '¿Dónde me recogerán?'}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{en ? 'Check the pickup notes for your chosen service above and provide your pickup location when requesting a booking.' : 'Revisa las indicaciones del servicio elegido e indica tu punto de recogida al solicitar la reserva.'}</p>
-                </div>
-                <div className="border-t border-border/70 pt-4">
-                    <h3 className="font-semibold">{en ? 'What if I have special luggage or need another route?' : '¿Qué pasa si llevo equipaje especial o necesito otro trayecto?'}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{en ? 'Ask us before booking so we can check your requirements with the transport provider.' : 'Consúltanos antes de reservar para comprobar las condiciones con el proveedor de transporte.'}</p>
-                </div>
+                {questions.map(q => <div key={q.question} className="border-t border-border/70 pt-4">
+                    <h3 className="font-semibold">{q.question}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{q.answer}</p>
+                </div>)}
                 <Link href={`/${p.locale}/contacto`} className="inline-flex min-h-11 items-center gap-2 text-primary hover:underline">
                     {en ? 'Contact us' : 'Contáctanos'}<ArrowRight aria-hidden="true" size={16} />
                 </Link>

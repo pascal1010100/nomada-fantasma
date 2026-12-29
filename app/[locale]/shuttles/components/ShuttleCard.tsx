@@ -9,6 +9,7 @@ import { Users, ArrowRight, Clock, CalendarClock, MapPin } from 'lucide-react';
 import { ShuttleRoute } from '@/types/shuttle';
 import { useLocale, useTranslations } from 'next-intl';
 import { getDestinationImage } from '../utils/destinationImages';
+import { localizeShuttleDescription, localizeShuttleSchedule } from '../utils/routeCopy';
 
 interface ShuttleCardProps {
     shuttle: ShuttleRoute;
@@ -25,20 +26,7 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
     const isDirect = /(?:^|[|\s])(?:directo|direct):/.test(scheduleText);
     const isOvernight = scheduleText.includes('pernocta') || scheduleText.includes('día siguiente') || scheduleText.includes('night') || scheduleText.includes('overnight') || scheduleText.includes('noche');
     const isLimitedDays = scheduleText.includes('jueves') || scheduleText.includes('domingos') || scheduleText.includes('thursday') || scheduleText.includes('sunday');
-    const translateSchedule = (value: string) => {
-        if (!locale.startsWith('en')) return value;
-        return value
-            .replace(/^Opción\s*([A-Z])/i, 'Option $1')
-            .replace(/^Opción\s*(\d+)/i, 'Option $1')
-            .replace(/^Directo:/i, 'Direct:')
-            .replace(/\bpernocta en antigua\b/gi, 'overnight in Antigua')
-            .replace(/\b4h en mercado\b/gi, '4h at the market')
-            .replace(/\b1h stop \+ cambio\b/gi, '1h stop + transfer')
-            .replace(/\bdía siguiente\b/gi, 'next day')
-            .replace(/\bsolo jueves y domingos\b/gi, 'Only Thu & Sun')
-            .replace(/\bcambio\b/gi, 'transfer')
-            .replace(/\bescala\b/gi, 'stopover');
-    };
+    const translateSchedule = (value: string) => localizeShuttleSchedule(value, locale);
     const translateDuration = (value: string) => {
         if (!locale.startsWith('en')) return value;
         return value
@@ -107,11 +95,11 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                         </div>
                     </div>
                 </dl>
-                {shuttle.description && <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>{shuttle.description}</span></p>}
+                {shuttle.description && <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>{localizeShuttleDescription(shuttle.description, locale)}</span></p>}
                 <div className="mt-auto flex flex-wrap items-end justify-between gap-3">
                     <div>
                         {priceKnown ? <>
-                            <p className="text-xs text-muted-foreground">{t('from')}</p>
+                            <p className="text-xs text-muted-foreground">{isEnglish ? 'Reference price' : 'Precio de referencia'}</p>
                             <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">Q{shuttle.price.toLocaleString(locale)}</p>
                             {shuttle.type === 'shared' && <p className="text-xs text-muted-foreground">{t('perPerson')}</p>}
                         </> : <p className="text-base font-semibold">{isEnglish ? 'Request a quote' : 'Consultar precio'}</p>}
@@ -124,7 +112,7 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                     {showRouteLink && <Link href={`/${locale}/shuttles/${shuttleRouteSlug(shuttle)}`} aria-label={isEnglish ? `Route details: ${localizeShuttlePlace(shuttle.origin, locale)} to ${localizeShuttlePlace(shuttle.destination, locale)}` : `Detalles: ${shuttle.origin} a ${shuttle.destination}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
                         {isEnglish ? 'Route details' : 'Detalles de la ruta'}
                     </Link>}
-                    <p className="basis-full text-xs leading-relaxed text-muted-foreground">{isEnglish ? 'Availability is confirmed after your request.' : 'La disponibilidad se confirma después de tu solicitud.'}</p>
+                    <p className="basis-full text-xs leading-relaxed text-muted-foreground">{isEnglish ? 'Availability and the final total are confirmed before payment.' : 'Confirmamos disponibilidad e importe final antes del pago.'}</p>
                 </div>
             </div>
         </article>

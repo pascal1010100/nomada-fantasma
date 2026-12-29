@@ -14,7 +14,7 @@ export const getShuttleCatalog = cache(async (): Promise<ShuttleRoute[] | null> 
             const supabase = createClient<Database>(url, key, {
                 auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
             });
-            const { data, error } = await supabase.from('shuttle_routes').select('*')
+            const { data, error } = await supabase.from('shuttle_routes').select('id,origin,destination,price,schedule,duration,image,type,description')
                 .order('origin', { ascending: true }).order('destination', { ascending: true });
             if (!error && data) result = data as ShuttleRoute[];
         } catch {
