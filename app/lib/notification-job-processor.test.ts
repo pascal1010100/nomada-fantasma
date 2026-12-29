@@ -77,8 +77,8 @@ describe('processDueNotificationJobs', () => {
       id: 'job-1',
       request_kind: 'shuttle',
       request_id: '550e8400-e29b-41d4-a716-446655440000',
-      recipient_type: 'agency',
-      recipient_email: 'agency@example.com',
+      recipient_type: 'admin',
+      recipient_email: 'ops@example.com',
       template: 'booking_received_ops',
       status: 'failed',
       attempts: 1,
@@ -87,8 +87,8 @@ describe('processDueNotificationJobs', () => {
     }];
 
     mocks.sendShuttleInitialNotificationEmail.mockResolvedValue({
-      label: 'shuttle_agency',
-      to: 'agency@example.com',
+      label: 'shuttle_admin',
+      to: 'ops@example.com',
       subject: '¿Puedes operar este shuttle?',
       success: true,
       id: 'mail_2',
@@ -140,8 +140,8 @@ describe('processDueNotificationJobs', () => {
       attempts: 2,
     }));
     expect(mocks.sendShuttleInitialNotificationEmail).toHaveBeenCalledWith(expect.objectContaining({
-      label: 'shuttle_agency',
-      recipientEmail: 'agency@example.com',
+      label: 'shuttle_admin',
+      recipientEmail: 'ops@example.com',
       bookingId: '550e8400-e29b-41d4-a716-446655440000',
       price: 150,
     }));
@@ -154,8 +154,8 @@ describe('processDueNotificationJobs', () => {
     expect(mocks.recordInternalNotification).toHaveBeenCalledWith(expect.objectContaining({
       requestKind: 'shuttle',
       requestId: '550e8400-e29b-41d4-a716-446655440000',
-      recipientType: 'agency',
-      recipientEmail: 'agency@example.com',
+      recipientType: 'admin',
+      recipientEmail: 'ops@example.com',
       deliveryStatus: 'sent',
       triggeredBy: 'notification_worker',
     }));

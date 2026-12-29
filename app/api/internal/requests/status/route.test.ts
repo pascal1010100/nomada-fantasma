@@ -285,6 +285,8 @@ describe('PATCH /api/internal/requests/status', () => {
       id: 'shuttle-1',
       currentStatus: 'processing',
       nextStatus: 'confirmed',
+      agencySecured: true,
+      note: 'Agencia confirmó cupos tras pago manual.',
     }));
 
     expect(response.status).toBe(200);
@@ -296,10 +298,7 @@ describe('PATCH /api/internal/requests/status', () => {
     expect(updatePayload.payment_status).toBeUndefined();
     expect(updatePayload.payment_amount).toBeUndefined();
     expect(updatePayload.payment_confirmed_at).toBeUndefined();
-    expect(mocks.sendShuttleProviderConfirmationEmail).toHaveBeenCalledWith(expect.objectContaining({
-      to: 'agency@example.com',
-      bookingId: 'shuttle-1',
-    }));
+    expect(mocks.sendShuttleProviderConfirmationEmail).not.toHaveBeenCalled();
   });
 
   it('rejects confirmation of an unpaid shuttle', async () => {

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
 import { supabaseAdmin } from '@/app/lib/supabase/server';
 import { prepareShuttleReview, recoverShuttleReview } from '@/app/lib/shuttle-payment-review';
+import { normalizeRecurrentePaymentUrl } from '@/app/lib/recurrente-payment';
 import type { Database } from '@/types/database.types';
 
 export const runtime = 'nodejs';
@@ -15,6 +16,10 @@ export async function POST(request: Request) {
     const body = await request.json();
     if (body?.kind !== 'shuttle' || typeof body.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.id) || !['issue', 'recover'].includes(body.mode)) {
       return NextResponse.json({ error: 'Solicitud inválida.' }, { status: 400, headers });
+    }
+    if (body.mode === 'issue') {
+      const url = normalizeRecurrentePaymentUrl(body.paymentUrl);
+      if (!url || !new URL(url).pathname.startsWith('/s/guateraw-travel/')) return NextResponse.json({ error: 'Usa un enlace verificado de GuateRaw Travel.' }, { status: 400, headers });
     }
     const result = await supabaseAdmin.from('shuttle_bookings').select('*').eq('id', body.id).single<Shuttle>();
     if (result.error || !result.data) return NextResponse.json({ error: 'Reserva no encontrada.' }, { status: 404, headers });

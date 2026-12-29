@@ -175,7 +175,7 @@ describe('POST /api/internal/requests/send-email', () => {
       kind: 'shuttle',
       id: 'shuttle-1',
       template: 'payment_instructions',
-      paymentUrl: 'https://app.recurrente.com/s/nomada-fantasma/shuttle-booking',
+      paymentUrl: 'https://app.recurrente.com/s/guateraw-travel/shuttle-booking',
       paymentReviewed: true,
       expectedAmount: 336,
     }));
@@ -266,7 +266,7 @@ describe('POST /api/internal/requests/send-email', () => {
   });
 
   it('rejects payment requests with an invalid link, amount or already requested payment', async () => {
-    const paymentUrl = 'https://app.recurrente.com/s/nomada-fantasma/shuttle-booking';
+    const paymentUrl = 'https://app.recurrente.com/s/guateraw-travel/shuttle-booking';
     const body = { kind: 'shuttle', id: 'shuttle-1', template: 'payment_instructions', paymentUrl, paymentReviewed: true, expectedAmount: 336 };
     const shuttle = { id: 'shuttle-1', customer_name: 'Customer', customer_email: 'customer@nomadafantasma.com', status: 'processing', payment_status: 'unpaid', route_origin: 'San Pedro', route_destination: 'Guatemala', price: 300, passengers: 1, type: 'shared' };
     mocks.from.mockImplementation(() => createSingleSelectQuery({ data: shuttle, error: null }));
@@ -277,7 +277,7 @@ describe('POST /api/internal/requests/send-email', () => {
     expect(mocks.sendManualCustomerEmail).not.toHaveBeenCalled();
   });
 
-  it('sends a shuttle provider confirmation email and records agency notification', async () => {
+  it('rejects automatic shuttle provider email', async () => {
     const updateSpy = vi.fn();
     const shuttle = {
       id: 'shuttle-1',
@@ -321,30 +321,11 @@ describe('POST /api/internal/requests/send-email', () => {
     }));
     const json = await response.json();
 
-    expect(response.status).toBe(200);
-    expect(json).toMatchObject({
-      success: true,
-      subject: 'Reserva de shuttle confirmada: Panajachel -> Antigua Guatemala',
-    });
-    expect(mocks.sendShuttleProviderConfirmationEmail).toHaveBeenCalledWith(expect.objectContaining({
-      to: 'agency@example.com',
-      bookingId: 'shuttle-1',
-      origin: 'Panajachel',
-      destination: 'Antigua Guatemala',
-      customerWhatsapp: '50255550000',
-    }));
-    expect(mocks.recordInternalNotification).toHaveBeenCalledWith(expect.objectContaining({
-      requestKind: 'shuttle',
-      requestId: 'shuttle-1',
-      recipientType: 'agency',
-      recipientEmail: 'agency@example.com',
-      template: 'booking_confirmed_provider',
-      deliveryStatus: 'sent',
-      triggeredBy: 'Recepcion Unit',
-    }));
-    expect(updateSpy).toHaveBeenCalledWith(expect.objectContaining({
-      admin_notes: expect.stringContaining('email:provider_confirmation'),
-    }));
+    expect(response.status).toBe(409);
+    expect(json.error).toContain('Contacta manualmente');
+    expect(mocks.sendShuttleProviderConfirmationEmail).not.toHaveBeenCalled();
+    expect(mocks.recordInternalNotification).not.toHaveBeenCalled();
+    expect(updateSpy).not.toHaveBeenCalled();
   });
 
   it('sends a booking confirmation for a paid shuttle without changing its payment state', async () => {

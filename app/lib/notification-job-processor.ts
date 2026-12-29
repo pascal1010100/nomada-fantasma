@@ -258,6 +258,15 @@ export async function processDueNotificationJobs(limit = 20): Promise<ProcessNot
   for (const job of jobs) {
     const attempts = job.attempts + 1;
     try {
+      if (job.request_kind === 'shuttle' && job.recipient_type === 'agency') {
+        const result = await supabaseAdmin.from('notification_jobs' as never).update({
+          status: 'cancelled', locked_at: null, updated_at: new Date().toISOString(),
+          last_error: 'Seguimiento manual con agencia; envío automático deshabilitado.',
+        } as never).eq('id', job.id);
+        if (result.error) throw result.error;
+        summary.skipped += 1;
+        continue;
+      }
       await markProcessing(job, attempts);
       const result = await dispatchNotificationJob(job);
       await markResult(job, attempts, result);

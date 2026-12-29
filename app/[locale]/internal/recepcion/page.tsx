@@ -6,6 +6,7 @@ import { stripRequestMetadata } from '@/app/lib/request-metadata';
 import { canRequestRecurrentePayment, getRecurrenteQuote, normalizeRecurrentePaymentUrl, RECURRENTE_CARD_FEE_PERCENT } from '@/app/lib/recurrente-payment';
 import { findLocalExperience } from '@/app/lib/local-experiences';
 import { supabase } from '@/app/lib/supabase/client';
+import { buildAgencyAvailabilityLink } from '@/app/lib/shuttle-operations';
 import TransitionModal, { ModalStatus } from './components/TransitionModal';
 
 type InternalRequestItem = {
@@ -953,13 +954,13 @@ export default function RecepcionRequestsPage() {
     const getEmailActions = (item: InternalRequestItem, status: RequestStatus): Array<{ label: string; template: ManualEmailTemplate }> => {
         if (status === 'processing') {
             return [
-                ...(item.kind === 'shuttle' && canRequestRecurrentePayment(item.paymentStatus) ? [{ label: 'Avisar disponibilidad', template: 'availability_confirmed' as const }] : []),
-                ...(canRequestRecurrentePayment(item.paymentStatus) ? [{ label: 'Preparar pago', template: 'payment_instructions' as const }] : []),
+                ...(canRequestRecurrentePayment(item.paymentStatus) ? [{ label: item.kind === 'shuttle' ? 'Agencia confirmó disponibilidad · preparar pago' : 'Preparar pago', template: 'payment_instructions' as const }] : []),
                 { label: 'No disponible', template: 'not_available' },
             ];
         }
         if (status === 'confirmed') {
-            return [{ label: 'Enviar confirmación', template: 'booking_confirmed' }];
+            if (item.kind === 'shuttle' && (item.notifications ?? []).some(n => n.template === 'booking_confirmed' && n.recipient_type === 'customer' && n.delivery_status === 'sent')) return [];
+            return [{ label: 'Enviar confirmación pendiente', template: 'booking_confirmed' }];
         }
         return [];
     };
@@ -991,13 +992,14 @@ export default function RecepcionRequestsPage() {
                 item,
                 nextStatus,
                 title: 'Confirmar reserva',
-                description: `Estás a punto de confirmar la reserva de ${item.customerName}. Se avisará al proveedor y se enviará el correo final al cliente.`,
+                description: item.kind === 'shuttle' ? 'Confirma únicamente cuando hayas pagado manualmente a la agencia y esta haya asegurado los cupos. Se enviará el correo final solo al cliente.' : `Estás a punto de confirmar la reserva de ${item.customerName}. Se avisará al proveedor y se enviará el correo final al cliente.`,
                 confirmLabel: 'Confirmar y enviar correo',
                 modalStatus: 'confirmed',
                 showNoteInput: true,
-                initialNote: 'Reserva confirmada y correo final enviado automáticamente',
-                noteRequired: false,
-                noteMinLength: 0,
+                initialNote: item.kind === 'shuttle' ? '' : 'Reserva confirmada y correo final enviado automáticamente',
+                noteRequired: item.kind === 'shuttle',
+                noteMinLength: item.kind === 'shuttle' ? 8 : 0,
+                noteHelper: item.kind === 'shuttle' ? 'Registra la confirmación de cupos de la agencia después del pago manual (sin datos bancarios).' : undefined,
             });
             return;
         }
@@ -1066,6 +1068,7 @@ export default function RecepcionRequestsPage() {
                     currentStatus,
                     nextStatus,
                     note: note || undefined,
+                    agencySecured: item.kind === 'shuttle' && nextStatus === 'confirmed' && note.trim().length >= 8,
                 }),
             });
 
@@ -1726,7 +1729,9 @@ export default function RecepcionRequestsPage() {
                     const timingLabel = getTimingLabel(item);
                     const showTiming = shouldShowTiming(item);
                     const locationSummary = summarizeLocationLabel(item.locationLabel, item.kind);
-                    const primaryActions = getActions(normalizedStatus);
+                    const primaryActions = getActions(normalizedStatus).filter(action => item.kind !== 'shuttle' || action.to !== 'confirmed' || item.paymentStatus === 'paid');
+                    const agencyWhatsapp = item.kind === 'shuttle' ? buildAgencyAvailabilityLink({ route: item.serviceName, date: item.date, time: item.requestedTime, passengers: item.partySize, providerName: item.provider?.name, mayaWhatsapp: process.env.NEXT_PUBLIC_MAYA_TRAVELS_WHATSAPP }) : null;
+                    const shuttleNext = normalizedStatus === 'pending' ? 'Consultar disponibilidad con la agencia' : normalizedStatus === 'processing' ? (item.paymentStatus === 'paid' ? 'Paga manualmente a la agencia y espera que asegure los cupos' : ['payment_requested', 'proof_received'].includes(item.paymentStatus) ? 'Esperar y verificar el pago del cliente en GuateRaw' : 'Con disponibilidad confirmada, prepara el enlace de GuateRaw') : getChecklist(normalizedStatus);
                     const manualEmailActions = getEmailActions(item, normalizedStatus);
                     const paymentQuote = getRecurrenteQuote(item.totalPrice);
                     const isLocalExperience = item.kind === 'tour' && Boolean(findLocalExperience(item.serviceSlug ?? undefined));
@@ -1734,7 +1739,8 @@ export default function RecepcionRequestsPage() {
                     const activePaymentDraft = paymentDraft?.key === itemKey ? paymentDraft : null;
                     const activeAvailabilityDraft = availabilityDraft?.key === itemKey ? availabilityDraft : null;
                     const activeReviewLink = reviewLinks[itemKey];
-                    const reviewedPaymentUrl = normalizeRecurrentePaymentUrl(activePaymentDraft?.url);
+                    const normalizedPaymentUrl = normalizeRecurrentePaymentUrl(activePaymentDraft?.url);
+                    const reviewedPaymentUrl = item.kind === 'shuttle' && normalizedPaymentUrl && !new URL(normalizedPaymentUrl).pathname.startsWith('/s/guateraw-travel/') ? null : normalizedPaymentUrl;
                     const providerNotification = getLatestProviderNotification(item);
                     const providerEmailKey = `${item.kind}-${item.id}-provider_confirmation`;
                     const kindTheme = getKindTheme(item.kind);
@@ -1742,7 +1748,7 @@ export default function RecepcionRequestsPage() {
                     const criticalAlerts = getCriticalAlerts(item, normalizedStatus);
                     const hasCriticalAlerts = criticalAlerts.length > 0;
                     const canSendProviderConfirmation =
-                        Boolean(item.provider?.email) &&
+                        item.kind !== 'shuttle' && Boolean(item.provider?.email) &&
                         !isInternalProviderEmail(item.provider?.email) &&
                         item.provider?.isActive !== false &&
                         (normalizedStatus === 'confirmed' || normalizedStatus === 'completed');
@@ -1867,7 +1873,8 @@ export default function RecepcionRequestsPage() {
                                                 <span className={`h-2 w-2 rounded-full ${statusTheme.dot}`} aria-hidden="true" />
                                                 Foco operativo
                                             </p>
-                                            <p className="mt-1 text-sm font-medium">{statusTheme.label}</p>
+                                            <p className="mt-1 text-sm font-medium">{item.kind === 'shuttle' ? shuttleNext : statusTheme.label}</p>
+                                            {agencyWhatsapp && ['pending','processing'].includes(normalizedStatus) && !['paid','payment_requested','proof_received'].includes(item.paymentStatus) ? <a href={agencyWhatsapp} target="_blank" rel="noopener noreferrer" className="mt-2 block rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm font-semibold" title="Abre un mensaje sin datos personales. Comprueba que el destinatario sea Maya Travels antes de enviarlo.">Consultar disponibilidad por WhatsApp</a> : null}
                                         </div>
                                         <div className="flex flex-wrap gap-2">
                                             {primaryActions.map((action) => {
@@ -1881,18 +1888,18 @@ export default function RecepcionRequestsPage() {
                                                         title={action.to === 'confirmed' && item.kind === 'shuttle' && item.paymentStatus !== 'paid' ? 'Verifica y registra el pago antes de confirmar.' : undefined}
                                                         className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition disabled:opacity-50 ${getActionButtonClasses(normalizedStatus, action.to)}`}
                                                     >
-                                                        {actionLoadingId === actionKey ? 'Procesando...' : action.label}
+                                                        {actionLoadingId === actionKey ? 'Procesando...' : item.kind === 'shuttle' && action.to === 'processing' ? 'Registrar gestión' : item.kind === 'shuttle' && action.to === 'confirmed' ? 'Cupos asegurados · confirmar al cliente' : action.label}
                                                     </button>
                                                 );
                                             })}
                                         </div>
-                                        {item.kind === 'shuttle' && normalizedStatus === 'processing' && item.paymentStatus !== 'paid' ? (
-                                            <p className="text-xs text-amber-700 dark:text-amber-200">Verifica y registra el pago antes de confirmar el shuttle.</p>
+                                        {item.kind === 'shuttle' && normalizedStatus === 'processing' && item.paymentStatus === 'paid' ? (
+                                            <p className="text-xs text-amber-700 dark:text-amber-200">Paga a la agencia fuera de este panel; espera su confirmación de cupos antes de confirmar al cliente.</p>
                                         ) : null}
                                         <button
                                             type="button"
                                             onClick={() => toggleCard(item)}
-                                            className="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-left text-sm text-muted-foreground transition hover:border-cyan-400/30 hover:text-cyan-700 dark:border-white/10 dark:bg-white/5 dark:hover:text-cyan-100"
+                                            className="hidden"
                                         >
                                             {isExpanded ? 'Ocultar detalle' : 'Ver detalle'}
                                         </button>
@@ -1979,7 +1986,7 @@ export default function RecepcionRequestsPage() {
                                                             className="mt-1 w-full rounded-lg border border-border bg-background p-2 text-sm text-foreground"
                                                             disabled={Boolean(emailActionLoadingId)} />
                                                     </label>
-                                                    {activePaymentDraft.url && !reviewedPaymentUrl ? <p className="text-xs text-rose-600 dark:text-rose-200">Usa un enlace real de Nómada Fantasma o GuateRaw Travel, sin parámetros y no de prueba.</p> : null}
+                                                    {activePaymentDraft.url && !reviewedPaymentUrl ? <p className="text-xs text-rose-600 dark:text-rose-200">Usa un enlace real de GuateRaw Travel, sin parámetros y no de prueba.</p> : null}
                                                     {reviewedPaymentUrl ? <a href={reviewedPaymentUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-cyan-700 underline dark:text-cyan-200">Verificar enlace y monto en Recurrente</a> : null}
                                                     {item.kind === 'shuttle' ? (
                                                         <div className="grid gap-2 sm:grid-cols-2">
@@ -2011,7 +2018,7 @@ export default function RecepcionRequestsPage() {
                                                         </button>
                                                         {item.kind === 'shuttle' ? <button type="button" disabled={!reviewedPaymentUrl || !activePaymentDraft.reviewed || Boolean(emailActionLoadingId) || authLoading || isTestEmail(item.customerEmail)}
                                                             onClick={() => { if (reviewedPaymentUrl) void preparePaymentReview(item, 'issue', { ...activePaymentDraft, url: reviewedPaymentUrl, amount: paymentQuote.total }); }}
-                                                            className="rounded-lg border border-cyan-400/30 bg-cyan-500/10 px-3 py-2 text-sm font-medium text-cyan-800 disabled:opacity-50 dark:text-cyan-100">Crear enlace privado sin correo</button> : null}
+                                                            className="rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground disabled:opacity-50">Solo copiar enlace (alternativa manual)</button> : null}
                                                         <button type="button" onClick={() => setPaymentDraft(null)} disabled={Boolean(emailActionLoadingId)} className="rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground">Cerrar</button>
                                                     </div>
                                                 </div>
@@ -2058,7 +2065,7 @@ export default function RecepcionRequestsPage() {
                                                 </p>
                                             ) : null}
                                             <div className="mt-3 flex flex-wrap gap-2">
-                                                {item.paymentStatus !== 'paid' && item.paymentStatus !== 'proof_received' && (!isLocalExperience || item.paymentStatus === 'payment_requested') ? (
+                                                {item.kind !== 'shuttle' && item.paymentStatus !== 'paid' && item.paymentStatus !== 'proof_received' && (!isLocalExperience || item.paymentStatus === 'payment_requested') ? (
                                                     <button
                                                         type="button"
                                                         onClick={() => updatePaymentStatus(item, 'proof_received')}
@@ -2071,17 +2078,17 @@ export default function RecepcionRequestsPage() {
                                                 {item.paymentStatus !== 'paid' && (!isLocalExperience || ['payment_requested', 'proof_received'].includes(item.paymentStatus)) ? (
                                                     <button
                                                         type="button"
-                                                        onClick={() => { if (!isLocalExperience || window.confirm('¿Verificaste en Recurrente el pago de esta reserva por el importe exacto?')) void updatePaymentStatus(item, 'paid', isLocalExperience ? 'card' : undefined); }}
+                                                        onClick={() => { if (!(isLocalExperience || item.kind === 'shuttle') || window.confirm('¿Verificaste en GuateRaw/Recurrente el pago de esta reserva por el importe exacto?')) void updatePaymentStatus(item, 'paid', (isLocalExperience || item.kind === 'shuttle') ? 'card' : undefined); }}
                                                         disabled={Boolean(paymentActionLoadingId) || authLoading}
                                                         className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-left text-sm leading-snug text-emerald-800 transition hover:border-emerald-400/40 disabled:opacity-50 dark:text-emerald-100"
                                                     >
-                                                        {paymentActionLoadingId === `${item.kind}-${item.id}-paid` ? 'Guardando...' : 'Marcar pagado'}
+                                                        {paymentActionLoadingId === `${item.kind}-${item.id}-paid` ? 'Guardando...' : 'Registrar pago del cliente'}
                                                     </button>
                                                 ) : null}
                                             </div>
                                         </div>
 
-                                        <div className="rounded-2xl border border-cyan-400/10 bg-cyan-500/[0.04] p-3">
+                                        <div className={item.kind === 'shuttle' ? 'hidden' : 'rounded-2xl border border-cyan-400/10 bg-cyan-500/[0.04] p-3'}>
                                             <div className="flex items-center justify-between gap-3">
                                                 <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Proveedor</p>
                                                 <span className={`rounded-full border px-2 py-0.5 text-[11px] ${getProviderStatusClasses(item)}`}>
@@ -2147,7 +2154,7 @@ export default function RecepcionRequestsPage() {
                                                 <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_280px]">
                                                     <div className="rounded-xl border border-border bg-background px-3 py-2.5 dark:border-white/10 dark:bg-background/40">
                                                         <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Siguiente paso</p>
-                                                        <p className="mt-1 text-sm text-muted-foreground">{getChecklist(normalizedStatus)}</p>
+                                                        <p className="mt-1 text-sm text-muted-foreground">{item.kind === 'shuttle' ? shuttleNext : getChecklist(normalizedStatus)}</p>
                                                     </div>
                                                     <div className="rounded-xl border border-border bg-background px-3 py-2.5 dark:border-white/10 dark:bg-background/40">
                                                         <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Registro del caso</p>
