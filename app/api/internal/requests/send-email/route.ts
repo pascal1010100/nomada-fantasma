@@ -89,11 +89,11 @@ function formatMoney(value: number): string {
   return `Q${value.toFixed(2)}`;
 }
 
-function getPaymentOptions(locale: string, paymentUrl: string, quote: NonNullable<ReturnType<typeof getRecurrenteQuote>>): PaymentOption[] {
+function getPaymentOptions(locale: string, paymentUrl: string, quote: NonNullable<ReturnType<typeof getRecurrenteQuote>>, singleTotal = false): PaymentOption[] {
   const isEnglish = locale.startsWith('en');
   return [{
     title: isEnglish ? 'Secure card payment via Recurrente' : 'Pago seguro con tarjeta mediante Recurrente',
-    details: [
+    details: singleTotal ? [] : [
       isEnglish ? `Service: ${formatMoney(quote.base)}` : `Servicio: ${formatMoney(quote.base)}`,
       isEnglish ? `Card fee (${RECURRENTE_CARD_FEE_PERCENT}%): ${formatMoney(quote.fee)}` : `Recargo con tarjeta (${RECURRENTE_CARD_FEE_PERCENT}%): ${formatMoney(quote.fee)}`,
       isEnglish ? `Total to pay: ${formatMoney(quote.total)} GTQ` : `Total a pagar: ${formatMoney(quote.total)} GTQ`,
@@ -613,12 +613,12 @@ export async function POST(request: Request) {
       serviceName,
       date: shuttle.travel_date,
       travelers: shuttle.passengers,
-      price: quote?.total ?? priceDetails.price,
-      priceText: quote ? formatMoney(quote.total) : priceDetails.priceText,
-      priceBreakdown: priceDetails.priceBreakdown,
-      priceLabelOverride: priceDetails.priceLabelOverride,
+      price: quote?.total ?? (template === 'booking_confirmed' ? shuttle.payment_amount ?? undefined : priceDetails.price),
+      priceText: quote ? formatMoney(quote.total) : template === 'booking_confirmed' ? (typeof shuttle.payment_amount === 'number' ? formatMoney(shuttle.payment_amount) : undefined) : priceDetails.priceText,
+      priceBreakdown: quote || template === 'booking_confirmed' ? undefined : priceDetails.priceBreakdown,
+      priceLabelOverride: template === 'booking_confirmed' ? (locale.startsWith('en') ? 'Total paid' : 'Total pagado') : priceDetails.priceLabelOverride,
       requestId: shuttle.id,
-      paymentOptions: quote && reviewUrl ? getPaymentOptions(locale, reviewUrl, quote) : undefined,
+      paymentOptions: quote && reviewUrl ? getPaymentOptions(locale, reviewUrl, quote, true) : undefined,
       travelTime: shuttle.travel_time,
       pickupLocation: shuttle.pickup_location,
       confirmedDepartureTime: template === 'availability_confirmed' ? confirmedDepartureTime : undefined,

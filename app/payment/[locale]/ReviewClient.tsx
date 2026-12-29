@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
+import ReviewTotal from './ReviewTotal';
 import { ArrowDown, ArrowRight, ArrowUpRight, Bus, CalendarDays, Clock3, MapPin, ShieldCheck, Users, LockKeyhole, AlertCircle, LoaderCircle } from 'lucide-react';
 
 type Locale = 'en' | 'es';
@@ -13,9 +14,6 @@ type Booking = {
 };
 type ReviewState = { status: 'loading' } | { status: 'unavailable' } | { status: 'ready'; booking: Booking };
 
-function money(value: number, locale: Locale) {
-  return new Intl.NumberFormat(locale === 'es' ? 'es-GT' : 'en-US', { style: 'currency', currency: 'GTQ', currencyDisplay: 'narrowSymbol' }).format(value);
-}
 function dateLabel(date: string, locale: Locale) {
   const value = new Date(date + 'T12:00:00-06:00');
   return Number.isNaN(value.valueOf()) ? date : new Intl.DateTimeFormat(locale === 'es' ? 'es-GT' : 'en-US', {
@@ -152,14 +150,9 @@ export default function ReviewClient({ initialLocale }: { initialLocale: Locale 
               <aside className="space-y-4 lg:sticky lg:top-6">
                 <section className="rounded-3xl border border-cyan-400/25 bg-[#101d2d] p-5 shadow-2xl shadow-black/25 sm:p-7">
                   <div className="flex items-center justify-between gap-3">
-                    <div><p className="text-sm text-slate-300">{es ? 'Total a pagar' : 'Total to pay'}</p><p className="mt-1 text-4xl font-semibold tracking-tight text-white">{money(booking.quote.total, locale)} <span className="text-sm font-medium text-slate-400">GTQ</span></p></div>
+                    <ReviewTotal total={booking.quote.total} locale={locale} />
                     <LockKeyhole className="h-7 w-7 text-cyan-300" />
                   </div>
-                  <dl className="mt-6 space-y-4 text-sm">
-                    <div className="flex justify-between gap-3"><dt className="text-slate-300">{es ? 'Servicio' : 'Service'}</dt><dd className="font-medium">{money(booking.quote.base, locale)}</dd></div>
-                    <div className="flex justify-between gap-3"><dt className="text-slate-300">{es ? 'Recargo con tarjeta (12%)' : 'Card payment fee (12%)'}</dt><dd className="font-medium">{money(booking.quote.fee, locale)}</dd></div>
-                    <div className="flex justify-between gap-3 border-t border-white/10 pt-4"><dt className="font-semibold">{es ? 'Total' : 'Total'}</dt><dd className="font-semibold text-cyan-200">{money(booking.quote.total, locale)} GTQ</dd></div>
-                  </dl>
                   <button onClick={continueToCheckout} disabled={opening} className="mt-7 flex min-h-[54px] w-full items-center justify-center gap-3 rounded-2xl bg-cyan-300 px-4 text-center font-bold text-slate-950 transition hover:bg-cyan-200 disabled:cursor-wait disabled:opacity-70">
                     {opening ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <LockKeyhole className="h-5 w-5" />}
                     {opening ? (es ? 'Verificando…' : 'Checking…') : (es ? 'Continuar al pago seguro' : 'Continue to secure payment')}

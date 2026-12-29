@@ -192,8 +192,8 @@ describe('POST /api/internal/requests/send-email', () => {
       serviceName: 'Panajachel → Antigua Guatemala',
       price: 336,
       priceText: 'Q336.00',
-      paymentOptions: [expect.objectContaining({ ctaHref: 'https://nomadafantasma.com/payment/es#private-review-capability', isPrimary: true, details: ['Servicio: Q300.00', 'Recargo con tarjeta (12%): Q36.00', 'Total a pagar: Q336.00 GTQ'] })],
-      priceBreakdown: ['Q150.00 por persona x 2 pasajeros'],
+      paymentOptions: [expect.objectContaining({ ctaHref: 'https://nomadafantasma.com/payment/es#private-review-capability', isPrimary: true, details: [] })],
+      priceBreakdown: undefined,
       priceLabelOverride: 'Total a pagar',
       travelTime: '09:00',
       pickupLocation: 'Hotel Unit',
@@ -368,6 +368,7 @@ describe('POST /api/internal/requests/send-email', () => {
     }));
 
     expect(response.status).toBe(200);
+    expect(mocks.buildCustomerActionEmail).toHaveBeenCalledWith(expect.objectContaining({ price: 400, priceText: 'Q400.00', priceLabelOverride: 'Total pagado', priceBreakdown: undefined }));
     expect(updateSpy).toHaveBeenCalledWith(expect.objectContaining({
       admin_notes: expect.stringContaining('email:booking_confirmed'),
       email_delivery_status: 'sent',
