@@ -32,7 +32,9 @@ function formatDate(dateString: string) {
 
 function formatTimestamp(value?: string) {
   const date = value ? new Date(value) : new Date();
-  return date.toLocaleString('es-ES', {
+  return date.toLocaleString('es-GT', {
+    timeZone: 'America/Guatemala',
+    hourCycle: 'h23',
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -77,7 +79,7 @@ export default function ShuttleAdminNotification({
           fontStyle="normal"
         />
       </Head>
-      <Preview>Nueva reserva de shuttle: {routeLabel} · {travelDate}</Preview>
+      <Preview>Nueva solicitud de shuttle: {routeLabel} · {travelDate}</Preview>
       <Body style={{ backgroundColor: '#f3f7fb', fontFamily: 'Inter, Arial, sans-serif', margin: 0, padding: '24px 0' }}>
         <Container style={{ maxWidth: '620px', margin: '0 auto', backgroundColor: '#ffffff', borderRadius: '24px', overflow: 'hidden', border: '1px solid #dbe7f0', boxShadow: '0 18px 50px rgba(15, 23, 42, 0.08)' }}>
           <Section style={{ background: 'linear-gradient(135deg, #7f1d1d 0%, #b91c1c 55%, #dc2626 100%)', padding: '34px 36px 30px' }}>
@@ -141,7 +143,7 @@ export default function ShuttleAdminNotification({
                       {estimatedTotal !== null ? (
                         <tr>
                           <td style={{ color: '#64748b', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', paddingBottom: '10px' }}>
-                            Total estimado
+                            Referencia interna estimada
                           </td>
                           <td style={{ color: '#0f766e', fontSize: '18px', fontWeight: 700, textAlign: 'right', paddingBottom: '10px' }}>
                             {isShared ? `Q${estimatedTotal.toFixed(2)} (${passengers} ${passengers === 1 ? 'persona' : 'personas'})` : `Q${estimatedTotal.toFixed(2)}`}
@@ -183,7 +185,7 @@ export default function ShuttleAdminNotification({
               </Heading>
               <Text style={{ color: '#713f12', fontSize: '14px', lineHeight: '1.75', margin: '0 0 8px' }}>1. Verifica disponibilidad y hora real de salida.</Text>
               <Text style={{ color: '#713f12', fontSize: '14px', lineHeight: '1.75', margin: '0 0 8px' }}>2. Confirma si el pickup es viable o si requiere ajuste.</Text>
-              <Text style={{ color: '#713f12', fontSize: '14px', lineHeight: '1.75', margin: 0 }}>3. Cierra seguimiento en el panel y comparte el siguiente paso con el cliente.</Text>
+              <Text style={{ color: '#713f12', fontSize: '14px', lineHeight: '1.75', margin: 0 }}>3. Registra disponibilidad en el panel, verifica el importe final y envía las instrucciones de pago al cliente.</Text>
             </Section>
 
             <Section style={{ textAlign: 'center', marginBottom: '24px' }}>
@@ -204,7 +206,7 @@ export default function ShuttleAdminNotification({
             </Section>
 
             <Text style={{ color: '#94a3b8', fontSize: '12px', textAlign: 'center', margin: 0 }}>
-              Reserva registrada: {formatTimestamp(createdAt)}
+              Solicitud registrada: {formatTimestamp(createdAt)} · hora de Guatemala
             </Text>
           </Section>
         </Container>

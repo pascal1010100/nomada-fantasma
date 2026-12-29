@@ -15,6 +15,8 @@ import { getShuttleCustomerPriceDetails } from '@/app/lib/shuttle-pricing';
 import { canRequestRecurrentePayment, getRecurrenteQuote, normalizeRecurrentePaymentUrl, RECURRENTE_CARD_FEE_PERCENT } from '@/app/lib/recurrente-payment';
 import type { Database } from '@/types/database.types';
 import { prepareShuttleReview } from '@/app/lib/shuttle-payment-review';
+import { reviewedShuttleEmailItinerary } from '@/app/lib/shuttle-email-itinerary';
+import { readReviewNotes } from '@/app/lib/payment-review';
 
 type RequestKind = 'tour' | 'guide' | 'shuttle';
 type ManualTemplate = 'payment_instructions' | 'not_available' | 'booking_confirmed' | 'provider_confirmation' | 'availability_confirmed';
@@ -605,6 +607,17 @@ export async function POST(request: Request) {
       : null;
     if (prepared && !prepared.ok) return NextResponse.json({ error: prepared.error }, { status: prepared.status });
     const reviewUrl = prepared?.ok ? prepared.url : null;
+    const savedReviewNotes = prepared?.ok ? prepared.notes : shuttle.admin_notes;
+    const reviewedItinerary = reviewedShuttleEmailItinerary(shuttle, savedReviewNotes);
+    if (template === 'booking_confirmed' && (typeof shuttle.payment_amount !== 'number' || shuttle.payment_amount <= 0)) {
+      return NextResponse.json({ error: 'Verifica el importe realmente recibido antes de enviar la confirmación.' }, { status: 409 });
+    }
+    // A changed itinerary cannot silently become a final voucher. Legacy bookings without a review
+    // retain their verified paid total but omit unverified pickup/departure details.
+    if (template === 'booking_confirmed' && readReviewNotes(savedReviewNotes) && !reviewedItinerary) {
+      return NextResponse.json({ error: 'Los datos del viaje cambiaron desde la revisión. Verifica el itinerario antes de enviar la confirmación.' }, { status: 409 });
+    }
+    const finalPaymentTotal = prepared?.ok ? prepared.total : undefined;
     const { subject, react } = buildCustomerActionEmail({
       template,
       locale,
@@ -613,14 +626,15 @@ export async function POST(request: Request) {
       serviceName,
       date: shuttle.travel_date,
       travelers: shuttle.passengers,
-      price: quote?.total ?? (template === 'booking_confirmed' ? shuttle.payment_amount ?? undefined : priceDetails.price),
-      priceText: quote ? formatMoney(quote.total) : template === 'booking_confirmed' ? (typeof shuttle.payment_amount === 'number' ? formatMoney(shuttle.payment_amount) : undefined) : priceDetails.priceText,
+      price: finalPaymentTotal ?? (template === 'booking_confirmed' ? shuttle.payment_amount ?? undefined : priceDetails.price),
+      priceText: finalPaymentTotal !== undefined ? formatMoney(finalPaymentTotal) : template === 'booking_confirmed' ? (typeof shuttle.payment_amount === 'number' ? formatMoney(shuttle.payment_amount) : undefined) : priceDetails.priceText,
       priceBreakdown: quote || template === 'booking_confirmed' ? undefined : priceDetails.priceBreakdown,
-      priceLabelOverride: template === 'booking_confirmed' ? (locale.startsWith('en') ? 'Total paid' : 'Total pagado') : priceDetails.priceLabelOverride,
+      priceLabelOverride: template === 'booking_confirmed' ? (locale.startsWith('en') ? 'Total paid' : 'Total pagado') : template === 'payment_instructions' ? (locale.startsWith('en') ? 'Total to pay' : 'Total a pagar') : priceDetails.priceLabelOverride,
       requestId: shuttle.id,
       paymentOptions: quote && reviewUrl ? getPaymentOptions(locale, reviewUrl, quote, true) : undefined,
-      travelTime: shuttle.travel_time,
-      pickupLocation: shuttle.pickup_location,
+      travelTime: template === 'booking_confirmed' ? undefined : shuttle.travel_time,
+      pickupLocation: template === 'booking_confirmed' ? undefined : shuttle.pickup_location,
+      reviewedItinerary,
       confirmedDepartureTime: template === 'availability_confirmed' ? confirmedDepartureTime : undefined,
     });
 
