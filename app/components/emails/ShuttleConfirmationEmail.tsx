@@ -27,13 +27,13 @@ export default function ShuttleConfirmationEmail({
   passengers,
   pickupLocation,
   type,
-  price,
   t,
   locale
 }: ShuttleConfirmationEmailProps) {
-  const isShared = type === 'shared';
-  const unitPrice = typeof price === 'number' ? price : null;
-  const estimatedTotal = unitPrice !== null ? (isShared ? unitPrice * passengers : unitPrice) : null;
+  // Reservation receipt is an acknowledgement, not a quote. Do not expose a pre-fee estimate.
+  // Catalog schedule labels may be Spanish or include multiple times. Only show one unambiguous clock.
+  const clocks = [...new Set((travelTime ?? '').match(/\b(?:[01]?\d|2[0-3]):[0-5]\d\b/g) ?? [])];
+  const requestedTime = clocks.length === 1 ? clocks[0] : t('timePending');
 
   const formatDate = (dateString: string) => {
     const parts = dateString.split('-').map(Number);
@@ -118,7 +118,7 @@ export default function ShuttleConfirmationEmail({
                         {t('timeLabel')}
                       </td>
                       <td style={{ color: '#0f172a', fontSize: '15px', fontWeight: 600, textAlign: 'right', paddingBottom: '10px' }}>
-                        {travelTime}
+                        {requestedTime}
                       </td>
                     </tr>
                   ) : null}
@@ -139,41 +139,19 @@ export default function ShuttleConfirmationEmail({
                     </td>
                   </tr>
                   <tr>
-                    <td style={{ color: '#64748b', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', verticalAlign: 'top', paddingBottom: price || bookingId ? '10px' : '0' }}>
+                    <td style={{ color: '#64748b', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', verticalAlign: 'top', paddingBottom: bookingId ? '10px' : '0' }}>
                       {t('pickupLabel')}
                     </td>
-                    <td style={{ color: '#0f172a', fontSize: '15px', fontWeight: 600, textAlign: 'right', paddingBottom: price || bookingId ? '10px' : '0' }}>
+                    <td style={{ color: '#0f172a', fontSize: '15px', fontWeight: 600, textAlign: 'right', paddingBottom: bookingId ? '10px' : '0' }}>
                       {pickupLocation}
                     </td>
                   </tr>
-                  {unitPrice !== null ? (
-                    <>
-                      <tr>
-                        <td style={{ color: '#64748b', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', paddingTop: '12px', borderTop: '1px solid #dbe7f0', paddingBottom: '10px' }}>
-                          {isShared ? t('pricePerPersonLabel') : t('priceTotalLabel')}
-                        </td>
-                        <td style={{ color: '#0f766e', fontSize: '16px', fontWeight: 700, textAlign: 'right', paddingTop: '12px', borderTop: '1px solid #dbe7f0', paddingBottom: '10px' }}>
-                          {isShared ? t('pricePerPersonValue', { price: unitPrice.toFixed(2) }) : t('priceTotalValue', { price: unitPrice.toFixed(2) })}
-                        </td>
-                      </tr>
-                      {isShared && estimatedTotal !== null && passengers > 1 ? (
-                        <tr>
-                          <td style={{ color: '#64748b', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', paddingBottom: '10px' }}>
-                            {t('estimatedTotalLabel')}
-                          </td>
-                          <td style={{ color: '#0f766e', fontSize: '18px', fontWeight: 700, textAlign: 'right', paddingBottom: '10px' }}>
-                            {t('estimatedTotalValue', { total: estimatedTotal.toFixed(2), passengers })}
-                          </td>
-                        </tr>
-                      ) : null}
-                    </>
-                  ) : null}
                   {bookingId ? (
                     <tr>
-                      <td style={{ color: '#64748b', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', paddingTop: '12px', borderTop: unitPrice !== null ? undefined : '1px solid #dbe7f0' }}>
+                      <td style={{ color: '#64748b', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', paddingTop: '12px', borderTop: '1px solid #dbe7f0' }}>
                         {t('requestIdLabel')}
                       </td>
-                      <td style={{ color: '#0f172a', fontSize: '14px', fontWeight: 700, fontFamily: 'Menlo, Monaco, Consolas, monospace', textAlign: 'right', paddingTop: '12px', borderTop: unitPrice !== null ? undefined : '1px solid #dbe7f0' }}>
+                      <td style={{ color: '#0f172a', fontSize: '14px', fontWeight: 700, fontFamily: 'Menlo, Monaco, Consolas, monospace', textAlign: 'right', paddingTop: '12px', borderTop: '1px solid #dbe7f0' }}>
                         {bookingId}
                       </td>
                     </tr>

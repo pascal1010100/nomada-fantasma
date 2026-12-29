@@ -13,6 +13,7 @@ import TourCancellationNotice from '../components/emails/TourCancellationNotice'
 import TourProviderConfirmationEmail from '../components/emails/TourProviderConfirmationEmail';
 import logger from './logger';
 import { shuttleOperationsRecipients } from './shuttle-operations';
+import { formatShuttleMailItinerary, type ShuttleEmailItinerary } from './shuttle-email-itinerary';
 
 // Plunk is the sole transactional email provider.
 const plunkKey = process.env.PLUNK_SECRET_KEY;
@@ -295,6 +296,7 @@ type BuildCustomerActionEmailInput = {
     travelTime?: string;
     cancellationReason?: string;
     confirmedDepartureTime?: string;
+    reviewedItinerary?: ShuttleEmailItinerary;
 };
 
 function formatEmailDate(value: string, locale: string) {
@@ -407,14 +409,10 @@ export function buildCustomerActionEmail(data: BuildCustomerActionEmailInput): C
             react: CustomerActionEmail({
                 preview: subject,
                 eyebrow,
-                title: isEnglish ? 'Your spot is ready to be secured' : 'Tu espacio está listo para asegurarse',
-                subtitle: isEnglish
-                    ? 'We confirmed availability. Follow the secure payment instructions below to secure your booking.'
-                    : 'Confirmamos disponibilidad. Sigue las instrucciones de pago seguro para asegurar tu reserva.',
+                title: data.kind === 'shuttle' ? (isEnglish ? 'Review and pay for your booking' : 'Revisa y paga tu reserva') : (isEnglish ? 'Your spot is ready to be secured' : 'Tu espacio está listo para asegurarse'),
+                subtitle: data.kind === 'shuttle' ? (isEnglish ? 'We confirmed availability. Review the details and continue to secure payment.' : 'Confirmamos disponibilidad. Revisa los detalles y continúa al pago seguro.') : (isEnglish ? 'We confirmed availability. Follow the secure payment instructions below to secure your booking.' : 'Confirmamos disponibilidad. Sigue las instrucciones de pago seguro para asegurar tu reserva.'),
                 greeting: isEnglish ? `Hi ${data.customerName},` : `Hola ${data.customerName},`,
-                intro: isEnglish
-                    ? 'Review your booking and total, then continue to Recurrente for secure payment. Your booking is confirmed after we verify payment.'
-                    : 'Revisa tu reserva y el total, y continúa a Recurrente para realizar el pago seguro. Confirmaremos tu reserva después de verificar el pago.',
+                intro: data.kind === 'shuttle' ? (isEnglish ? 'Review your booking and final total, then continue to Recurrente for secure payment. We will verify your payment and secure your booking before sending the final confirmation.' : 'Revisa tu reserva y el total final antes de continuar a Recurrente. Verificaremos tu pago y aseguraremos tus cupos antes de enviarte la confirmación final.') : (isEnglish ? 'Review your booking and total, then continue to Recurrente for secure payment. Your booking is confirmed after we verify payment.' : 'Revisa tu reserva y el total, y continúa a Recurrente para realizar el pago seguro. Confirmaremos tu reserva después de verificar el pago.'),
                 summaryTitle,
                 serviceLabel,
                 serviceValue: data.serviceName,
@@ -429,10 +427,10 @@ export function buildCustomerActionEmail(data: BuildCustomerActionEmailInput): C
                 priceBreakdown: data.priceBreakdown,
                 requestIdLabel,
                 requestId: data.requestId,
-                infoTitle: isEnglish ? 'Next step' : 'Siguiente paso',
-                infoBody: isEnglish
-                    ? 'Once we confirm the payment, we will send the final details for your experience.'
-                    : 'Cuando confirmemos el pago, te enviaremos los detalles finales de tu experiencia.',
+                infoTitle: data.kind === 'shuttle' ? (isEnglish ? 'Journey details and next step' : 'Detalles del viaje y siguiente paso') : (isEnglish ? 'Next step' : 'Siguiente paso'),
+                infoBody: data.kind === 'shuttle'
+                    ? [formatShuttleMailItinerary(data.reviewedItinerary, data.locale), isEnglish ? 'Once payment is verified and the booking secured, we will send your final confirmation.' : 'Cuando verifiquemos el pago y aseguremos tus cupos, te enviaremos la confirmación final.'].filter(Boolean).join('\n\n')
+                    : (isEnglish ? 'Once we confirm the payment, we will send the final details for your experience.' : 'Cuando confirmemos el pago, te enviaremos los detalles finales de tu experiencia.'),
                 paymentTitle: isEnglish ? 'Secure payment' : 'Pago seguro',
                 paymentOptions: data.paymentOptions,
                 contactTitle,
@@ -548,11 +546,10 @@ export function buildCustomerActionEmail(data: BuildCustomerActionEmailInput): C
     const infoTitle = isEnglish ? 'Trip details' : 'Detalles del viaje';
     let eliteInfoBody = infoBody;
 
-    if (data.kind === 'shuttle' && (data.travelTime || data.pickupLocation)) {
-        const timeLabel = isEnglish ? 'Time' : 'Hora';
-        const locLabel = isEnglish ? 'Pickup' : 'Recogida';
-        eliteInfoBody = `${infoBody}\n\n• ${timeLabel}: ${data.travelTime || '-'}\n• ${locLabel}: ${data.pickupLocation || '-'}`;
-    } else if ((data.kind === 'tour' || data.kind === 'guide') && (data.pickupTime || data.meetingPoint)) {
+    if (data.kind === 'shuttle') {
+         const verified = formatShuttleMailItinerary(data.reviewedItinerary, data.locale, true);
+         eliteInfoBody = [infoBody, verified, !data.reviewedItinerary?.pickupTime ? (isEnglish ? 'Our team will share any remaining confirmed departure details directly.' : 'Nuestro equipo te compartirá directamente los detalles de salida que falten por confirmar.') : ''].filter(Boolean).join('\n\n');
+     } else if ((data.kind === 'tour' || data.kind === 'guide') && (data.pickupTime || data.meetingPoint)) {
         const timeLabel = isEnglish ? 'Pickup Time' : 'Hora de recogida';
         const meetLabel = isEnglish ? 'Meeting Point' : 'Punto de encuentro';
         eliteInfoBody = `${infoBody}\n\n• ${timeLabel}: ${data.pickupTime || '-'}\n• ${meetLabel}: ${data.meetingPoint || '-'}`;
@@ -564,9 +561,7 @@ export function buildCustomerActionEmail(data: BuildCustomerActionEmailInput): C
             preview: subject,
             eyebrow,
             title: isEnglish ? 'Your booking is confirmed' : 'Tu reserva está confirmada',
-            subtitle: isEnglish
-                ? 'Your payment has been received and the reservation is now confirmed.'
-                : 'Ya recibimos tu pago y la reserva quedó confirmada.',
+            subtitle: data.kind === 'shuttle' ? (isEnglish ? 'Your payment has been received and your booking is secured.' : 'Recibimos tu pago y tus cupos están asegurados.') : (isEnglish ? 'Your payment has been received and the reservation is now confirmed.' : 'Ya recibimos tu pago y la reserva quedó confirmada.'),
             greeting: isEnglish ? `Hi ${data.customerName},` : `Hola ${data.customerName},`,
             intro: isEnglish
                 ? 'Thank you for completing the process. Your booking is confirmed and our team will contact you if anything else is needed.'
@@ -854,7 +849,7 @@ export async function sendShuttleInitialNotificationEmail(
     const subject = data.label === 'shuttle_customer'
         ? data.t('subject', { origin: data.origin, destination: data.destination })
         : data.label === 'shuttle_admin'
-            ? buildShuttleOpsSubject('Nueva reserva de shuttle', data.origin, data.destination, data.travelDate)
+            ? buildShuttleOpsSubject('Nueva solicitud de shuttle', data.origin, data.destination, data.travelDate)
             : buildShuttleOpsSubject('¿Puedes operar este shuttle?', data.origin, data.destination, data.travelDate);
 
     if (!plunk) {
