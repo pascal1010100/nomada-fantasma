@@ -4,11 +4,13 @@ import { SITE_URL } from '@/app/lib/seo';
 // Exact translation of verified public descriptions. Never associate stale translation with changed source text.
 const englishDescriptions: Record<string, string> = {
   "Diario. Llegada al parqueo de 7.ª avenida norte #90; no se deja en hoteles. Estar 15 min antes. Consultar salida 07:00.": "Daily. Drop-off at 7th Avenue North #90 car park, not hotels. Arrive 15 min early. Check 07:00 departure.",
+  "4 h en mercado. Solo transporte, no incluye guía. Regreso desde el punto de llegada. Punto de encuentro confirmado con la reserva.": "4 hours at the market. Transport only, no guide. Return from the drop-off location. Meeting point confirmed with your booking.",
   "4 h en mercado. Solo transporte, no incluye guía. Regreso desde el punto de llegada.": "4 hours at the market. Transport only, no guide. Return from drop-off location.",
   "Diario vía Antigua. Llegada zonas 1, 9, 10 y 13. Con mínimo 3 pasajeros cambio inmediato; con 10 directo, sujeto a confirmación.": "Daily via Antigua. Drop-off zones 1, 9, 10 and 13. Immediate transfer for at least 3 passengers; direct with 10, subject to confirmation.",
   "Diario; cambio de unidad en Antigua, mismo punto; llegada al estacionamiento de buses de Lanquín.": "Daily; transfer in Antigua at the same location; arrive at Lanquín bus parking lot.",
   "Diario; cambio de unidad en Los Encuentros, mismo punto; llegada al estacionamiento de buses.": "Daily; same-location transfer at Los Encuentros; arrive at bus parking lot.",
   "Diario. Cambio de unidad en Antigua o Los Encuentros en el mismo punto. Llegada al estacionamiento de buses de Lanquín.": "Daily. Transfer in Antigua or Los Encuentros at the same location. Drop-off at the Lanquín bus parking lot.",
+  "Diario; hospedaje en Antigua no incluido. Siguiente día 03:30 → 17:00; llegada isla de Flores, Yo Amo Petén.": "Daily; accommodation in Antigua is not included. Next day 03:30–17:00; arrive at Flores island, Yo Amo Petén.",
   "Diario. Salida Talanquera, sin recogida de hotel. Paso por Antigua sin cambio de unidad; llegada al estacionamiento de buses.": "Daily. Meet at Talanquera, no hotel pickup. Passes Antigua without changing vehicles; arrive at bus parking lot.",
 
   "Regular · Diario; punto de encuentro frente a Socialtel Atitlán. Llegada parque central. No incluye lancha; tomarla 90 min antes si aplica.": "Regular · Daily; meet opposite Socialtel Atitlán. Central park drop-off. Boat not included; allow 90 minutes if needed.",
@@ -25,8 +27,8 @@ const englishDescriptions: Record<string, string> = {
   "Lujo · Diario. Salida Socialtel; llegada estación FDN; bus alterno 22:00→07:00.": "Luxury · Daily. Meet Socialtel; arrive FDN station, alternate bus 22:00–07:00.",
   "09:30 / 14:30 · Diario, mínimo 2 personas. Cambio en km 148; llegada parque central Xela.": "09:30 / 14:30 · Daily, minimum 2 passengers. Transfer at km 148; central park drop-off.",
   "Vía km 148 · Lunes a viernes; cambio en km 148. Llegada entrada de Huehuetenango.": "Via km 148 · Monday to Friday; transfer at km 148. Drop-off at the entrance to Huehuetenango.",
-  "Solo ida desde mercado · Salida Hotel Santo Tomás; llegada parque central.": "Solo ida desde mercado · Meet Hotel Santo Tomás; drop-off central park.",
-  "Solo ida desde mercado · Salida Hotel Santo Tomás; llegada parque central. Mínimo 2 personas.": "Solo ida desde mercado · Meet Hotel Santo Tomás; drop-off central park. Minimum 2 passengers.",
+  "Solo ida desde mercado · Salida Hotel Santo Tomás; llegada parque central.": "One-way from the market · Meet Hotel Santo Tomás; drop-off central park.",
+  "Solo ida desde mercado · Salida Hotel Santo Tomás; llegada parque central. Mínimo 2 personas.": "One-way from the market · Meet Hotel Santo Tomás; drop-off central park. Minimum 2 passengers.",
 
   'Todos los días. Recogemos en hoteles; llegada frente al parque o en hoteles cercanos al parque en Antigua. Si hay tráfico, puede tardar 30 minutos más.': 'Daily service with hotel pickup. Arrive in front of the park or at hotels near the park in Antigua. Traffic may add around 30 minutes.',
   'Servicio ida y vuelta para el mercado de Chichicastenango. Se recoge en hoteles.': 'Round-trip service for the Chichicastenango market with hotel pickup.',
@@ -53,7 +55,8 @@ export function localizeShuttleSchedule(schedule: string, locale: string): strin
     .replace(/\bdía siguiente\b/gi,'next day')
     .replace(/\bsolo jueves y domingos\b/gi,'Only Thu & Sun')
     .replace(/\bcambio\b/gi,'transfer')
-    .replace(/\bescala\b/gi,'stopover');
+    .replace(/\bescala\b/gi,'stopover')
+    .replace(/\bregreso\b/gi,'return');
 }
 
 type Question = { question: string; answer: string };

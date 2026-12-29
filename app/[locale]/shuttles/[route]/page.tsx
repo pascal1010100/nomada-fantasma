@@ -7,12 +7,13 @@ import { getShuttleCatalog } from '../lib/catalog';
 import { groupShuttleRoutes, localizeShuttlePlace } from '../utils/routeSlugs';
 import RouteBookingOptions from './RouteBookingOptions';
 import { routeQuestions, safeJsonLd, shuttleRouteStructuredData } from '../utils/routeCopy';
+import { archivedShuttleRoute } from '../lib/catalog-activation';
 
 type Params = { locale: string; route: string };
 const readRoute = cache(async (slug: string) => {
     const catalog = await getShuttleCatalog();
     if (catalog === null) throw new Error('Shuttle catalog unavailable');
-    return groupShuttleRoutes(catalog).get(slug) ?? notFound();
+    return groupShuttleRoutes(catalog).get(slug) ?? (archivedShuttleRoute(slug) ? [] : notFound());
 });
 function routeCopy(params: Params, origin: string, destination: string) {
     const en = params.locale === 'en';
@@ -27,12 +28,29 @@ function routeCopy(params: Params, origin: string, destination: string) {
 export async function generateMetadata({ params }: { params: Promise<Params> }) {
     const p = await params;
     const routes = await readRoute(p.route);
+    if (!routes.length) {
+        const archive = archivedShuttleRoute(p.route);
+        if (!archive) notFound();
+        const {title,en} = routeCopy(p,archive.origin,archive.destination);
+        return localizedMetadata(p.locale,`/shuttles/${p.route}`,`${title} | Nómada Fantasma`,en?'This specific service is currently unavailable. Explore available shuttles and request travel alternatives.':'Este servicio está temporalmente no disponible. Explora los shuttles disponibles y consulta alternativas.');
+    }
     const { title, description } = routeCopy(p, routes[0].origin, routes[0].destination);
     return localizedMetadata(p.locale, `/shuttles/${p.route}`, `${title} | Nómada Fantasma`, description);
 }
 export default async function ShuttleRoutePage({ params }: { params: Promise<Params> }) {
     const p = await params;
     const routes = await readRoute(p.route);
+    if (!routes.length) {
+        const archive = archivedShuttleRoute(p.route);
+        if (!archive) notFound();
+        const {title,en} = routeCopy(p,archive.origin,archive.destination);
+        return <main className="nf-page-safe-loose mx-auto max-w-3xl px-4 pb-16">
+            <h1 className="text-3xl font-semibold">{title}</h1>
+            <p className="mt-4 text-muted-foreground">{en?'This specific service is currently unavailable for new bookings. Explore the available routes or contact us about an alternative.':'Este servicio está temporalmente no disponible para nuevas reservas. Explora las rutas disponibles o consúltanos por una alternativa.'}</p>
+            <Link className="mt-6 inline-flex min-h-11 items-center text-primary underline" href={`/${p.locale}/shuttles`}>{en?'View available shuttles':'Ver shuttles disponibles'}</Link>
+            <Link className="mt-2 block text-primary underline" href={`/${p.locale}/contacto`}>{en?'Contact us':'Contáctanos'}</Link>
+        </main>;
+    }
     const { en, title, description, from, to } = routeCopy(p, routes[0].origin, routes[0].destination);
     const listing = `/${p.locale}/shuttles`;
     const questions = routeQuestions(routes, p.locale);

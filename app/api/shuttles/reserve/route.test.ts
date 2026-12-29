@@ -47,6 +47,7 @@ vi.mock('@/app/lib/logger', () => ({
 }));
 
 const { POST } = await import('./route');
+const { shuttleReleaseIds } = await import('@/app/[locale]/shuttles/lib/catalog-activation');
 
 const validBody = {
   customerName: 'E2E Shuttle Unit',
@@ -210,6 +211,17 @@ describe('POST /api/shuttles/reserve', () => {
       email_attempts: 1,
       email_last_error: null,
     }));
+  });
+
+  it.each(['san-pedro-paredon','san-pedro-lanquin-stopover'])('rejects a held legacy route %s before insert or email',async(routeId)=>{
+    vi.stubEnv('SHUTTLE_FINAL_PRICE_CATALOG',JSON.stringify(Object.fromEntries(shuttleReleaseIds.map(id=>[id,123]))));
+    mocks.from.mockImplementation((table:string)=>{
+      if(table==='shuttle_routes') return createSelectQuery({data:{id:routeId,agency_id:null,price:123,schedule:[validBody.time]},error:null});
+      throw new Error('Unexpected table '+table);
+    });
+    const response=await POST(createRequest({...validBody,routeId,displayedUnitPrice:123}));
+    expect(response.status).toBe(400);
+    expect(mocks.sendShuttleConfirmationEmails).not.toHaveBeenCalled();
   });
 
   it('rejects a stale displayed price before inserting or emailing', async () => {
