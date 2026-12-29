@@ -6,6 +6,7 @@ import { checkRateLimitShared, getClientIP } from '@/app/lib/rate-limit';
 import { getLocaleFromRequest } from '@/app/lib/locale';
 import logger from '@/app/lib/logger';
 import { buildRequestMetadataNote } from '@/app/lib/request-metadata';
+import { getConfiguredShuttleFinalPrice } from '@/app/lib/recurrente-payment';
 import { recordInternalNotification } from '@/app/lib/internal-notifications';
 import { recordNotificationJobsForRecipients } from '@/app/lib/notification-jobs';
 import { ShuttleRequestSchema, mapZodErrorToTranslationKey } from '@/app/lib/validations';
@@ -37,18 +38,22 @@ function normalizeEmail(value: string | null | undefined): string | null {
 async function getShuttleRouteAssignment(
     origin: string,
     destination: string,
-    type: string
+    type: string,
+    requestedTime: string,
+    selectedRouteId?: string,
 ): Promise<ShuttleRouteAssignment> {
     const fallbackAgencyEmail = normalizeEmail(DEFAULT_AGENCY_EMAIL);
-    const routeResult = await supabaseAdmin
+    let routeQuery = supabaseAdmin
         .schema('public')
         .from('shuttle_routes')
         .select('id, agency_id, price, schedule')
         .eq('origin', origin)
         .eq('destination', destination)
-        .eq('type', type)
-        .limit(1)
-        .maybeSingle<{ id: string; agency_id: string | null; price: number | null; schedule: string[] | null }>();
+        .eq('type', type);
+    if (selectedRouteId) routeQuery = routeQuery.eq('id', selectedRouteId);
+    else if (type === 'shared') routeQuery = routeQuery.contains('schedule', [requestedTime]);
+    // Never pick the first arbitrary route when variants share the same endpoints.
+    const routeResult = await routeQuery.maybeSingle<{ id: string; agency_id: string | null; price: number | null; schedule: string[] | null }>();
 
     if (routeResult.error) {
         logger.warn('Unable to resolve shuttle route agency assignment:', routeResult.error);
@@ -144,10 +149,10 @@ export async function POST(request: Request) {
         const data = validation.data;
         const tEmail = await getTranslations({ locale, namespace: 'ShuttleEmail' });
         const bookingType = data.type || 'shared';
-        const routeAssignment = await getShuttleRouteAssignment(data.routeOrigin, data.routeDestination, bookingType);
+        const routeAssignment = await getShuttleRouteAssignment(data.routeOrigin, data.routeDestination, bookingType, data.time, data.routeId);
         const { routeId, agencyId, agencyEmail, price } = routeAssignment;
 
-        if (bookingType === 'shared' && !routeAssignment.routeFound) {
+        if ((bookingType === 'shared' || data.routeId) && !routeAssignment.routeFound) {
             return NextResponse.json(
                 { error: locale.startsWith('en') ? 'This shuttle route is not available.' : 'Esta ruta de shuttle no está disponible.' },
                 { status: 400 }
@@ -161,7 +166,21 @@ export async function POST(request: Request) {
             );
         }
 
-        const metadataNote = buildRequestMetadataNote({ locale, price });
+        if (data.displayedUnitPrice !== undefined && data.displayedUnitPrice !== price) {
+            return NextResponse.json(
+                { error: locale.startsWith('en') ? 'The route price has changed. Refresh the page before requesting a booking.' : 'La tarifa de la ruta ha cambiado. Actualiza la página antes de solicitar la reserva.' },
+                { status: 409 }
+            );
+        }
+
+        const configuredPrice = getConfiguredShuttleFinalPrice(routeId);
+        if (configuredPrice !== null && configuredPrice !== price) {
+            return NextResponse.json(
+                { error: locale.startsWith('en') ? 'This route price is being updated. Please try again shortly.' : 'La tarifa está en actualización. Intenta de nuevo en breve.' },
+                { status: 409 }
+            );
+        }
+        const metadataNote = buildRequestMetadataNote({ locale, price, ...(configuredPrice !== null ? { shuttlePricePolicy: 'final_v1' } : {}) });
 
         // 1. Persist to Supabase
         const payload: ShuttleBookingInsert = {

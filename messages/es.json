@@ -208,7 +208,7 @@
             "detailTitle": "Detalles acordados",
             "detailDesc": "Fecha, pasajeros, recogida y conexiones cuando corresponda.",
             "paymentTitle": "Pago con tarjeta",
-            "paymentDesc": "El enlace de Recurrente muestra el importe a pagar. La tarifa de tarjeta del {percent}% se incluye en el total informado.",
+            "paymentDesc": "El enlace de Recurrente muestra el importe final acordado antes de realizar el pago.",
             "securityTitle": "Tus datos de tarjeta",
             "securityDesc": "Ingresa tus datos únicamente en la página de pago de Recurrente; nunca por chat o correo.",
             "demo": {
@@ -245,7 +245,7 @@
                 },
                 "payments": {
                     "q": "¿Cómo pago mi servicio?",
-                    "a": "Una vez verificada la disponibilidad y acordado el importe, te indicamos cómo pagar. Los pagos con tarjeta se procesan mediante Recurrente; el recargo del {percent}% se incluye en el total comunicado antes del pago."
+                    "a": "Una vez verificada la disponibilidad y acordado el importe, te indicamos cómo pagar. Los pagos con tarjeta se procesan mediante Recurrente; en los shuttles el importe final acordado es el mismo que aparece en el enlace de pago."
                 },
                 "pickup": {
                     "q": "¿Dónde me recogerán?",

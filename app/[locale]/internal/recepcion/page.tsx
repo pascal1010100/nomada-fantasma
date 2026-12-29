@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { stripRequestMetadata } from '@/app/lib/request-metadata';
-import { canRequestRecurrentePayment, getRecurrenteQuote, normalizeRecurrentePaymentUrl, RECURRENTE_CARD_FEE_PERCENT } from '@/app/lib/recurrente-payment';
+import { canRequestRecurrentePayment, getRecurrenteQuote, getShuttlePaymentQuote, normalizeRecurrentePaymentUrl, RECURRENTE_CARD_FEE_PERCENT } from '@/app/lib/recurrente-payment';
 import { findLocalExperience } from '@/app/lib/local-experiences';
 import { supabase } from '@/app/lib/supabase/client';
 import TransitionModal, { ModalStatus } from './components/TransitionModal';
@@ -1747,7 +1747,7 @@ export default function RecepcionRequestsPage() {
                     const primaryActions = getActions(normalizedStatus).filter(action => item.kind !== 'shuttle' || (action.to !== 'confirmed' || item.paymentStatus === 'paid') && !(action.to === 'processing' && agencyWhatsapp));
                     const shuttleNext = normalizedStatus === 'pending' ? 'Consultar disponibilidad con la agencia' : normalizedStatus === 'processing' ? (item.paymentStatus === 'paid' ? 'Paga manualmente a la agencia y espera que asegure los cupos' : ['payment_requested', 'proof_received'].includes(item.paymentStatus) ? 'Esperar y verificar el pago del cliente en GuateRaw' : 'Con disponibilidad confirmada, prepara el enlace de GuateRaw') : getChecklist(normalizedStatus);
                     const manualEmailActions = getEmailActions(item, normalizedStatus);
-                    const paymentQuote = getRecurrenteQuote(item.totalPrice);
+                    const paymentQuote = item.kind === 'shuttle' ? getShuttlePaymentQuote(item.totalPrice, item.adminNotes) : getRecurrenteQuote(item.totalPrice);
                     const isLocalExperience = item.kind === 'tour' && Boolean(findLocalExperience(item.serviceSlug ?? undefined));
                     const quoteDraft = quoteDrafts[item.id] ?? { amount: '', reviewed: false };
                     const activePaymentDraft = paymentDraft?.key === itemKey ? paymentDraft : null;
@@ -1990,7 +1990,7 @@ export default function RecepcionRequestsPage() {
                                                         {item.kind !== 'shuttle' ? <>
                                                         <div className="flex justify-between gap-2"><dt>Servicio</dt><dd>{formatMoney(paymentQuote.base)}</dd></div>
                                                         <div className="flex justify-between gap-2"><dt>Recargo ({RECURRENTE_CARD_FEE_PERCENT}%)</dt><dd>{formatMoney(paymentQuote.fee)}</dd></div>
-                                                        </> : <p className="text-xs text-muted-foreground">Importe calculado con la cotización histórica; verifica el total ya acordado. No añadas otro cargo.</p>}
+                                                        </> : <p className="text-xs text-muted-foreground">{paymentQuote.fee === 0 ? 'Precio final de la reserva. No añadas otro cargo.' : 'Importe de la cotización histórica; verifica el total ya acordado. No añadas otro cargo.'}</p>}
                                                         <div className="flex justify-between gap-2 border-t border-border pt-2 font-semibold"><dt>Total a cobrar</dt><dd>{formatMoney(paymentQuote.total)} GTQ</dd></div>
                                                     </dl>
                                                     <a href="https://app.recurrente.com" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-cyan-700 underline dark:text-cyan-200">Crear enlace en Recurrente</a>

@@ -5,6 +5,7 @@ import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
 import { listInternalNotificationsForRequests, type InternalNotificationRecord } from '@/app/lib/internal-notifications';
 import logger from '@/app/lib/logger';
 import { calculateShuttleTotal } from '@/app/lib/shuttle-pricing';
+import { parseRequestMetadata } from '@/app/lib/request-metadata';
 import { buildAgencyAvailabilityLink } from '@/app/lib/shuttle-operations';
 import type { Database } from '@/types/database.types';
 
@@ -169,7 +170,8 @@ function mapShuttle(row: ShuttleBookingRow, provider: ProviderInfo | null = null
     const createdAt = row.created_at ?? '';
     const serviceName = `${row.route_origin ?? ''} → ${row.route_destination ?? ''}`;
     const shuttleType = row.type === 'private' ? 'Privado' : row.type === 'shared' ? 'Compartido' : 'Shuttle';
-    const unitOrTotalPrice = typeof row.price === 'number' ? row.price : null;
+    const metadata = parseRequestMetadata(row.admin_notes);
+    const unitOrTotalPrice = typeof row.price === 'number' ? row.price : metadata.shuttlePricePolicy === 'final_v1' ? metadata.price ?? null : null;
     const totalPrice = calculateShuttleTotal(unitOrTotalPrice, row.passengers, row.type);
     return {
         id: row.id,

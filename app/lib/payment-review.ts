@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { getRecurrenteQuote, normalizeRecurrentePaymentUrl } from './recurrente-payment';
+import { getRecurrenteQuote, normalizeRecurrentePaymentUrl, validateStoredRecurrenteQuote } from './recurrente-payment';
 
 const META = /^\[\[meta:payment_review=([A-Za-z0-9_-]+)\]\]$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -62,7 +62,7 @@ export function makeReviewRecord(
   now = Date.now(),
 ): ReviewRecord | null {
   const normalized = normalizeRecurrentePaymentUrl(checkoutUrl);
-  const validQuote = getRecurrenteQuote(quote.base);
+  const validQuote = validateStoredRecurrenteQuote(quote);
   const serviceEnd = Date.parse(row.travel_date + 'T23:59:59-06:00');
   if (!normalized || !validQuote || validQuote.total !== quote.total || validQuote.fee !== quote.fee || !Number.isFinite(serviceEnd) || serviceEnd <= now) return null;
   const pickupTime = typeof details.pickupTime === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(details.pickupTime) ? details.pickupTime : undefined;
@@ -94,7 +94,7 @@ export function readReviewNotes(notes: string | null | undefined): ReviewRecord 
     if (!rec || rec.v !== 1 || typeof rec.nonce !== 'string' || !/^[A-Za-z0-9_-]{32}$/.test(rec.nonce)
       || !Number.isSafeInteger(rec.expiresAt) || typeof rec.snapshot !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(rec.snapshot)
       || !normalizeRecurrentePaymentUrl(rec.checkoutUrl)) return null;
-    const quote = getRecurrenteQuote(rec.quote?.base);
+    const quote = validateStoredRecurrenteQuote(rec.quote);
     if (!quote || rec.quote.fee !== quote.fee || rec.quote.total !== quote.total) return null;
     if (rec.pickupTime !== undefined && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(rec.pickupTime)) return null;
     if (rec.connection !== undefined && cleanText(rec.connection) !== rec.connection) return null;
