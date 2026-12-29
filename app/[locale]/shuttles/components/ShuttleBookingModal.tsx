@@ -8,6 +8,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useLocale, useTranslations } from 'next-intl';
 import { localizeShuttleDescription, localizeShuttleSchedule } from '../utils/routeCopy';
 import { trackEvent } from '../../../lib/analytics';
+import { getPickupPresentation, minimumShuttlePassengers, pickupForRequest, shuttlePriceSummary } from '../utils/bookingPresentation';
 
 interface ShuttleBookingModalProps {
     isOpen: boolean;
@@ -28,7 +29,8 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
     const [whatsapp, setWhatsapp] = useState('');
     const [date, setDate] = useState('');
     const [time, setTime] = useState('');
-    const [passengers, setPassengers] = useState(1);
+    const minimumPassengers = minimumShuttlePassengers(shuttle?.id ?? '');
+    const [passengers, setPassengers] = useState(minimumPassengers);
     const [pickup, setPickup] = useState('');
     const [customOrigin, setCustomOrigin] = useState('');
     const [customDestination, setCustomDestination] = useState('');
@@ -115,7 +117,10 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
 
     if (!isOpen || !shuttle) return null;
 
-    
+    const pickupPresentation = getPickupPresentation(shuttle);
+    const requestedPickup = pickupForRequest(pickupPresentation, pickup, locale);
+    const priceSummary = shuttlePriceSummary(shuttle, passengers);
+    const formatPrice = (amount: number) => `Q${amount.toLocaleString(locale === 'en' ? 'en-US' : 'es-GT', { maximumFractionDigits: 2 })}`;
 
     const validateEmail = (val: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
     const validateForm = (): string | null => {
@@ -127,8 +132,8 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
         const boundary = new Date(minDate);
         if (selected < boundary) return t('validationErrors.dateFuture');
         if (!time) return t('validationErrors.timeRequired');
-        if (!pickup || pickup.trim().length < 5) return t('validationErrors.pickupRequired');
-        if (passengers < 1) return t('validationErrors.passengersMin');
+        if (requestedPickup.length < 5) return t('validationErrors.pickupRequired');
+        if (passengers < minimumPassengers) return t('validationErrors.passengersMin');
         if (isCustom) {
             if (!customOrigin.trim()) return t('validationErrors.originRequired');
             if (!customDestination.trim()) return t('validationErrors.destinationRequired');
@@ -178,7 +183,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                     date,
                     time,
                     passengers,
-                    pickupLocation: pickup,
+                    pickupLocation: requestedPickup,
                     type: shuttle.type,
                 }),
             });
@@ -225,7 +230,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
         setWhatsapp('');
         setDate('');
         setTime('');
-        setPassengers(1);
+        setPassengers(minimumPassengers);
         setPickup('');
         setCustomOrigin('');
         setCustomDestination('');
@@ -306,6 +311,18 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                                     <span>{shuttle.destination}</span>
                                                 </>
                                             )}
+                                        </div>
+                                        <div aria-live="polite" aria-atomic="true" className="mt-2 space-y-1">
+                                            {priceSummary ? (
+                                                <>
+                                                    <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                                                        <span className="font-semibold tabular-nums text-lg text-foreground">{formatPrice(priceSummary.total)}</span>
+                                                        <span className="text-xs font-medium text-muted-foreground">{priceSummary.final ? t('totalFinal') : t('totalReference')}</span>
+                                                    </p>
+                                                    {priceSummary.perPerson && <p className="text-xs text-muted-foreground">{t('priceBreakdown', { unit: formatPrice(priceSummary.unit), count: passengers })}</p>}
+                                                    <p className="text-xs text-muted-foreground">{priceSummary.final ? t('priceFinalNote') : t('priceReferenceNote')}</p>
+                                                </>
+                                            ) : <p className="text-xs text-muted-foreground">{t('quoteNote')}</p>}
                                         </div>
                                     </div>
                                     <button
@@ -456,10 +473,11 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                                 value={passengers}
                                                     onChange={(e) => setPassengers(Number(e.target.value))}
                                                 >
-                                                    {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                                                        <option key={n} value={n} className="bg-background text-foreground">{n} Pax</option>
+                                                    {[1, 2, 3, 4, 5, 6, 7, 8].filter(n => n >= minimumPassengers).map((n) => (
+                                                        <option key={n} value={n} className="bg-background text-foreground">{t('passengerCount', { count: n })}</option>
                                                     ))}
                                                 </select>
+                                                {minimumPassengers > 1 && <p className="text-xs text-muted-foreground">{t('minimumPassengersNote', { count: minimumPassengers })}</p>}
                                             </div>
                                         </div>
                                     </div>
@@ -512,20 +530,21 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                         </div>
                                     )}
 
-                                    <div className="space-y-2">
-                                        <label htmlFor={fieldId + '-pickup'} className="block text-sm font-medium text-foreground/90">
-                                            {t('pickupLabel')}
-                                        </label>
-                                        <input
-                                            required
-                                            type="text"
-                                            placeholder={t('pickupPlaceholder')}
-                                            className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors placeholder:text-muted-foreground focus:border-primary/40"
-                                            id={fieldId + '-pickup'}
-                                                value={pickup}
-                                            onChange={(e) => setPickup(e.target.value)}
-                                        />
-                                    </div>
+                                    {pickupPresentation.kind === 'address' ? (
+                                        <div className="space-y-2">
+                                            <label htmlFor={fieldId + '-pickup'} className="block text-sm font-medium text-foreground/90">{t('pickupLabel')}</label>
+                                            <input required type="text" placeholder={t('pickupPlaceholder')}
+                                                className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors placeholder:text-muted-foreground focus:border-primary/40"
+                                                id={fieldId + '-pickup'} value={pickup} onChange={(e) => setPickup(e.target.value)} />
+                                            <p className="text-xs text-muted-foreground">{t('pickupAddressNote')}</p>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-1 rounded-xl border border-border bg-muted/30 p-4">
+                                            <p className="text-xs font-semibold text-muted-foreground">{t('meetingPointLabel')}</p>
+                                            <p className="text-sm font-medium text-foreground">{pickupPresentation.kind === 'fixed' ? requestedPickup : t('meetingPointPending')}</p>
+                                            <p className="text-xs leading-relaxed text-muted-foreground">{pickupPresentation.kind === 'fixed' ? t('meetingPointFixedNote') : t('meetingPointPendingNote')}</p>
+                                        </div>
+                                    )}
 
                                     {error && (
                                         <p role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 p-4 text-sm leading-relaxed text-red-700 dark:text-red-300">
