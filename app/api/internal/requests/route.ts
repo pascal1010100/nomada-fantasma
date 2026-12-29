@@ -5,6 +5,7 @@ import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
 import { listInternalNotificationsForRequests, type InternalNotificationRecord } from '@/app/lib/internal-notifications';
 import logger from '@/app/lib/logger';
 import { calculateShuttleTotal } from '@/app/lib/shuttle-pricing';
+import { buildAgencyAvailabilityLink } from '@/app/lib/shuttle-operations';
 import type { Database } from '@/types/database.types';
 
 type ReservationRow = Database['public']['Tables']['reservations']['Row'];
@@ -408,6 +409,10 @@ export async function GET(request: Request) {
         ]);
         const enrichedItems = items.map((item) => ({
             ...item,
+            agencyAvailabilityUrl: item.kind === 'shuttle' ? buildAgencyAvailabilityLink({
+                route: item.serviceName, date: item.date, time: item.requestedTime, passengers: item.partySize,
+                providerName: item.provider?.name, mayaWhatsapp: process.env.SHUTTLE_AGENCY_WHATSAPP,
+            }) : null,
             notifications: notificationsByRequest[`${item.kind}:${item.id}`] ?? [],
             notificationJobs: jobsByRequest[`${item.kind}:${item.id}`] ?? [],
         }));
@@ -425,7 +430,7 @@ export async function GET(request: Request) {
                 notificationJobsFailed: allJobs.filter((job) => job.status === 'failed').length,
             },
             items: enrichedItems,
-        });
+        }, { headers: { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' } });
     } catch (error) {
         logger.error('Unexpected error in internal requests API:', error);
         return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

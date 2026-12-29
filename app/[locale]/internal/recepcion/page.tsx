@@ -6,7 +6,6 @@ import { stripRequestMetadata } from '@/app/lib/request-metadata';
 import { canRequestRecurrentePayment, getRecurrenteQuote, normalizeRecurrentePaymentUrl, RECURRENTE_CARD_FEE_PERCENT } from '@/app/lib/recurrente-payment';
 import { findLocalExperience } from '@/app/lib/local-experiences';
 import { supabase } from '@/app/lib/supabase/client';
-import { buildAgencyAvailabilityLink } from '@/app/lib/shuttle-operations';
 import TransitionModal, { ModalStatus } from './components/TransitionModal';
 
 type InternalRequestItem = {
@@ -16,6 +15,7 @@ type InternalRequestItem = {
     customerName: string;
     customerEmail: string;
     customerWhatsapp: string | null;
+    agencyAvailabilityUrl?: string | null;
     date: string;
     serviceName: string;
     serviceSlug: string | null;
@@ -1743,7 +1743,7 @@ export default function RecepcionRequestsPage() {
                     const timingLabel = getTimingLabel(item);
                     const showTiming = shouldShowTiming(item);
                     const locationSummary = summarizeLocationLabel(item.locationLabel, item.kind);
-                    const agencyWhatsapp = item.kind === 'shuttle' ? buildAgencyAvailabilityLink({ route: item.serviceName, date: item.date, time: item.requestedTime, passengers: item.partySize, providerName: item.provider?.name, mayaWhatsapp: process.env.NEXT_PUBLIC_MAYA_TRAVELS_WHATSAPP }) : null;
+                    const agencyWhatsapp = item.kind === 'shuttle' ? item.agencyAvailabilityUrl ?? null : null;
                     const primaryActions = getActions(normalizedStatus).filter(action => item.kind !== 'shuttle' || (action.to !== 'confirmed' || item.paymentStatus === 'paid') && !(action.to === 'processing' && agencyWhatsapp));
                     const shuttleNext = normalizedStatus === 'pending' ? 'Consultar disponibilidad con la agencia' : normalizedStatus === 'processing' ? (item.paymentStatus === 'paid' ? 'Paga manualmente a la agencia y espera que asegure los cupos' : ['payment_requested', 'proof_received'].includes(item.paymentStatus) ? 'Esperar y verificar el pago del cliente en GuateRaw' : 'Con disponibilidad confirmada, prepara el enlace de GuateRaw') : getChecklist(normalizedStatus);
                     const manualEmailActions = getEmailActions(item, normalizedStatus);
@@ -1888,7 +1888,7 @@ export default function RecepcionRequestsPage() {
                                                 Foco operativo
                                             </p>
                                             <p className="mt-1 text-sm font-medium">{item.kind === 'shuttle' ? shuttleNext : statusTheme.label}</p>
-                                            {agencyWhatsapp && ['pending','processing'].includes(normalizedStatus) && !['paid','payment_requested','proof_received'].includes(item.paymentStatus) ? <a href={agencyWhatsapp} target="_blank" rel="noopener noreferrer" onClick={() => { if (normalizedStatus === 'pending' && !actionLoadingId && !authLoading) void executeStatusUpdate(item, 'processing', 'Consulta de disponibilidad abierta en WhatsApp; envío manual.'); }} className="mt-2 block rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm font-semibold" title="Abre un mensaje sin datos personales. Comprueba que el destinatario sea Maya Travels antes de enviarlo.">Consultar disponibilidad por WhatsApp</a> : null}
+                                            {agencyWhatsapp && ['pending','processing'].includes(normalizedStatus) && !['paid','payment_requested','proof_received'].includes(item.paymentStatus) ? <a href={agencyWhatsapp} target="_blank" rel="noopener noreferrer" onClick={() => { if (normalizedStatus === 'pending' && !actionLoadingId && !authLoading) void executeStatusUpdate(item, 'processing', 'Consulta de disponibilidad abierta en WhatsApp; envío manual.'); }} className="mt-2 block rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm font-semibold" title="Abre un borrador sin datos personales. Verifica el destinatario antes de enviarlo.">Consultar disponibilidad por WhatsApp</a> : null}
                                         </div>
                                         <div className="flex flex-wrap gap-2">
                                             {primaryActions.map((action) => {
