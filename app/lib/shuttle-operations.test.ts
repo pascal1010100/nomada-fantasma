@@ -22,6 +22,38 @@ describe('shuttle operations', () => {
     expect(new URL(buildAgencyAvailabilityLink({...input, mayaWhatsapp: 'invalid'})!).pathname).toBe('/');
     expect(new URL(buildAgencyAvailabilityLink({...input, time: 'Por confirmar'})!).searchParams.get('text')).toContain('Salida: Horario por confirmar');
   });
+  it.each([
+    ['05:00 → 08:00','05:00'],
+    ['05:00 → 08:00 Antigua | 09:00 → 10:30 Guatemala','05:00'],
+    ['05:00 → 08:30 Antigua | día siguiente 03:30 → 17:00 Flores','05:00'],
+    ['05:00 → 08:30 Antigua | 09:00 → 10:30 Guatemala | 11:30 → 18:00 Río Dulce','05:00'],
+    ['05:00 → 06:00 km 148 | 06:00 → 09:30 Huehuetenango','05:00'],
+    ['20:00 → 06:30 (día siguiente)','20:00'],
+    ['20:00 → 06:30 (next day)','20:00'],
+    ['Solo jueves y domingos: 07:30 → 09:45 | regreso 14:00 → 16:00','07:30'],
+    ['Only Thu & Sun: 07:30 → 09:45 | return 14:00 → 16:00','07:30'],
+    ['16:00 → 19:00 Antigua | 19:10 → 20:30 Guatemala | 21:00 → 06:00 (día siguiente)','16:00'],
+  ])('uses exact first departure in 24-hour itinerary %s', (schedule, expected) => {
+    expect(agencyDepartureTime(schedule)).toBe(expected);
+    const message = new URL(buildAgencyAvailabilityLink({route:'A → B',date:'2027-01-02',time:schedule,passengers:2})!).searchParams.get('text');
+    expect(message).toContain('Salida: '+expected);
+    expect(message).not.toContain('Horario por confirmar');
+  });
+  it.each([
+    '05:00 → 08:00 / 09:00 → 12:00',
+    '05:00 → 08:00 o 09:00 → 12:00',
+    '05:00 → 08:00 or 09:00 → 12:00',
+    'Llegada 06:00 → 08:00',
+    'Nota: 05:00 → 08:00',
+    '05:00 AM → 08:00',
+    '05:00 → 25:00',
+    '05:00 → 08:00 Antigua | 09:99 → 10:30 Guatemala',
+    '05:00 → 08:00 Antigua | alternativa 09:00 → 10:30 Guatemala',
+    '05:00 → 08:00 Antigua |',
+    '05:00 → 08:00\n09:00 → 12:00',
+  ])('does not invent departure from ambiguous 24-hour input %s', schedule => {
+    expect(agencyDepartureTime(schedule)).toBeNull();
+  });
   it('extracts the first departure in catalog itineraries, not arrival or connection', () => {
     const night = 'Directo (noche): San Pedro 8:00 PM → Lanquín 6:30 AM (día siguiente)';
     const joined = 'Opción 2: San Pedro → Antigua 9:30 AM → 1:30 PM | Antigua → Guatemala 2:45 PM → 4:00 PM';

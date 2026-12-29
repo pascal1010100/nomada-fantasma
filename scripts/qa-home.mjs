@@ -651,8 +651,9 @@ try {
             const example = p.locator("[data-payment-example]");
             assert.equal(await example.locator("a, button, input, form").count(), 0, "Illustrative receipt must never accept payment");
             assert.match(await example.innerText(), locale === "es" ? /Ejemplo ilustrativo/ : /Illustrative example/);
-            assert.match(await example.innerText(), /280[.,]00/);
-            assert.match(await example.innerText(), /12%/);
+            const exampleText = await example.innerText();
+            assert.equal((exampleText.match(/250[.,]00/g) || []).length, 2, "Service and total must be the same");
+            assert.doesNotMatch(exampleText, /280[.,]00|12%/, "Illustrative final price must not add a surcharge");
             assert.equal(await p.locator('main a[href*="recurrente.com"]').count(), 0);
             const faq = p.locator('section[aria-labelledby="nf-how-faq-title"]');
             assert.equal(await faq.locator("details").count(), 5);

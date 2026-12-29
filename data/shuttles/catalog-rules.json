@@ -1,0 +1,70 @@
+{
+  "catalog-pana-antigua": {
+    "days": "daily",
+    "minimumPassengers": 1
+  },
+  "catalog-antigua-guatemala": {
+    "days": "daily",
+    "minimumPassengers": 1
+  },
+  "catalog-pana-guatemala": {
+    "days": "daily",
+    "minimumPassengers": 1
+  },
+  "catalog-guatemala-sp": {
+    "days": "daily",
+    "minimumPassengers": 1
+  },
+  "catalog-pana-lanquin": {
+    "days": "daily",
+    "minimumPassengers": 1
+  },
+  "catalog-pana-paredon": {
+    "days": "daily",
+    "minimumPassengers": 1
+  },
+  "catalog-paredon-pana": {
+    "days": "daily",
+    "minimumPassengers": 1
+  },
+  "catalog-paredon-sp": {
+    "days": "daily",
+    "minimumPassengers": 1
+  },
+  "catalog-sp-monterrico": {
+    "days": "daily",
+    "minimumPassengers": 3
+  },
+  "catalog-sp-rio-dulce-sameday": {
+    "days": "daily",
+    "minimumPassengers": 1
+  },
+  "catalog-pana-flores-first": {
+    "days": "daily",
+    "minimumPassengers": 1
+  },
+  "catalog-pana-flores-luxury": {
+    "days": "daily",
+    "minimumPassengers": 1
+  },
+  "catalog-sp-xela-regular": {
+    "days": "daily",
+    "minimumPassengers": 2
+  },
+  "catalog-sp-huehuetenango": {
+    "days": "weekdays",
+    "minimumPassengers": 1
+  },
+  "catalog-chichi-antigua": {
+    "days": "thu-sun",
+    "minimumPassengers": 1
+  },
+  "catalog-chichi-xela": {
+    "days": "thu-sun",
+    "minimumPassengers": 2
+  },
+  "san-pedro-chichi-market": {
+    "days": "thu-sun",
+    "minimumPassengers": 1
+  }
+}

@@ -7,7 +7,7 @@ import {
   Route, Send, ShieldCheck, Users,
 } from "lucide-react";
 import { CONTACT_INFO } from "@/app/lib/constants";
-import { getRecurrenteQuote, RECURRENTE_CARD_FEE_PERCENT } from "@/app/lib/recurrente-payment";
+import { getFinalRecurrenteQuote } from "@/app/lib/recurrente-payment";
 
 const journey = [
   { key: "explore", icon: Compass, href: "rutas-magicas" },
@@ -25,8 +25,7 @@ const secondaryButton = "inline-flex min-h-12 items-center justify-center gap-2 
 export default async function AboutPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "About" });
-  const quote = getRecurrenteQuote(250);
-  const feeValues = { percent: RECURRENTE_CARD_FEE_PERCENT };
+  const quote = getFinalRecurrenteQuote(250);
   const money = (amount: number) => new Intl.NumberFormat(locale === "es" ? "es-GT" : "en-US", {
     style: "currency", currency: "GTQ", currencyDisplay: "narrowSymbol",
   }).format(amount);
@@ -104,7 +103,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                   <item.icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                   <div className="min-w-0">
                     <h3 className="font-semibold">{t(`review.${item.title}`)}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t(`review.${item.desc}`, feeValues)}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t(`review.${item.desc}`)}</p>
                   </div>
                 </li>
               ))}
@@ -146,7 +145,6 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                     </dl>
                     <dl className="mt-2 space-y-2 rounded-xl border border-white/10 bg-[#0b1422]/70 p-3 text-sm sm:p-4">
                       <div className="flex flex-wrap justify-between gap-1.5"><dt className="text-slate-300">{t("review.demo.fare")}</dt><dd className="tabular-nums">{money(quote.base)}</dd></div>
-                      <div className="flex flex-wrap justify-between gap-1.5"><dt className="text-slate-300">{t("review.demo.fee", feeValues)}</dt><dd className="tabular-nums">{money(quote.fee)}</dd></div>
                       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3"><dt className="font-semibold">{t("review.demo.total")}</dt><dd className="text-2xl font-semibold tabular-nums text-cyan-200">{money(quote.total)}</dd></div>
                     </dl>
                     <div className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-cyan-400/20 bg-cyan-400/10 px-3 py-3 text-center text-sm text-cyan-100">
@@ -184,7 +182,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                 {t(`faq.items.${key}.q`)}
                 <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-primary transition-transform group-open:rotate-180 motion-reduce:transition-none" />
               </summary>
-              <p className="max-w-2xl pb-5 pr-8 text-sm leading-relaxed text-muted-foreground sm:text-base">{t(`faq.items.${key}.a`, feeValues)}</p>
+              <p className="max-w-2xl pb-5 pr-8 text-sm leading-relaxed text-muted-foreground sm:text-base">{t(`faq.items.${key}.a`)}</p>
             </details>
           ))}
         </div>

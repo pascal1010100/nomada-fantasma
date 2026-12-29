@@ -5,9 +5,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     const { locale } = await params;
     return locale === 'en'
         ? localizedMetadata(locale, '/shuttles', 'Lake Atitlán Shuttles & Transfers | Nómada Fantasma',
-            'Compare shared shuttles from San Pedro La Laguna to destinations across Guatemala. Check prices and schedules, then request availability.')
-        : localizedMetadata(locale, '/shuttles', 'Shuttles y transporte desde Atitlán | Nómada Fantasma',
-            'Consulta precios y horarios de shuttles desde San Pedro La Laguna hacia destinos de Guatemala y solicita disponibilidad.');
+            'Explore shared shuttles and travel connections to and from Lake Atitlán. Check each listed route, price and schedule, then request availability.')
+        : localizedMetadata(locale, '/shuttles', 'Shuttles desde y hacia Atitlán | Nómada Fantasma',
+            'Consulta rutas, precios y horarios de shuttles y conexiones desde y hacia el Lago de Atitlán. Solicita disponibilidad del trayecto publicado.');
 }
 export default async function ShuttlesPage() {
     return <ShuttlesClient initialShuttles={(await getShuttleCatalog()) ?? []} />;
