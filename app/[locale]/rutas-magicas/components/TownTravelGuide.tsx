@@ -1,3 +1,7 @@
+import Link from 'next/link';
+import { ArrowUpRight } from 'lucide-react';
+import { townTravelLogistics } from '../lib/townTravelLogistics';
+
 const guides: Record<string, string[][]> = {
   "san-pedro": [
     [
@@ -84,7 +88,24 @@ const guides: Record<string, string[][]> = {
     ]
   ]
 };
-export function TownTravelGuide({slug,locale}:{slug:string;locale:string}) {
- const entries=guides[slug]; if(!entries)return null;
- return <section className="mt-8 border-t border-border/70 pt-8" aria-labelledby="travel-guide"><h2 id="travel-guide" className="text-2xl font-semibold tracking-tight">{locale==='es'?'Planifica tu visita':'Plan your visit'}</h2><div className="mt-5 grid gap-5 md:grid-cols-2">{entries.map((entry,index)=><article key={index} className="rounded-[24px] border border-border/70 bg-card p-5 sm:p-6"><h3 className="text-lg font-semibold">{entry[locale==='es'?0:2]}</h3><p className="mt-3 text-sm leading-7 text-muted-foreground">{entry[locale==='es'?1:3]}</p></article>)}</div></section>;
+export function TownTravelGuide({ slug, locale }: { slug: string; locale: string }) {
+    const entries = guides[slug];
+    const logistics = townTravelLogistics(slug, locale);
+    if (!entries || !logistics) return null;
+    const en = locale === 'en';
+    return (
+        <section className="mt-8 border-t border-border/70 pt-8" aria-labelledby="travel-guide">
+            <h2 id="travel-guide" className="text-2xl font-semibold tracking-tight">{en ? 'Plan your visit' : 'Planifica tu visita'}</h2>
+            <div className="mt-5 grid gap-5 md:grid-cols-2">{entries.map((entry, index) => <article key={index} className="rounded-[24px] border border-border/70 bg-card p-5 sm:p-6"><h3 className="text-lg font-semibold">{entry[en ? 2 : 0]}</h3><p className="mt-3 text-sm leading-7 text-muted-foreground">{entry[en ? 3 : 1]}</p></article>)}</div>
+            <article className="mt-5 rounded-[24px] border border-border/70 bg-card p-5 sm:p-6">
+                <h3 className="text-lg font-semibold">{en ? 'Arriving and getting around' : 'Cómo llegar y moverse'}</h3>
+                <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">{logistics.text}</p>
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+                    <Link href={logistics.mapHref} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline">{en ? 'Open the town map' : 'Ver mapa del pueblo'}<ArrowUpRight aria-hidden="true" className="h-4 w-4" /></Link>
+                    {logistics.routes.map(route => <Link key={route.href} href={route.href} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline">{route.label}<ArrowUpRight aria-hidden="true" className="h-4 w-4" /></Link>)}
+                    <Link href={logistics.shuttleHref} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline">{en ? 'Compare all shuttle routes' : 'Comparar todos los shuttles'}<ArrowUpRight aria-hidden="true" className="h-4 w-4" /></Link>
+                </div>
+            </article>
+        </section>
+    );
 }

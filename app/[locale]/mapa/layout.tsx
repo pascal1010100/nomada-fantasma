@@ -4,8 +4,8 @@ import { localizedMetadata } from '@/app/lib/seo';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     return locale === 'en'
-        ? localizedMetadata(locale, "/mapa", "Lake Atitlán Travel Map | Nómada Fantasma", "Explore useful places in Lake Atitlán: Wi-Fi, lodging, coworking, ATMs, docks and local activities.")
-        : localizedMetadata(locale, "/mapa", "Mapa del Lago de Atitlán | Nómada Fantasma", "Encuentra Wi-Fi, hospedaje, coworking, bancos, muelles y actividades locales en el mapa.");
+        ? localizedMetadata(locale, "/mapa", "Lake Atitlán Map: Towns & Transport | Nómada Fantasma", "Explore Lake Atitlán, Guatemala, with a map of docks, Wi-Fi, lodging and ATMs, six town guides and shuttle connections. Plan your trip with local information.")
+        : localizedMetadata(locale, "/mapa", "Mapa del Lago de Atitlán: pueblos y transporte | Nómada Fantasma", "Explora el Lago de Atitlán, Guatemala: mapa de muelles, Wi-Fi, hospedajes y cajeros, seis guías de pueblos y conexiones de shuttle.");
 }
 
 export default function MapLayout({

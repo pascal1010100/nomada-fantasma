@@ -14,7 +14,7 @@ import { atitlanTowns } from '../rutas-magicas/lago-atitlan/data';
 
 function MapLoading() {
   const t = useTranslations('Map');
-  return <div role="status" className="grid h-[56svh] min-h-[420px] sm:h-[62vh] w-full place-items-center bg-muted/40 text-sm text-muted-foreground">{t('locating')}</div>;
+  return <div role="status" data-nosnippet="" className="grid h-[56svh] min-h-[420px] sm:h-[62vh] w-full place-items-center bg-muted/40 text-sm text-muted-foreground">{t('locating')}</div>;
 }
 
 const MapClient = dynamic(() => import('./MapClient'), {
@@ -116,7 +116,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
   return (
     <div className="relative isolate min-h-screen bg-background text-foreground">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[460px] bg-[radial-gradient(ellipse_at_75%_0%,hsl(var(--primary)/0.10),transparent_65%)]" />
-      <div className="nf-page-safe-loose mx-auto max-w-[1680px] px-3 pb-16 sm:px-6 lg:px-8">
+      <div className="nf-page-safe-loose mx-auto max-w-[1680px] px-3 pb-8 sm:px-6 lg:px-8">
         <header className="mb-5 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
           <div className="max-w-3xl">
             <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-primary">
@@ -125,7 +125,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
             <h1 className="text-[clamp(2.15rem,3.5vw,3.65rem)] font-semibold leading-[1.05] tracking-[-0.055em]">
               {en ? 'Lake Atitlán map' : 'Mapa de Atitlán'}<span className="text-primary">.</span>
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">{en ? 'Find useful places and discover the lake at your own pace.' : 'Encuentra lugares útiles y descubre el lago a tu propio ritmo.'}</p>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">{en ? 'Find docks, lodging, Wi-Fi and ATMs around Lake Atitlán in Guatemala. Explore each town and plan your onward travel using the map and shuttle guides.' : 'Localiza muelles, hospedajes, Wi-Fi y cajeros en el Lago de Atitlán, Guatemala. Explora cada pueblo y organiza tus conexiones con el mapa y las guías de transporte.'}</p>
           </div>
           <Link href={`/${locale}/rutas-magicas/lago-atitlan`} className="inline-flex min-h-11 w-fit items-center gap-2 text-sm font-medium text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary hover:underline">
             {en ? 'Explore town guides' : 'Explorar guías de pueblos'}<ArrowUpRight aria-hidden="true" className="h-4 w-4" />
