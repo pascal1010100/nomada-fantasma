@@ -1,0 +1,1082 @@
+[
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Antigua Guatemala",
+    "variant": "Regular",
+    "duration": "3.5 horas",
+    "schedule": [
+      "05:00 → 08:30",
+      "07:00 → 10:30",
+      "09:30 → 13:00",
+      "14:30 → 18:00"
+    ],
+    "description": "Diario. Llegada al parqueo de 7.ª avenida norte #90; no se deja en hoteles. Estar 15 min antes. Consultar salida 07:00.",
+    "descriptionEn": "Daily. Drop-off at 7th Avenue North #90 car park, not hotels. Arrive 15 min early. Check 07:00 departure.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-antigua",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Antigua Guatemala",
+    "variant": "12:00",
+    "duration": "3.5 horas",
+    "schedule": [
+      "12:00 → 15:30"
+    ],
+    "description": "Horario especial; confirmar antes de vender. Llegada al parqueo de 7.ª avenida norte #90.",
+    "descriptionEn": "Special departure; check before booking. Drop-off at 7th Avenue North #90 car park.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-antigua-noon",
+    "needsVerification": true
+  },
+  {
+    "origin": "Panajachel (Atitlán)",
+    "destination": "Antigua Guatemala",
+    "variant": "Regular",
+    "duration": "3 horas",
+    "schedule": [
+      "05:00 → 08:00",
+      "09:00 → 12:00",
+      "12:00 → 15:00",
+      "16:00 → 19:00"
+    ],
+    "description": "Diario; punto de encuentro frente a Socialtel Atitlán. Llegada parque central. No incluye lancha; tomarla 90 min antes si aplica.",
+    "descriptionEn": "Daily; meet opposite Socialtel Atitlán. Central park drop-off. Boat not included; allow 90 minutes if needed.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-pana-antigua",
+    "needsVerification": false
+  },
+  {
+    "origin": "Antigua Guatemala",
+    "destination": "Ciudad de Guatemala / Aeropuerto",
+    "variant": "Regular",
+    "duration": "1.5 horas",
+    "schedule": [
+      "04:00 → 05:30",
+      "07:00 → 08:30",
+      "09:00 → 10:30",
+      "12:30 → 14:00",
+      "15:00 → 16:30",
+      "18:30 → 20:00"
+    ],
+    "description": "Recogida en hoteles céntricos de Antigua. Zonas 1, 9, 10 y 13 de Guatemala, aeropuerto incluido.",
+    "descriptionEn": "Pickup in central Antigua hotels. Drop-off in Guatemala City zones 1, 9, 10 and 13 including the airport.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-antigua-guatemala",
+    "needsVerification": false
+  },
+  {
+    "origin": "Panajachel (Atitlán)",
+    "destination": "Ciudad de Guatemala / Aeropuerto",
+    "variant": "Vía Antigua",
+    "duration": "4.5–5 horas",
+    "schedule": [
+      "05:00 → 08:00 Antigua | 09:00 → 10:30 Guatemala",
+      "09:00 → 12:00 Antigua | 12:30 → 14:00 Guatemala",
+      "12:00 → 15:00 Antigua | 15:10 → 16:40 Guatemala",
+      "16:00 → 19:00 Antigua | 19:10 → 20:40 Guatemala"
+    ],
+    "description": "Diario vía Antigua. Salida frente a Socialtel Atitlán; llegada zonas 1, 9, 10 y 13.",
+    "descriptionEn": "Daily via Antigua. Meet opposite Socialtel Atitlán; drop-off in zones 1, 9, 10 and 13.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-pana-guatemala",
+    "needsVerification": false
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Ciudad de Guatemala / Aeropuerto",
+    "variant": "Vía Antigua",
+    "duration": "5–7 horas",
+    "schedule": [
+      "05:00 → 08:30 Antigua | 09:00 → 10:30 Guatemala",
+      "09:30 → 13:00 Antigua | 15:00 → 16:30 Guatemala",
+      "14:30 → 18:00 Antigua | 18:30 → 20:00 Guatemala"
+    ],
+    "description": "Diario vía Antigua. Llegada zonas 1, 9, 10 y 13. Con mínimo 3 pasajeros cambio inmediato; con 10 directo, sujeto a confirmación.",
+    "descriptionEn": "Daily via Antigua. Drop-off zones 1, 9, 10 and 13. Immediate transfer for at least 3 passengers; direct with 10, subject to confirmation.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-guatemala",
+    "needsVerification": false
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Ciudad de Guatemala / Aeropuerto",
+    "variant": "Extraordinario 07:00",
+    "duration": "5.5 horas",
+    "schedule": [
+      "07:00 → 10:30 Antigua | 11:00 → 12:30 Guatemala"
+    ],
+    "description": "Horario extraordinario; consultar disponibilidad y tarifa antes de vender.",
+    "descriptionEn": "Extraordinary departure; check availability and price before selling.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-guatemala-special",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Ciudad de Guatemala / Aeropuerto",
+    "variant": "Extraordinario 12:00",
+    "duration": "8 horas",
+    "schedule": [
+      "12:00 → 15:30 Antigua | 18:30 → 20:00 Guatemala"
+    ],
+    "description": "Horario extraordinario vía Antigua; consultar antes de vender.",
+    "descriptionEn": "Extraordinary departure via Antigua; check before selling.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-guatemala-noon",
+    "needsVerification": true
+  },
+  {
+    "origin": "Ciudad de Guatemala / Aeropuerto",
+    "destination": "San Pedro La Laguna",
+    "variant": "Vía Antigua",
+    "duration": "6–6.5 horas",
+    "schedule": [
+      "05:30 → 07:00 Antigua | 09:00 → 12:30 San Pedro",
+      "10:30 → 12:00 Antigua | 14:00 → 18:00 San Pedro",
+      "13:30 → 15:00 Antigua | 16:00 → 19:30 San Pedro"
+    ],
+    "description": "Diario. Recogida Camino Real zona 10, Café Bareto aeropuerto u hoteles cercanos a las zonas. Horas variables por tráfico.",
+    "descriptionEn": "Daily. Pickup at Camino Real zone 10, Café Bareto airport or nearby hotels; departure may vary with traffic.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-guatemala-sp",
+    "needsVerification": false
+  },
+  {
+    "origin": "Antigua Guatemala",
+    "destination": "San Pedro La Laguna",
+    "variant": "Regular",
+    "duration": "3.5–4 horas",
+    "schedule": [
+      "09:00 → consultar llegada",
+      "14:00 → 18:00"
+    ],
+    "description": "Hoteles céntricos; fines de semana puntos específicos. Piloto puede llegar 15 min antes o después.",
+    "descriptionEn": "Central hotels; fixed weekend pickup points. Driver may arrive 15 minutes early or late.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-antigua-sp",
+    "needsVerification": true
+  },
+  {
+    "origin": "Antigua Guatemala",
+    "destination": "San Pedro La Laguna",
+    "variant": "12:30 / 16:00",
+    "duration": "3.5 horas",
+    "schedule": [
+      "12:30 → 16:00",
+      "16:00 → 19:30"
+    ],
+    "description": "Consultar ambos horarios antes de vender. Hoteles céntricos; fines de semana puntos específicos.",
+    "descriptionEn": "Check both departures before selling. Central hotels; fixed weekend pickup points.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-antigua-sp-special",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Lanquín (Semuc Champey)",
+    "variant": "Vía Antigua 05:00",
+    "duration": "12.5 horas",
+    "schedule": [
+      "05:00 → 08:15 Antigua | 08:30 → 17:30 Lanquín"
+    ],
+    "description": "Diario; cambio de unidad en Antigua, mismo punto; llegada al estacionamiento de buses de Lanquín.",
+    "descriptionEn": "Daily; transfer in Antigua at the same location; arrive at Lanquín bus parking lot.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-lanquin-antigua",
+    "needsVerification": false
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Lanquín (Semuc Champey)",
+    "variant": "Vía Los Encuentros 07:00",
+    "duration": "10.5 horas",
+    "schedule": [
+      "07:00 → 08:15 Los Encuentros | 08:30 → 17:30 Lanquín"
+    ],
+    "description": "Diario; cambio de unidad en Los Encuentros, mismo punto; llegada al estacionamiento de buses.",
+    "descriptionEn": "Daily; same-location transfer at Los Encuentros; arrive at bus parking lot.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-lanquin-encuentros",
+    "needsVerification": false
+  },
+  {
+    "origin": "Panajachel (Atitlán)",
+    "destination": "Lanquín (Semuc Champey)",
+    "variant": "Regular",
+    "duration": "10 horas",
+    "schedule": [
+      "07:30 → 17:30"
+    ],
+    "description": "Diario. Salida Socialtel Atitlán; llegada estacionamiento de buses de Lanquín. No incluye lancha.",
+    "descriptionEn": "Daily. Meet at Socialtel Atitlán; arrive at Lanquín bus parking lot. Boat not included.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-pana-lanquin",
+    "needsVerification": false
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Lanquín (Semuc Champey)",
+    "variant": "Nocturno 20:00",
+    "duration": "10.5 horas",
+    "schedule": [
+      "20:00 → 06:30 (día siguiente)"
+    ],
+    "description": "Diario. Salida Talanquera, sin recogida de hotel. Paso por Antigua sin cambio de unidad; llegada al estacionamiento de buses.",
+    "descriptionEn": "Daily. Meet at Talanquera, no hotel pickup. Passes Antigua without changing vehicles; arrive at bus parking lot.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-lanquin-night",
+    "needsVerification": true
+  },
+  {
+    "origin": "Lanquín (Semuc Champey)",
+    "destination": "Antigua Guatemala",
+    "variant": "Regular",
+    "duration": "9 horas",
+    "schedule": [
+      "08:00 → 17:00"
+    ],
+    "description": "Diario. Llegada: parque central.",
+    "descriptionEn": "Daily. Drop-off: central park.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-lanquin-antigua",
+    "needsVerification": true
+  },
+  {
+    "origin": "Lanquín (Semuc Champey)",
+    "destination": "Ciudad de Guatemala (zona 7)",
+    "variant": "Regular",
+    "duration": "8 horas",
+    "schedule": [
+      "08:00 → 16:00"
+    ],
+    "description": "Diario. Llegada: gasolinera Puma zona 7.",
+    "descriptionEn": "Daily. Drop-off: Puma gas station zone 7.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-lanquin-guatemala",
+    "needsVerification": true
+  },
+  {
+    "origin": "Lanquín (Semuc Champey)",
+    "destination": "Flores",
+    "variant": "Regular",
+    "duration": "9.5 horas",
+    "schedule": [
+      "08:00 → 17:30"
+    ],
+    "description": "Diario. Llegada: Isla de Flores, frente a Yo Amo Petén.",
+    "descriptionEn": "Daily. Drop-off: Flores island, opposite Yo Amo Petén.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-lanquin-flores",
+    "needsVerification": true
+  },
+  {
+    "origin": "Lanquín (Semuc Champey)",
+    "destination": "Río Dulce",
+    "variant": "Regular",
+    "duration": "6.5 horas",
+    "schedule": [
+      "08:00 → 14:30"
+    ],
+    "description": "Diario. Llegada: Cafetería Colifato. Mínimo 4 personas.",
+    "descriptionEn": "Daily. Drop-off: Colifato café. At least 4 passengers.",
+    "days": "daily",
+    "minimumPassengers": 4,
+    "international": false,
+    "id": "review-lanquin-rio-dulce",
+    "needsVerification": true
+  },
+  {
+    "origin": "Lanquín (Semuc Champey)",
+    "destination": "Panajachel (Atitlán)",
+    "variant": "Regular",
+    "duration": "10 horas",
+    "schedule": [
+      "08:00 → 18:00"
+    ],
+    "description": "Diario. Llegada: Socialtel Atitlán.",
+    "descriptionEn": "Daily. Drop-off: Socialtel Atitlán.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-lanquin-pana",
+    "needsVerification": true
+  },
+  {
+    "origin": "Lanquín (Semuc Champey)",
+    "destination": "San Pedro La Laguna",
+    "variant": "Regular",
+    "duration": "10 horas",
+    "schedule": [
+      "08:00 → 18:00"
+    ],
+    "description": "Diario. Llegada: Talanquera.",
+    "descriptionEn": "Daily. Drop-off: Talanquera.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-lanquin-sp",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "El Paredón (Playa)",
+    "variant": "Vía Antigua",
+    "duration": "7 horas aprox.",
+    "schedule": [
+      "05:00 → 08:30 Antigua | 09:00 → consultar llegada",
+      "09:30 → 13:00 Antigua | 14:00 → 16:30 El Paredón"
+    ],
+    "description": "Diario. Cambio en el mismo punto de Antigua; llegada únicamente Super 24 El Paredón.",
+    "descriptionEn": "Daily. Same-location transfer in Antigua; drop-off only at Super 24 El Paredón.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-paredon-antigua",
+    "needsVerification": true
+  },
+  {
+    "origin": "Panajachel (Atitlán)",
+    "destination": "El Paredón (Playa)",
+    "variant": "Directo",
+    "duration": "4.5 horas",
+    "schedule": [
+      "09:00 → 13:30",
+      "13:00 → 17:30"
+    ],
+    "description": "Diario, salida frente a Socialtel Atitlán; llegada Super 24 El Paredón.",
+    "descriptionEn": "Daily, meet opposite Socialtel Atitlán; drop-off at Super 24 El Paredón.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-pana-paredon",
+    "needsVerification": false
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "El Paredón (Playa)",
+    "variant": "Directo",
+    "duration": "4.5 horas",
+    "schedule": [
+      "13:30 → 18:00"
+    ],
+    "description": "Diario. Salida frente al complejo Don Pascual, llegada Super 24 El Paredón.",
+    "descriptionEn": "Daily. Meet opposite Don Pascual complex; drop-off at Super 24 El Paredón.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-paredon-direct",
+    "needsVerification": false
+  },
+  {
+    "origin": "El Paredón (Playa)",
+    "destination": "Antigua Guatemala",
+    "variant": "Regular",
+    "duration": "2.5 horas aprox.",
+    "schedule": [
+      "09:00 → consultar llegada",
+      "15:00 → 17:30"
+    ],
+    "description": "Diario; salida Super 24; llegada Cacique Real.",
+    "descriptionEn": "Daily; meet at Super 24; drop-off Cacique Real.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-paredon-antigua",
+    "needsVerification": true
+  },
+  {
+    "origin": "El Paredón (Playa)",
+    "destination": "Panajachel (Atitlán)",
+    "variant": "Regular",
+    "duration": "4.5 horas",
+    "schedule": [
+      "08:00 → 12:30",
+      "14:00 → 18:30"
+    ],
+    "description": "Diario. Salida Super 24; llegada Socialtel Atitlán.",
+    "descriptionEn": "Daily. Meet at Super 24; drop-off Socialtel Atitlán.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-paredon-pana",
+    "needsVerification": false
+  },
+  {
+    "origin": "El Paredón (Playa)",
+    "destination": "San Pedro La Laguna",
+    "variant": "Regular",
+    "duration": "4.5 horas",
+    "schedule": [
+      "08:30 → 13:00"
+    ],
+    "description": "Diario. Salida Super 24; llegada frente al complejo Don Pascual.",
+    "descriptionEn": "Daily. Meet at Super 24; drop-off opposite Don Pascual complex.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-paredon-sp",
+    "needsVerification": false
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Monterrico",
+    "variant": "Vía Antigua",
+    "duration": "7 horas",
+    "schedule": [
+      "05:00 → 08:30 Antigua | 09:00 → 12:00 Monterrico"
+    ],
+    "description": "Diario, mínimo 3 personas. Llegada frente Hotel El Delfín; cambio en mismo punto de Antigua.",
+    "descriptionEn": "Daily, minimum 3 passengers. Drop-off opposite Hotel El Delfín; same-location transfer in Antigua.",
+    "days": "daily",
+    "minimumPassengers": 3,
+    "international": false,
+    "id": "review-sp-monterrico",
+    "needsVerification": false
+  },
+  {
+    "origin": "Monterrico",
+    "destination": "Antigua Guatemala",
+    "variant": "Regular",
+    "duration": "3 horas",
+    "schedule": [
+      "15:00 → 18:00"
+    ],
+    "description": "Mínimo 3 personas. Salida Hotel El Delfín; llegada Cacique Real.",
+    "descriptionEn": "Minimum 3 passengers. Meet Hotel El Delfín; drop-off Cacique Real.",
+    "days": "daily",
+    "minimumPassengers": 3,
+    "international": false,
+    "id": "review-monterrico-antigua",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Río Dulce",
+    "variant": "Pernocta Antigua",
+    "duration": "Pernocta + 8 horas",
+    "schedule": [
+      "05:00 → 08:30 Antigua",
+      "07:00 → 10:30 Antigua",
+      "09:30 → 13:00 Antigua",
+      "12:00 → 15:30 Antigua",
+      "14:30 → 18:00 Antigua"
+    ],
+    "description": "Diario; pernocta en Antigua (hospedaje no incluido); siguiente día 03:30→11:30, llegada Cafetería Colifato.",
+    "descriptionEn": "Daily; overnight in Antigua (lodging not included); next day 03:30–11:30, arrive at Colifato café.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-rio-dulce-overnight",
+    "needsVerification": false
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Río Dulce",
+    "variant": "Vía Antigua y Guatemala",
+    "duration": "13 horas aprox.",
+    "schedule": [
+      "05:00 → 08:30 Antigua | 09:00 → 10:30 Guatemala | 11:30 → 18:00 Río Dulce"
+    ],
+    "description": "Diario; primera clase desde Guatemala. Si hay tráfico, bus alterno 13:00→20:30; llegada estación Litegua.",
+    "descriptionEn": "Daily; first class from Guatemala City. If delayed, alternate bus 13:00–20:30; arrive at Litegua station.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-rio-dulce-sameday",
+    "needsVerification": false
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Flores",
+    "variant": "Pernocta Antigua",
+    "duration": "Pernocta + 13.5 horas",
+    "schedule": [
+      "05:00 → 08:30 Antigua",
+      "07:00 → 10:30 Antigua",
+      "09:30 → 13:00 Antigua",
+      "12:00 → 15:30 Antigua",
+      "14:30 → 18:00 Antigua"
+    ],
+    "description": "Diario; hospedaje no incluido. Segundo tramo día siguiente 03:30→17:00; llegada isla de Flores, Yo Amo Petén.",
+    "descriptionEn": "Daily; lodging not included. Next day 03:30–17:00; arrive at Flores island, Yo Amo Petén.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-flores-overnight",
+    "needsVerification": false
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Flores",
+    "variant": "Primera clase 05:00",
+    "duration": "13 horas aprox.",
+    "schedule": [
+      "05:00 → 08:30 Antigua | 08:45 → 10:00 Guatemala | 10:00 → 18:00 Flores"
+    ],
+    "description": "Diario. Primera clase desde Guatemala; alternativa por tráfico: 14:00→23:00. Llegada estación FDN.",
+    "descriptionEn": "Daily. First class from Guatemala City; backup bus 14:00–23:00. Arrive FDN station.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-flores-first-morning",
+    "needsVerification": false
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Flores",
+    "variant": "Primera clase",
+    "duration": "Noche",
+    "schedule": [
+      "09:30 → 13:00 Antigua | 15:00 → 16:30 Guatemala | 17:30 → 03:00 (día siguiente)",
+      "14:30 → 18:00 Antigua | 18:30 → 20:00 Guatemala | 21:00 → 06:00 (día siguiente)"
+    ],
+    "description": "Diario. Llegada estación FDN. Por tráfico, salidas alternativas desde Guatemala 19:00 o 22:00.",
+    "descriptionEn": "Daily. Arrive FDN station. If traffic delays, backup departures from Guatemala City 19:00 or 22:00.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-flores-first",
+    "needsVerification": false
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Flores",
+    "variant": "Lujo",
+    "duration": "Noche",
+    "schedule": [
+      "09:30 → 13:00 Antigua | 15:00 → 16:30 Guatemala | 17:30 → 03:00 (día siguiente)",
+      "14:30 → 18:00 Antigua | 18:30 → 20:00 Guatemala | 21:00 → 06:00 (día siguiente)"
+    ],
+    "description": "Diario. Llegada estación FDN. Por tráfico, salidas alternativas desde Guatemala 19:00 o 22:00.",
+    "descriptionEn": "Daily. Arrive FDN station. If traffic delays, backup departures from Guatemala City 19:00 or 22:00.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-flores-luxury",
+    "needsVerification": false
+  },
+  {
+    "origin": "Panajachel (Atitlán)",
+    "destination": "Flores",
+    "variant": "Primera clase",
+    "duration": "14 horas",
+    "schedule": [
+      "16:00 → 19:00 Antigua | 19:10 → 20:30 Guatemala | 21:00 → 06:00 (día siguiente)"
+    ],
+    "description": "Diario. Salida Socialtel; llegada estación FDN; bus alterno 22:00→07:00.",
+    "descriptionEn": "Daily. Meet Socialtel; arrive FDN station, alternate bus 22:00–07:00.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-pana-flores-first",
+    "needsVerification": false
+  },
+  {
+    "origin": "Panajachel (Atitlán)",
+    "destination": "Flores",
+    "variant": "Lujo",
+    "duration": "14 horas",
+    "schedule": [
+      "16:00 → 19:00 Antigua | 19:10 → 20:30 Guatemala | 21:00 → 06:00 (día siguiente)"
+    ],
+    "description": "Diario. Salida Socialtel; llegada estación FDN; bus alterno 22:00→07:00.",
+    "descriptionEn": "Daily. Meet Socialtel; arrive FDN station, alternate bus 22:00–07:00.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-pana-flores-luxury",
+    "needsVerification": false
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Quetzaltenango (Xela)",
+    "variant": "05:00 / 07:00 / 12:00",
+    "duration": "2.5 horas",
+    "schedule": [
+      "05:00 → 07:30",
+      "07:00 → 09:30",
+      "12:00 → 14:30"
+    ],
+    "description": "Diario, mínimo 2 personas. Cambio en km 148; llegada parque central Xela; consultar 07:00 y 12:00.",
+    "descriptionEn": "Daily, minimum 2 passengers. Transfer at km 148; central park drop-off. Check 07:00 and 12:00 departures.",
+    "days": "daily",
+    "minimumPassengers": 2,
+    "international": false,
+    "id": "review-sp-xela-early",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Quetzaltenango (Xela)",
+    "variant": "09:30 / 14:30",
+    "duration": "2.5 horas",
+    "schedule": [
+      "09:30 → 12:00",
+      "14:30 → 17:00"
+    ],
+    "description": "Diario, mínimo 2 personas. Cambio en km 148; llegada parque central Xela.",
+    "descriptionEn": "Daily, minimum 2 passengers. Transfer at km 148; central park drop-off.",
+    "days": "daily",
+    "minimumPassengers": 2,
+    "international": false,
+    "id": "review-sp-xela-regular",
+    "needsVerification": false
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Huehuetenango",
+    "variant": "Vía km 148",
+    "duration": "4.5 horas",
+    "schedule": [
+      "05:00 → 06:00 km 148 | 06:00 → 09:30 Huehuetenango"
+    ],
+    "description": "Lunes a viernes; cambio en km 148. Llegada entrada de Huehuetenango.",
+    "descriptionEn": "Monday to Friday; transfer at km 148. Drop-off at the entrance to Huehuetenango.",
+    "days": "weekdays",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-huehuetenango",
+    "needsVerification": false
+  },
+  {
+    "origin": "Quetzaltenango (Xela)",
+    "destination": "Antigua Guatemala",
+    "variant": "Regular",
+    "duration": "3.5 horas",
+    "schedule": [
+      "09:30 → 13:00",
+      "14:30 → 18:00"
+    ],
+    "description": "Diario, mínimo 2 personas, cambio en km 148.",
+    "descriptionEn": "Daily, minimum 2 passengers, transfer at km 148.",
+    "days": "daily",
+    "minimumPassengers": 2,
+    "international": false,
+    "id": "review-xela-antigua",
+    "needsVerification": true
+  },
+  {
+    "origin": "Antigua Guatemala",
+    "destination": "Quetzaltenango (Xela)",
+    "variant": "Regular",
+    "duration": "3.5–4 horas",
+    "schedule": [
+      "09:00 → 12:30",
+      "14:00 → 18:00"
+    ],
+    "description": "Diario, mínimo 2 personas, cambio en km 148.",
+    "descriptionEn": "Daily, minimum 2 passengers, transfer at km 148.",
+    "days": "daily",
+    "minimumPassengers": 2,
+    "international": false,
+    "id": "review-antigua-xela",
+    "needsVerification": true
+  },
+  {
+    "origin": "Quetzaltenango (Xela)",
+    "destination": "San Pedro La Laguna",
+    "variant": "Regular",
+    "duration": "2.5 horas",
+    "schedule": [
+      "10:30 → 13:00",
+      "15:30 → 18:00"
+    ],
+    "description": "Diario, mínimo 2 personas, cambio en km 148.",
+    "descriptionEn": "Daily, minimum 2 passengers, transfer at km 148.",
+    "days": "daily",
+    "minimumPassengers": 2,
+    "international": false,
+    "id": "review-xela-sp",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Chichicastenango (Market)",
+    "variant": "Ida y vuelta mercado",
+    "duration": "Día completo",
+    "schedule": [
+      "Solo jueves y domingos: 07:30 → 09:45 | regreso 14:00 → 16:00"
+    ],
+    "description": "4 h en mercado. Solo transporte, no incluye guía. Regreso desde el punto de llegada.",
+    "descriptionEn": "4 hours at the market. Transport only, no guide. Return from drop-off location.",
+    "days": "thu-sun",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-sp-chichi",
+    "needsVerification": false
+  },
+  {
+    "origin": "Panajachel (Atitlán)",
+    "destination": "Chichicastenango (Market)",
+    "variant": "Ida y vuelta mercado",
+    "duration": "Día completo",
+    "schedule": [
+      "Solo jueves y domingos: 08:00 → 09:45 | regreso 14:00 → 16:00"
+    ],
+    "description": "Salida Socialtel; solo transporte, 4 h en mercado.",
+    "descriptionEn": "Meet Socialtel; transport only, 4 hours at market.",
+    "days": "thu-sun",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-pana-chichi",
+    "needsVerification": true
+  },
+  {
+    "origin": "Chichicastenango (Market)",
+    "destination": "Antigua Guatemala",
+    "variant": "Solo ida desde mercado",
+    "duration": "3.5 horas",
+    "schedule": [
+      "Solo jueves y domingos: 14:00 → 17:30"
+    ],
+    "description": "Salida Hotel Santo Tomás; llegada parque central.",
+    "descriptionEn": "Meet Hotel Santo Tomás; drop-off central park.",
+    "days": "thu-sun",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-chichi-antigua",
+    "needsVerification": false
+  },
+  {
+    "origin": "Chichicastenango (Market)",
+    "destination": "Panajachel (Atitlán)",
+    "variant": "Solo ida desde mercado",
+    "duration": "1.75 horas",
+    "schedule": [
+      "Solo jueves y domingos: 14:00 → 15:45"
+    ],
+    "description": "Salida Hotel Santo Tomás; llegada Socialtel Atitlán.",
+    "descriptionEn": "Meet Hotel Santo Tomás; drop-off Socialtel Atitlán.",
+    "days": "thu-sun",
+    "minimumPassengers": 1,
+    "international": false,
+    "id": "review-chichi-pana",
+    "needsVerification": false
+  },
+  {
+    "origin": "Chichicastenango (Market)",
+    "destination": "Quetzaltenango (Xela)",
+    "variant": "Solo ida desde mercado",
+    "duration": "3 horas",
+    "schedule": [
+      "Solo jueves y domingos: 14:00 → 17:00"
+    ],
+    "description": "Salida Hotel Santo Tomás; llegada parque central. Mínimo 2 personas.",
+    "descriptionEn": "Meet Hotel Santo Tomás; drop-off central park. Minimum 2 passengers.",
+    "days": "thu-sun",
+    "minimumPassengers": 2,
+    "international": false,
+    "id": "review-chichi-xela",
+    "needsVerification": false
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Belice",
+    "variant": "Vía Antigua, Guatemala y Flores: Primera clase",
+    "duration": "Noche + conexión",
+    "schedule": [
+      "09:30 → 13:00 Antigua | 15:00 → 16:30 Guatemala | 17:30 → 04:00 Flores | 06:00 → 12:00 Belice"
+    ],
+    "description": "Diario, varias conexiones. Validar punto de llegada y requisitos de frontera.",
+    "descriptionEn": "Daily, multiple transfers. Confirm final stop and border requirements.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-sp-belice-first",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Belice",
+    "variant": "Vía Antigua, Guatemala y Flores: Lujo",
+    "duration": "Noche + conexión",
+    "schedule": [
+      "09:30 → 13:00 Antigua | 15:00 → 16:30 Guatemala | 17:30 → 04:00 Flores | 06:00 → 12:00 Belice"
+    ],
+    "description": "Diario, varias conexiones. Validar punto de llegada y requisitos de frontera.",
+    "descriptionEn": "Daily, multiple transfers. Confirm final stop and border requirements.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-sp-belice-luxury",
+    "needsVerification": true
+  },
+  {
+    "origin": "Panajachel (Atitlán)",
+    "destination": "San Cristóbal de Las Casas (México)",
+    "variant": "Vía frontera",
+    "duration": "Día completo",
+    "schedule": [
+      "05:00 → 17:00"
+    ],
+    "description": "Lunes a viernes. Impuesto fronterizo no incluido; confirmar documentación con fuentes oficiales antes de viajar.",
+    "descriptionEn": "Monday to Friday. Border tax not included; verify documents with official sources before travelling.",
+    "days": "weekdays",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-pana-san-cristobal",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "San Cristóbal de Las Casas (México)",
+    "variant": "Vía frontera",
+    "duration": "Día completo",
+    "schedule": [
+      "05:00 → 06:00 km 148 | 06:00 → 17:00 San Cristóbal"
+    ],
+    "description": "Lunes a viernes. Impuesto fronterizo no incluido; confirmar documentación con fuentes oficiales antes de viajar.",
+    "descriptionEn": "Monday to Friday. Border tax not included; verify documents with official sources before travelling.",
+    "days": "weekdays",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-sp-san-cristobal",
+    "needsVerification": true
+  },
+  {
+    "origin": "Antigua Guatemala",
+    "destination": "San Cristóbal de Las Casas (México)",
+    "variant": "Vía frontera",
+    "duration": "Día completo",
+    "schedule": [
+      "03:30 → 06:00 Los Encuentros | 06:00 → 17:00 San Cristóbal"
+    ],
+    "description": "Lunes a viernes. Impuesto fronterizo no incluido; confirmar documentación con fuentes oficiales antes de viajar.",
+    "descriptionEn": "Monday to Friday. Border tax not included; verify documents with official sources before travelling.",
+    "days": "weekdays",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-antigua-san-cristobal",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Santa Ana (El Salvador)",
+    "variant": "Vía Antigua",
+    "duration": "Consultar duración",
+    "schedule": [
+      "05:00 → 08:30 Antigua | 10:00 → consultar llegada"
+    ],
+    "description": "Diario, conexión en Antigua. No incluye impuestos fronterizos. Confirmar llegada específica.",
+    "descriptionEn": "Daily, transfer in Antigua. Border taxes not included. Confirm exact drop-off and timing.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-sp-santa-ana",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Ruta de las Flores (El Salvador)",
+    "variant": "Vía Antigua",
+    "duration": "Consultar duración",
+    "schedule": [
+      "05:00 → 08:30 Antigua | 10:00 → consultar llegada"
+    ],
+    "description": "Diario, conexión en Antigua. No incluye impuestos fronterizos. Confirmar llegada específica.",
+    "descriptionEn": "Daily, transfer in Antigua. Border taxes not included. Confirm exact drop-off and timing.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-sp-ruta-flores",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Ahuachapán (El Salvador)",
+    "variant": "Vía Antigua",
+    "duration": "Consultar duración",
+    "schedule": [
+      "05:00 → 08:30 Antigua | 10:00 → consultar llegada"
+    ],
+    "description": "Diario, conexión en Antigua. No incluye impuestos fronterizos. Confirmar llegada específica.",
+    "descriptionEn": "Daily, transfer in Antigua. Border taxes not included. Confirm exact drop-off and timing.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-sp-ahuachapan",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "San Salvador",
+    "variant": "Vía Antigua",
+    "duration": "Consultar duración",
+    "schedule": [
+      "05:00 → 08:30 Antigua | 10:00 → consultar llegada"
+    ],
+    "description": "Diario, conexión en Antigua. No incluye impuestos fronterizos. Confirmar llegada específica.",
+    "descriptionEn": "Daily, transfer in Antigua. Border taxes not included. Confirm exact drop-off and timing.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-sp-san-salvador",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "El Tunco (El Salvador)",
+    "variant": "Vía Antigua",
+    "duration": "Consultar duración",
+    "schedule": [
+      "05:00 → 08:30 Antigua | 10:00 → consultar llegada"
+    ],
+    "description": "Diario, conexión en Antigua. No incluye impuestos fronterizos. Confirmar llegada específica.",
+    "descriptionEn": "Daily, transfer in Antigua. Border taxes not included. Confirm exact drop-off and timing.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-sp-tunco",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "La Libertad (El Salvador)",
+    "variant": "Vía Antigua",
+    "duration": "Consultar duración",
+    "schedule": [
+      "05:00 → 08:30 Antigua | 10:00 → consultar llegada"
+    ],
+    "description": "Diario, conexión en Antigua. No incluye impuestos fronterizos. Confirmar llegada específica.",
+    "descriptionEn": "Daily, transfer in Antigua. Border taxes not included. Confirm exact drop-off and timing.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-sp-libertad",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "El Sunzal (El Salvador)",
+    "variant": "Vía Antigua",
+    "duration": "Consultar duración",
+    "schedule": [
+      "05:00 → 08:30 Antigua | 10:00 → consultar llegada"
+    ],
+    "description": "Diario, conexión en Antigua. No incluye impuestos fronterizos. Confirmar llegada específica.",
+    "descriptionEn": "Daily, transfer in Antigua. Border taxes not included. Confirm exact drop-off and timing.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-sp-zunzal",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "El Zonte (El Salvador)",
+    "variant": "Vía Antigua",
+    "duration": "Consultar duración",
+    "schedule": [
+      "05:00 → 08:30 Antigua | 10:00 → consultar llegada"
+    ],
+    "description": "Diario, conexión en Antigua. No incluye impuestos fronterizos. Confirmar llegada específica.",
+    "descriptionEn": "Daily, transfer in Antigua. Border taxes not included. Confirm exact drop-off and timing.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-sp-zonte",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Lago Coatepeque (El Salvador)",
+    "variant": "Vía Antigua",
+    "duration": "Consultar duración",
+    "schedule": [
+      "05:00 → 08:30 Antigua | 10:00 → consultar llegada"
+    ],
+    "description": "Diario, conexión en Antigua. No incluye impuestos fronterizos. Confirmar llegada específica.",
+    "descriptionEn": "Daily, transfer in Antigua. Border taxes not included. Confirm exact drop-off and timing.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-sp-coatepeque",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "Copán (Honduras)",
+    "variant": "Pernocta Antigua",
+    "duration": "Pernocta + 7.5 horas",
+    "schedule": [
+      "05:00 / 07:00 / 09:30 / 12:00 / 14:30 hacia Antigua"
+    ],
+    "description": "Diario; hospedaje e impuestos frontera no incluidos; siguiente día 03:30→11:00, llegada Berakah hostal.",
+    "descriptionEn": "Daily; lodging and border taxes not included; next day 03:30–11:00, arrive Berakah hostel.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-sp-copan",
+    "needsVerification": false
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "León (Nicaragua)",
+    "variant": "Pernocta Antigua",
+    "duration": "Pernocta + conexión",
+    "schedule": [
+      "05:00 / 07:00 / 09:30 / 12:00 / 14:30 hacia Antigua"
+    ],
+    "description": "Diario; hospedaje e impuestos frontera no incluidos; segundo tramo 02:30 o 05:00, confirmar hora de llegada.",
+    "descriptionEn": "Daily; lodging and border taxes not included. Second leg at 02:30 or 05:00; confirm arrival time.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-sp-leon",
+    "needsVerification": true
+  },
+  {
+    "origin": "San Pedro La Laguna",
+    "destination": "San Pedro Sula (Honduras)",
+    "variant": "Vía Antigua y Guatemala",
+    "duration": "Noche",
+    "schedule": [
+      "14:30 → 18:00 Antigua | 18:30 → 20:00 Guatemala | 23:30 → 08:00 (día siguiente)"
+    ],
+    "description": "Diario; primera clase; llega a estación FDN. No incluye impuestos fronterizos.",
+    "descriptionEn": "Daily; first class; arrive FDN station. Border taxes not included.",
+    "days": "daily",
+    "minimumPassengers": 1,
+    "international": true,
+    "id": "review-sp-sula",
+    "needsVerification": false
+  }
+]

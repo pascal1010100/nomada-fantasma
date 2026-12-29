@@ -10,6 +10,7 @@ import { recordInternalNotification } from '@/app/lib/internal-notifications';
 import { recordNotificationJobsForRecipients } from '@/app/lib/notification-jobs';
 import { ShuttleRequestSchema, mapZodErrorToTranslationKey } from '@/app/lib/validations';
 import type { Database } from '@/types/database.types';
+import { checkCatalogTrip } from '@/app/[locale]/shuttles/lib/catalog-activation';
 
 type ShuttleBookingInsert = Database['public']['Tables']['shuttle_bookings']['Insert'];
 type ShuttleBookingRow = Database['public']['Tables']['shuttle_bookings']['Row'];
@@ -37,18 +38,22 @@ function normalizeEmail(value: string | null | undefined): string | null {
 async function getShuttleRouteAssignment(
     origin: string,
     destination: string,
-    type: string
+    type: string,
+    selectedId?: string,
+    requestedTime?: string
 ): Promise<ShuttleRouteAssignment> {
     const fallbackAgencyEmail = normalizeEmail(DEFAULT_AGENCY_EMAIL);
-    const routeResult = await supabaseAdmin
+    let query = supabaseAdmin
         .schema('public')
         .from('shuttle_routes')
         .select('id, agency_id, price, schedule')
         .eq('origin', origin)
         .eq('destination', destination)
-        .eq('type', type)
-        .limit(1)
-        .maybeSingle<{ id: string; agency_id: string | null; price: number | null; schedule: string[] | null }>();
+        .eq('type', type);
+    if (selectedId) query = query.eq('id', selectedId);
+    else if (type === 'shared' && requestedTime) query = query.contains('schedule', [requestedTime]);
+    // Never pick the first of multiple matches: maybeSingle rejects ambiguity.
+    const routeResult = await query.maybeSingle<{ id: string; agency_id: string | null; price: number | null; schedule: string[] | null }>();
 
     if (routeResult.error) {
         logger.warn('Unable to resolve shuttle route agency assignment:', routeResult.error);
@@ -144,10 +149,10 @@ export async function POST(request: Request) {
         const data = validation.data;
         const tEmail = await getTranslations({ locale, namespace: 'ShuttleEmail' });
         const bookingType = data.type || 'shared';
-        const routeAssignment = await getShuttleRouteAssignment(data.routeOrigin, data.routeDestination, bookingType);
+        const routeAssignment = await getShuttleRouteAssignment(data.routeOrigin, data.routeDestination, bookingType, data.routeId, data.time);
         const { routeId, agencyId, agencyEmail, price } = routeAssignment;
 
-        if (bookingType === 'shared' && !routeAssignment.routeFound) {
+        if ((bookingType === 'shared' || data.routeId) && !routeAssignment.routeFound) {
             return NextResponse.json(
                 { error: locale.startsWith('en') ? 'This shuttle route is not available.' : 'Esta ruta de shuttle no está disponible.' },
                 { status: 400 }
@@ -159,6 +164,16 @@ export async function POST(request: Request) {
                 { error: locale.startsWith('en') ? 'This time is not available for the selected route.' : 'Ese horario no está disponible para la ruta seleccionada.' },
                 { status: 400 }
             );
+        }
+
+        if (routeId) {
+            const reason = checkCatalogTrip(routeId, data.date, data.passengers);
+            if (reason || (routeId.startsWith('catalog-') && (!Number.isFinite(price) || (price ?? 0) <= 0))) {
+                const errors = locale.startsWith('en')
+                    ? { date: 'This service does not operate on the selected date.', passengers: 'This service requires more passengers.', unavailable: 'This route is not available.' }
+                    : { date: 'Este servicio no opera en la fecha seleccionada.', passengers: 'Este servicio requiere más pasajeros.', unavailable: 'Esta ruta no está disponible.' };
+                return NextResponse.json({ error: errors[reason ?? 'unavailable'] }, { status: 400 });
+            }
         }
 
         const metadataNote = buildRequestMetadataNote({ locale, price });
