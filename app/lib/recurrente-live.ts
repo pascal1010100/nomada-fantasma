@@ -8,7 +8,7 @@ export class RecurrenteLiveError extends Error {
   constructor(message: string, status = 503) { super(message); this.status = status; }
 }
 
-export function liveConfig(env: NodeJS.ProcessEnv = process.env) {
+export function liveConfig(env: Record<string,string|undefined> = process.env) {
   if (env.VERCEL_ENV !== 'production' || env.RECURRENTE_GUATERAW_ENABLED !== 'true')
     throw new RecurrenteLiveError('GuateRaw automation is disabled.', 404);
   const secret = env.RECURRENTE_GUATERAW_LIVE_KEY;
