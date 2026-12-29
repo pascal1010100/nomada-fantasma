@@ -1295,7 +1295,7 @@ export default function RecepcionRequestsPage() {
                     id: item.id,
                     paymentStatus,
                     paymentMethod: paymentMethod ?? item.paymentMethod ?? undefined,
-                    paymentAmount: item.kind === 'shuttle' && paymentStatus === 'paid' ? verifiedAmount : item.paymentAmount ?? item.totalPrice ?? undefined,
+                    paymentAmount: item.kind === 'shuttle' ? (paymentStatus === 'paid' ? verifiedAmount : item.paymentAmount ?? undefined) : item.paymentAmount ?? item.totalPrice ?? undefined,
                     verifiedGuateRaw: item.kind === 'shuttle' && paymentStatus === 'paid' && typeof verifiedAmount === 'number',
                 }),
             });

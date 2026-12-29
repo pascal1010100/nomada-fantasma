@@ -187,7 +187,8 @@ function mapShuttle(row: ShuttleBookingRow, provider: ProviderInfo | null = null
         totalPrice,
         paymentStatus: row.payment_status ?? 'unpaid',
         paymentMethod: row.payment_method ?? null,
-        paymentAmount: row.payment_amount ?? totalPrice,
+        // A booking quote is not a requested or received payment.
+        paymentAmount: row.payment_amount ?? null,
         paymentConfirmedAt: row.payment_confirmed_at ?? null,
         details: `${shuttleType} · ${row.route_origin ?? ''} -> ${row.route_destination ?? ''}`,
         status: row.status,
