@@ -14,7 +14,7 @@ export function liveConfig(env: NodeJS.ProcessEnv = process.env) {
   const secret = env.RECURRENTE_GUATERAW_LIVE_KEY;
   const accountId = env.RECURRENTE_GUATERAW_ACCOUNT_ID;
   const webhookSecret = env.RECURRENTE_GUATERAW_WEBHOOK_SECRET;
-  if (!secret?.startsWith('sk_live_') || !accountId || !/^ac_[a-z0-9_]+$/i.test(accountId) ||
+  if (!secret?.startsWith('sk_live_') || accountId !== 'ac_ugu8pnjj' ||
       !webhookSecret?.startsWith('whsec_') || Buffer.from(webhookSecret.slice(6),'base64').length < 16)
     throw new RecurrenteLiveError('GuateRaw credentials incomplete.');
   return { secret, accountId, webhookSecret };
