@@ -19,7 +19,7 @@ export async function POST(request:Request) {
    const started=await supabaseAdmin.rpc('guateraw_begin' as never,{p_request_id:body.id,p_account_id:config.accountId,p_departure_time:body.confirmedDepartureTime,p_actor:admin.actor} as never);
    if (started.error || !started.data) throw new RecurrenteLiveError('Reserva no elegible o pendiente de conciliación.',409);
    const a=started.data as unknown as Attempt;
-   if (!Number.isSafeInteger(a.total_cents) || a.total_cents<500 || a.total_cents!==a.base_cents+Math.round(a.base_cents*0.12)) throw new RecurrenteLiveError('Importe de cotización inconsistente.',409);
+   if (!Number.isSafeInteger(a.total_cents) || a.total_cents<500) throw new RecurrenteLiveError('Importe de cotización inconsistente.',409);
    if (a.checkout_id && a.checkout_url) return NextResponse.json({checkoutUrl:a.checkout_url,totalCents:a.total_cents,emailStatus:await dispatchGuaterawPaymentEmail(a.id)});
    if (Date.now()-Date.parse(a.created_at)>23*60*60*1000) throw new RecurrenteLiveError('Revisa el intento pendiente en Recurrente antes de reintentar.',409);
    const checkout=await createLiveCheckout(config,{id:a.id,requestKind:'shuttle',requestId:a.request_id,totalCents:a.total_cents});
