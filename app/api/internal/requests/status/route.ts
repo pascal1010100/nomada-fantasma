@@ -6,8 +6,6 @@ import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
 import {
     buildCustomerActionEmail,
     sendManualCustomerEmail,
-    sendShuttleCancellationAgencyEmail,
-    sendShuttleProviderConfirmationEmail,
     sendTourCancellationAgencyEmail,
     sendTourProviderConfirmationEmail,
 } from '@/app/lib/email';
@@ -158,60 +156,6 @@ async function getGuideProviderContext(
     }
 
     return { email: providerEmail, meetingPoint };
-}
-
-async function getAgencyEmailById(agencyId: string): Promise<string | null> {
-    const fallbackAgencyEmail = getFallbackAgencyEmail();
-
-    const agencyResult = await supabaseAdmin
-        .from('agencies')
-        .select('email, is_active')
-        .eq('id', agencyId)
-        .maybeSingle<{ email: string | null; is_active: boolean | null }>();
-
-    if (agencyResult.error) {
-        logger.warn('Unable to resolve agency email by id:', agencyResult.error);
-        return fallbackAgencyEmail;
-    }
-
-    if (!agencyResult.data?.is_active) return fallbackAgencyEmail;
-    return normalizeEmail(agencyResult.data.email) ?? fallbackAgencyEmail;
-}
-
-async function getShuttleAgencyEmail(origin: string, destination: string, type: string, agencyIdOverride?: string | null): Promise<string | null> {
-    const fallbackAgencyEmail = getFallbackAgencyEmail();
-    if (agencyIdOverride) return getAgencyEmailById(agencyIdOverride);
-
-    const routeResult = await supabaseAdmin
-        .from('shuttle_routes')
-        .select('agency_id')
-        .eq('origin', origin)
-        .eq('destination', destination)
-        .eq('type', type)
-        .limit(1)
-        .maybeSingle<{ agency_id: string | null }>();
-
-    if (routeResult.error) {
-        logger.warn('Unable to resolve shuttle agency assignment for cancellation:', routeResult.error);
-        return fallbackAgencyEmail;
-    }
-
-    const agencyId = routeResult.data?.agency_id;
-    if (!agencyId) return fallbackAgencyEmail;
-
-    const agencyResult = await supabaseAdmin
-        .from('agencies')
-        .select('email, is_active')
-        .eq('id', agencyId)
-        .maybeSingle<{ email: string | null; is_active: boolean | null }>();
-
-    if (agencyResult.error) {
-        logger.warn('Unable to resolve shuttle agency email for cancellation:', agencyResult.error);
-        return fallbackAgencyEmail;
-    }
-
-    if (!agencyResult.data?.is_active) return fallbackAgencyEmail;
-    return normalizeEmail(agencyResult.data.email) ?? fallbackAgencyEmail;
 }
 
 type CancellationNotificationResult = {
@@ -423,71 +367,6 @@ async function notifyTourConfirmed(
     };
 }
 
-async function notifyShuttleConfirmed(
-    shuttle: ShuttleStatusRow,
-    actor: string,
-    adminNotes: string | null
-): Promise<CancellationNotificationResult> {
-    let nextNotes = adminNotes;
-    const warnings: string[] = [];
-    const agencyEmail = await getShuttleAgencyEmail(
-        shuttle.route_origin,
-        shuttle.route_destination,
-        shuttle.type ?? 'shared',
-        shuttle.agency_id
-    );
-
-    if (!agencyEmail) {
-        return {
-            auditNotes: nextNotes,
-            emailAttemptsDelta: 0,
-            warnings: [],
-        };
-    }
-
-    const agencyResult = await sendShuttleProviderConfirmationEmail({
-        to: agencyEmail,
-        bookingId: shuttle.id,
-        origin: shuttle.route_origin,
-        destination: shuttle.route_destination,
-        travelDate: shuttle.travel_date,
-        travelTime: shuttle.travel_time,
-        passengers: shuttle.passengers,
-        pickupLocation: shuttle.pickup_location,
-        type: shuttle.type,
-        customerName: shuttle.customer_name,
-        customerEmail: shuttle.customer_email,
-        customerWhatsapp: shuttle.customer_whatsapp,
-    });
-
-    await recordInternalNotification({
-        requestKind: 'shuttle',
-        requestId: shuttle.id,
-        recipientType: 'agency',
-        recipientEmail: agencyEmail,
-        template: 'booking_confirmed_provider',
-        deliveryStatus: agencyResult.success ? 'sent' : 'failed',
-        subject: `Reserva de shuttle confirmada: ${shuttle.route_origin} -> ${shuttle.route_destination}`,
-        providerMessageId: agencyResult.id,
-        errorMessage: agencyResult.success ? null : getErrorMessage(agencyResult.error, 'No se pudo enviar la confirmación final al proveedor del shuttle.'),
-        triggeredBy: actor,
-    });
-
-    if (agencyResult.success) {
-        nextNotes = appendAdminLine(nextNotes, `[${new Date().toISOString()}] (${actor}) email:auto_booking_confirmed_shuttle_agency:sent`);
-    } else {
-        const errorMessage = getErrorMessage(agencyResult.error, 'No se pudo enviar la confirmación final al proveedor del shuttle.');
-        warnings.push(errorMessage);
-        nextNotes = appendAdminLine(nextNotes, `[${new Date().toISOString()}] (${actor}) email:auto_booking_confirmed_shuttle_agency:failed ${errorMessage}`);
-    }
-
-    return {
-        auditNotes: nextNotes,
-        emailAttemptsDelta: 0,
-        warnings,
-    };
-}
-
 async function notifyShuttleCancellation(
     shuttle: ShuttleStatusRow,
     note: string,
@@ -548,44 +427,6 @@ async function notifyShuttleCancellation(
         const errorMessage = getErrorMessage(customerResult.error, 'No se pudo notificar la cancelación al cliente.');
         warnings.push(errorMessage);
         nextNotes = appendAdminLine(nextNotes, `[${emailLastAttemptAt}] (${actor}) email:auto_booking_cancelled_customer:failed ${errorMessage}`);
-    }
-
-    const agencyEmail = await getShuttleAgencyEmail(shuttle.route_origin, shuttle.route_destination, shuttle.type ?? 'shared', shuttle.agency_id);
-    if (agencyEmail) {
-        const agencyResult = await sendShuttleCancellationAgencyEmail({
-            to: agencyEmail,
-            bookingId: shuttle.id,
-            origin: shuttle.route_origin,
-            destination: shuttle.route_destination,
-            travelDate: shuttle.travel_date,
-            travelTime: shuttle.travel_time,
-            passengers: shuttle.passengers,
-            pickupLocation: shuttle.pickup_location,
-            customerName: shuttle.customer_name,
-            customerEmail: shuttle.customer_email,
-            customerWhatsapp: shuttle.customer_whatsapp,
-            cancellationReason: note,
-        });
-        await recordInternalNotification({
-            requestKind: 'shuttle',
-            requestId: shuttle.id,
-            recipientType: 'agency',
-            recipientEmail: agencyEmail,
-            template: 'booking_cancelled',
-            deliveryStatus: agencyResult.success ? 'sent' : 'failed',
-            subject: `Reserva de shuttle cancelada: ${shuttle.route_origin} -> ${shuttle.route_destination}`,
-            providerMessageId: agencyResult.id,
-            errorMessage: agencyResult.success ? null : getErrorMessage(agencyResult.error, 'No se pudo notificar la cancelación a la agencia.'),
-            triggeredBy: actor,
-        });
-
-        if (agencyResult.success) {
-            nextNotes = appendAdminLine(nextNotes, `[${new Date().toISOString()}] (${actor}) email:auto_booking_cancelled_agency:sent`);
-        } else {
-            const errorMessage = getErrorMessage(agencyResult.error, 'No se pudo notificar la cancelación a la agencia.');
-            warnings.push(errorMessage);
-            nextNotes = appendAdminLine(nextNotes, `[${new Date().toISOString()}] (${actor}) email:auto_booking_cancelled_agency:failed ${errorMessage}`);
-        }
     }
 
     return {
@@ -864,6 +705,10 @@ export async function PATCH(request: Request) {
             return NextResponse.json({ error: 'Verifica y registra el pago antes de confirmar el shuttle.' }, { status: 409 });
         }
 
+        if (nextStatusRaw === 'confirmed' && (body?.agencySecured !== true || !note || note.length < 8)) {
+            return NextResponse.json({ error: 'Registra que la agencia aseguró los cupos después del pago manual antes de confirmar.' }, { status: 409 });
+        }
+
         const updatePayload: Database['public']['Tables']['shuttle_bookings']['Update'] = {
             status: nextStatusRaw,
         };
@@ -930,29 +775,6 @@ export async function PATCH(request: Request) {
         }
 
         let warning: string | undefined;
-
-        if (nextStatusRaw === 'confirmed') {
-            const confirmationNotification = await notifyShuttleConfirmed(
-                shuttleResult.data as ShuttleStatusRow,
-                actor,
-                updatePayload.admin_notes ?? shuttleResult.data.admin_notes
-            );
-
-            const confirmationPersist = await supabaseAdmin
-                .from('shuttle_bookings')
-                .update({
-                    admin_notes: confirmationNotification.auditNotes,
-                } as ShuttleBookingUpdate)
-                .eq('id', id);
-
-            if (confirmationPersist.error) {
-                logger.error('Error persisting shuttle provider confirmation metadata:', confirmationPersist.error);
-            }
-
-            if (confirmationNotification.warnings.length > 0) {
-                warning = confirmationNotification.warnings.join(' ');
-            }
-        }
 
         if (nextStatusRaw === 'cancelled' && note) {
             const notificationResult = await notifyShuttleCancellation(

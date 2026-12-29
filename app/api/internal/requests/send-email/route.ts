@@ -6,7 +6,6 @@ import logger from '@/app/lib/logger';
 import {
   buildCustomerActionEmail,
   sendManualCustomerEmail,
-  sendShuttleProviderConfirmationEmail,
   sendTourProviderConfirmationEmail,
 } from '@/app/lib/email';
 import { recordInternalNotification } from '@/app/lib/internal-notifications';
@@ -90,11 +89,11 @@ function formatMoney(value: number): string {
   return `Q${value.toFixed(2)}`;
 }
 
-function getPaymentOptions(locale: string, paymentUrl: string, quote: NonNullable<ReturnType<typeof getRecurrenteQuote>>): PaymentOption[] {
+function getPaymentOptions(locale: string, paymentUrl: string, quote: NonNullable<ReturnType<typeof getRecurrenteQuote>>, singleTotal = false): PaymentOption[] {
   const isEnglish = locale.startsWith('en');
   return [{
     title: isEnglish ? 'Secure card payment via Recurrente' : 'Pago seguro con tarjeta mediante Recurrente',
-    details: [
+    details: singleTotal ? [] : [
       isEnglish ? `Service: ${formatMoney(quote.base)}` : `Servicio: ${formatMoney(quote.base)}`,
       isEnglish ? `Card fee (${RECURRENTE_CARD_FEE_PERCENT}%): ${formatMoney(quote.fee)}` : `Recargo con tarjeta (${RECURRENTE_CARD_FEE_PERCENT}%): ${formatMoney(quote.fee)}`,
       isEnglish ? `Total to pay: ${formatMoney(quote.total)} GTQ` : `Total a pagar: ${formatMoney(quote.total)} GTQ`,
@@ -233,51 +232,6 @@ async function getTourAgencyEmail(tourId: string | null | undefined): Promise<st
 
   if (!agencyResult.data?.is_active) return fallbackAgencyEmail;
   return normalizeEmail(agencyResult.data.email) ?? fallbackAgencyEmail;
-}
-
-async function getAgencyEmailById(agencyId: string): Promise<string | null> {
-  const fallbackAgencyEmail = getFallbackAgencyEmail();
-  const agencyResult = await supabaseAdmin
-    .from('agencies')
-    .select('email, is_active')
-    .eq('id', agencyId)
-    .maybeSingle<{ email: string | null; is_active: boolean | null }>();
-
-  if (agencyResult.error) {
-    logger.warn('Unable to resolve provider email by agency id:', agencyResult.error);
-    return fallbackAgencyEmail;
-  }
-
-  if (!agencyResult.data?.is_active) return fallbackAgencyEmail;
-  return normalizeEmail(agencyResult.data.email) ?? fallbackAgencyEmail;
-}
-
-async function getShuttleAgencyEmail(
-  origin: string,
-  destination: string,
-  type: string,
-  agencyIdOverride?: string | null
-): Promise<string | null> {
-  const fallbackAgencyEmail = getFallbackAgencyEmail();
-  if (agencyIdOverride) return getAgencyEmailById(agencyIdOverride);
-
-  const routeResult = await supabaseAdmin
-    .from('shuttle_routes')
-    .select('agency_id')
-    .eq('origin', origin)
-    .eq('destination', destination)
-    .eq('type', type)
-    .limit(1)
-    .maybeSingle<{ agency_id: string | null }>();
-
-  if (routeResult.error) {
-    logger.warn('Unable to resolve shuttle provider for manual provider email:', routeResult.error);
-    return fallbackAgencyEmail;
-  }
-
-  const agencyId = routeResult.data?.agency_id;
-  if (!agencyId) return fallbackAgencyEmail;
-  return getAgencyEmailById(agencyId);
 }
 
 async function getGuideProviderContext(
@@ -604,75 +558,19 @@ export async function POST(request: Request) {
     }
 
     const shuttle = shuttleResult.data;
+    if (template === 'provider_confirmation') {
+      return NextResponse.json({ error: 'Contacta manualmente a la agencia. No enviamos datos del viajero a terceros.' }, { status: 409 });
+    }
     if (template === 'availability_confirmed' && (shuttle.status !== 'processing' || !canRequestRecurrentePayment(shuttle.payment_status))) {
       return NextResponse.json({ error: 'El aviso requiere una reserva en gestión sin pago solicitado.' }, { status: 409 });
     }
-    if ((template === 'booking_confirmed' || template === 'provider_confirmation') && (shuttle.payment_status !== 'paid' || !['confirmed', 'completed'].includes(shuttle.status ?? ''))) {
+    if (template === 'booking_confirmed' && (shuttle.payment_status !== 'paid' || !['confirmed', 'completed'].includes(shuttle.status ?? ''))) {
       return NextResponse.json({ error: 'Solo se puede notificar una confirmación de shuttle pagado y confirmado.' }, { status: 409 });
     }
 
-    if (template === 'provider_confirmation') {
-      const agencyEmail = await getShuttleAgencyEmail(
-        shuttle.route_origin,
-        shuttle.route_destination,
-        shuttle.type ?? 'shared',
-        shuttle.agency_id
-      );
-
-      if (!agencyEmail) {
-        return NextResponse.json({ error: 'No hay correo de proveedor asignado para este shuttle.' }, { status: 400 });
-      }
-
-      const providerResult = await sendShuttleProviderConfirmationEmail({
-        to: agencyEmail,
-        bookingId: shuttle.id,
-        origin: shuttle.route_origin,
-        destination: shuttle.route_destination,
-        travelDate: shuttle.travel_date,
-        travelTime: shuttle.travel_time,
-        passengers: shuttle.passengers,
-        pickupLocation: shuttle.pickup_location,
-        type: shuttle.type,
-        customerName: shuttle.customer_name,
-        customerEmail: shuttle.customer_email,
-        customerWhatsapp: shuttle.customer_whatsapp,
-      });
-      const subject = `Reserva de shuttle confirmada: ${shuttle.route_origin} -> ${shuttle.route_destination}`;
-
-      await recordInternalNotification({
-        requestKind: 'shuttle',
-        requestId: shuttle.id,
-        recipientType: 'agency',
-        recipientEmail: agencyEmail,
-        template: 'booking_confirmed_provider',
-        deliveryStatus: providerResult.success ? 'sent' : 'failed',
-        subject,
-        providerMessageId: providerResult.id,
-        errorMessage: providerResult.success ? null : getErrorMessage(providerResult.error, 'No se pudo enviar la confirmación final al proveedor.'),
-        triggeredBy: actor,
-      });
-
-      if (!providerResult.success) {
-        return NextResponse.json(
-          { error: getErrorMessage(providerResult.error, 'No se pudo enviar la confirmación final al proveedor.') },
-          { status: 502 }
-        );
-      }
-
-      await supabaseAdmin
-        .from('shuttle_bookings')
-        .update({
-          admin_notes: appendAuditNote(shuttle.admin_notes, actor, template),
-        } as Database['public']['Tables']['shuttle_bookings']['Update'])
-        .eq('id', shuttle.id);
-
-      return NextResponse.json({
-        success: true,
-        subject,
-        simulated: providerResult.id?.startsWith('simulated_') ?? false,
-      });
+    if (template === 'booking_confirmed' && /\bemail:booking_confirmed\s*$/m.test(shuttle.admin_notes ?? '')) {
+      return NextResponse.json({ error: 'La confirmación ya fue enviada. Revisa el historial antes de repetirla.' }, { status: 409 });
     }
-
     const metadata = parseRequestMetadata(shuttle.admin_notes);
     const locale = normalizeLocale(shuttle.customer_locale ?? metadata.locale);
     const serviceName = `${shuttle.route_origin} → ${shuttle.route_destination}`;
@@ -695,6 +593,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Esta reserva usa un correo de prueba. Cambia el cliente a un correo real antes de enviar.' }, { status: 400 });
     }
 
+    if (template === 'payment_instructions' && (!paymentUrl || !new URL(paymentUrl).pathname.startsWith('/s/guateraw-travel/'))) {
+      return NextResponse.json({ error: 'Usa un enlace verificado de GuateRaw Travel.' }, { status: 400 });
+    }
     // Persist the reviewed payment before dispatch so the customer never receives a dead link.
     const prepared = quote && paymentUrl
       ? await prepareShuttleReview(shuttle, {
@@ -712,12 +613,12 @@ export async function POST(request: Request) {
       serviceName,
       date: shuttle.travel_date,
       travelers: shuttle.passengers,
-      price: quote?.total ?? priceDetails.price,
-      priceText: quote ? formatMoney(quote.total) : priceDetails.priceText,
-      priceBreakdown: priceDetails.priceBreakdown,
-      priceLabelOverride: priceDetails.priceLabelOverride,
+      price: quote?.total ?? (template === 'booking_confirmed' ? shuttle.payment_amount ?? undefined : priceDetails.price),
+      priceText: quote ? formatMoney(quote.total) : template === 'booking_confirmed' ? (typeof shuttle.payment_amount === 'number' ? formatMoney(shuttle.payment_amount) : undefined) : priceDetails.priceText,
+      priceBreakdown: quote || template === 'booking_confirmed' ? undefined : priceDetails.priceBreakdown,
+      priceLabelOverride: template === 'booking_confirmed' ? (locale.startsWith('en') ? 'Total paid' : 'Total pagado') : priceDetails.priceLabelOverride,
       requestId: shuttle.id,
-      paymentOptions: quote && reviewUrl ? getPaymentOptions(locale, reviewUrl, quote) : undefined,
+      paymentOptions: quote && reviewUrl ? getPaymentOptions(locale, reviewUrl, quote, true) : undefined,
       travelTime: shuttle.travel_time,
       pickupLocation: shuttle.pickup_location,
       confirmedDepartureTime: template === 'availability_confirmed' ? confirmedDepartureTime : undefined,

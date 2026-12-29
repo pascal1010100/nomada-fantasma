@@ -12,6 +12,7 @@ import TourLeadNotification from '../components/emails/TourLeadNotification';
 import TourCancellationNotice from '../components/emails/TourCancellationNotice';
 import TourProviderConfirmationEmail from '../components/emails/TourProviderConfirmationEmail';
 import logger from './logger';
+import { shuttleOperationsRecipients } from './shuttle-operations';
 
 // Plunk is the sole transactional email provider.
 const plunkKey = process.env.PLUNK_SECRET_KEY;
@@ -1049,127 +1050,16 @@ export async function sendTourConfirmationEmails(data: SendConfirmationEmailProp
 }
 
 export async function sendShuttleConfirmationEmails(data: SendShuttleConfirmationEmailsProps & { bookingId?: string }): Promise<MultiRecipientSendResult> {
-    const adminEmail = process.env.ADMIN_EMAIL || 'operaciones@nomadafantasma.com';
-    const agencyEmail = data.agencyEmail?.trim() || null;
-
-    if (!plunk) {
-        logger.error('Transactional email unavailable: Plunk not configured');
-        return { success: false, recipients: [], error: new Error('PLUNK_SECRET_KEY is not configured') };
+    const recipients: RecipientDeliveryResult[] = [];
+    const operations = shuttleOperationsRecipients(process.env.SHUTTLE_OPERATIONS_EMAILS, process.env.ADMIN_EMAIL, data.customerEmail);
+    const queue: Array<{ label: ShuttleInitialNotificationLabel; recipientEmail: string }> = [
+        { label: 'shuttle_customer', recipientEmail: data.customerEmail },
+        ...operations.map(recipientEmail => ({ label: 'shuttle_admin' as const, recipientEmail })),
+    ];
+    for (const [index, entry] of queue.entries()) {
+        recipients.push(await sendShuttleInitialNotificationEmail({ ...data, ...entry }));
+        if (index < queue.length - 1) await sleep(EMAIL_SEND_SPACING_MS);
     }
-
-    try {
-        const queue: Array<{
-            label: string;
-            to: string;
-            subject: string;
-            kind: 'customer' | 'operations';
-        }> = [
-                {
-                    label: 'shuttle_customer',
-                    to: data.customerEmail,
-                    subject: data.t('subject', { origin: data.origin, destination: data.destination }),
-                    kind: 'customer',
-                },
-                {
-                    label: 'shuttle_admin',
-                    to: adminEmail,
-                    subject: buildShuttleOpsSubject('Nueva reserva de shuttle', data.origin, data.destination, data.travelDate),
-                    kind: 'operations',
-                },
-            ];
-
-        if (agencyEmail) {
-            queue.push({
-                label: 'shuttle_agency',
-                to: agencyEmail,
-                subject: buildShuttleOpsSubject('¿Puedes operar este shuttle?', data.origin, data.destination, data.travelDate),
-                kind: 'operations',
-            });
-        }
-
-        const recipients: RecipientDeliveryResult[] = [];
-
-        for (let i = 0; i < queue.length; i += 1) {
-            const item = queue[i];
-            const reactComponent =
-                item.kind === 'customer'
-                    ? ShuttleConfirmationEmail({
-                        bookingId: data.bookingId,
-                        customerName: data.customerName,
-                        origin: data.origin,
-                        destination: data.destination,
-                        travelDate: data.travelDate,
-                        travelTime: data.travelTime,
-                        passengers: data.passengers,
-                        pickupLocation: data.pickupLocation,
-                        type: data.type,
-                        price: data.price,
-                        t: data.t,
-                        locale: data.locale,
-                    })
-                    : item.label === 'shuttle_admin'
-                        ? ShuttleAdminNotification({
-                            bookingId: data.bookingId,
-                            customerName: data.customerName,
-                            customerEmail: data.customerEmail,
-                            customerWhatsapp: data.customerWhatsapp,
-                            origin: data.origin,
-                            destination: data.destination,
-                            travelDate: data.travelDate,
-                            travelTime: data.travelTime,
-                            passengers: data.passengers,
-                            pickupLocation: data.pickupLocation,
-                            type: data.type,
-                            price: data.price,
-                            createdAt: data.createdAt,
-                            adminPanelUrl: `${SITE_URL}/es/internal/recepcion`,
-                        })
-                        : ShuttleAgencyNotification({
-                            bookingId: data.bookingId,
-                            customerName: data.customerName,
-                            customerEmail: data.customerEmail,
-                            customerWhatsapp: data.customerWhatsapp,
-                            origin: data.origin,
-                            destination: data.destination,
-                            travelDate: data.travelDate,
-                            travelTime: data.travelTime,
-                            passengers: data.passengers,
-                            pickupLocation: data.pickupLocation,
-                            type: data.type,
-                            createdAt: data.createdAt,
-                            operationsEmail: adminEmail,
-                        });
-
-            const result = await sendEmailWithRetry(item.label, () =>
-                plunk.emails.send({
-                    from: EMAIL_FROM,
-                    to: [item.to],
-                    subject: item.subject,
-                    react: reactComponent,
-                })
-            );
-            recipients.push({
-                label: item.label,
-                to: item.to,
-                subject: item.subject,
-                success: result.success,
-                id: result.id,
-                error: result.error,
-            });
-
-            if (i < queue.length - 1) {
-                await sleep(EMAIL_SEND_SPACING_MS);
-            }
-        }
-
-        const allOk = recipients.every((entry) => entry.success);
-        return {
-            success: allOk,
-            recipients,
-            error: allOk ? undefined : recipients.find((entry) => !entry.success)?.error,
-        };
-    } catch (error) {
-        logger.error('Error sending shuttle confirmation emails:', error);
-        return { success: false, recipients: [], error };
-    }
+    const failed = recipients.find(entry => !entry.success);
+    return { success: !failed, recipients, error: failed?.error };
 }

@@ -37,20 +37,9 @@ function createRequest(body: unknown): Request {
 }
 
 function createSelectThenUpdateQuery(rowResult: unknown, updateResult: unknown, updateSpy = vi.fn()) {
-  let selectCalls = 0;
   return {
-    select: vi.fn().mockImplementation(() => {
-      selectCalls += 1;
-      if (selectCalls === 1) {
-        return {
-          eq: vi.fn().mockReturnValue({
-            single: vi.fn().mockResolvedValue(rowResult),
-          }),
-        };
-      }
-      return {
-        single: vi.fn().mockResolvedValue(updateResult),
-      };
+    select: vi.fn().mockReturnValue({
+      eq: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue(rowResult) }),
     }),
     update: updateSpy.mockReturnValue({
       eq: vi.fn().mockReturnThis(),
@@ -136,14 +125,16 @@ describe('PATCH /api/internal/requests/payment', () => {
     }));
   });
 
-  it('calculates the shared shuttle payment amount from unit price and passengers', async () => {
+  it('requires an explicit verified shuttle payment matching the stored due amount', async () => {
     const updateSpy = vi.fn();
     const query = createSelectThenUpdateQuery(
       {
         data: {
           id: 'shuttle-1',
           admin_notes: null,
-          payment_amount: null,
+          payment_amount: 448,
+          payment_status: 'payment_requested',
+          payment_method: 'card',
           payment_confirmed_at: null,
           price: 200,
           passengers: 2,
@@ -155,7 +146,7 @@ describe('PATCH /api/internal/requests/payment', () => {
         data: {
           id: 'shuttle-1',
           payment_status: 'paid',
-          payment_amount: 400,
+          payment_amount: 448,
         },
         error: null,
       },
@@ -167,16 +158,16 @@ describe('PATCH /api/internal/requests/payment', () => {
       throw new Error(`Unexpected table ${table}`);
     });
 
-    const response = await PATCH(createRequest({
-      kind: 'shuttle',
-      id: 'shuttle-1',
-      paymentStatus: 'paid',
-    }));
+    const body = { kind: 'shuttle', id: 'shuttle-1', paymentStatus: 'paid', paymentMethod: 'card', verifiedGuateRaw: true };
+    expect((await PATCH(createRequest(body))).status).toBe(409);
+    expect((await PATCH(createRequest({ ...body, paymentAmount: 400 }))).status).toBe(409);
+    expect(updateSpy).not.toHaveBeenCalled();
+    const response = await PATCH(createRequest({ ...body, paymentAmount: 448 }));
 
     expect(response.status).toBe(200);
     expect(updateSpy).toHaveBeenCalledWith(expect.objectContaining({
       payment_status: 'paid',
-      payment_amount: 400,
+      payment_amount: 448,
       payment_confirmed_at: expect.any(String),
     }));
   });
