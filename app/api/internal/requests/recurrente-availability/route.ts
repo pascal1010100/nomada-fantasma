@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     const prepared = await db.from('recurrente_qa_payment_email_previews').upsert({
       attempt_id:checkout.attemptId,request_id:booking.id,subject,html,total_amount_cents:checkout.totalCents,
       checkout_url:checkout.checkoutUrl,delivery_status:'preview_only'
-    },{onConflict:'attempt_id',ignoreDuplicates:true});
+    },{onConflict:'attempt_id'});
     if (prepared.error) throw new SandboxError('Checkout ready; email preview not saved. Retry the same booking.',503);
     const saved=await db.from('recurrente_qa_payment_email_previews').select('subject,html,delivery_status').eq('attempt_id',checkout.attemptId).single();
     if (saved.error || !saved.data) throw new SandboxError('Email preview unavailable.',503);

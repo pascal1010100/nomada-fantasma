@@ -378,6 +378,10 @@ export function buildCustomerActionEmail(data: BuildCustomerActionEmailInput): C
                 optionValue: data.bookingOptionName,
                 dateLabel,
                 dateValue: formattedDate,
+                travelTimeLabel: isEnglish ? 'Departure time' : 'Hora de salida',
+                travelTimeValue: data.travelTime || data.pickupTime,
+                pickupLabel: isEnglish ? 'Pickup point' : 'Punto de encuentro',
+                pickupValue: data.pickupLocation || data.meetingPoint,
                 travelersLabel,
                 travelersValue: travelerValue,
                 priceLabel,
@@ -387,8 +391,8 @@ export function buildCustomerActionEmail(data: BuildCustomerActionEmailInput): C
                 requestId: data.requestId,
                 infoTitle: isEnglish ? 'Next step' : 'Siguiente paso',
                 infoBody: isEnglish
-                    ? 'Once we confirm the payment, we will send the final details for your experience.'
-                    : 'Cuando confirmemos el pago, te enviaremos los detalles finales de tu experiencia.',
+                    ? 'After we verify payment and secure your booking, we will send the final confirmation with your travel details.'
+                    : 'Cuando verifiquemos el pago y el espacio quede asegurado, te enviaremos la confirmación final con los detalles del viaje.',
                 paymentTitle: isEnglish ? 'Secure payment' : 'Pago seguro',
                 paymentOptions: data.paymentOptions,
                 contactTitle,

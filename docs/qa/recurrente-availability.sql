@@ -21,7 +21,7 @@ create table if not exists public.recurrente_qa_payment_email_previews(
 );
 alter table public.recurrente_qa_payment_email_previews enable row level security;
 revoke all on public.recurrente_qa_payment_email_previews from anon, authenticated;
-grant select,insert on public.recurrente_qa_payment_email_previews to service_role;
+grant select,insert,update on public.recurrente_qa_payment_email_previews to service_role;
 create or replace function public.recurrente_qa_confirm_shuttle_availability(p_request_id uuid,p_actor text)
 returns jsonb language plpgsql security invoker set search_path=public as $$
 declare b public.shuttle_bookings%rowtype;

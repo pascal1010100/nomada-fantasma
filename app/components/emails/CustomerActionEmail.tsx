@@ -22,6 +22,10 @@ interface CustomerActionEmailProps {
   optionValue?: string;
   dateLabel: string;
   dateValue: string;
+  travelTimeLabel?: string;
+  travelTimeValue?: string;
+  pickupLabel?: string;
+  pickupValue?: string;
   travelersLabel: string;
   travelersValue?: string;
   priceLabel?: string;
@@ -55,6 +59,10 @@ export default function CustomerActionEmail({
   optionValue,
   dateLabel,
   dateValue,
+  travelTimeLabel,
+  travelTimeValue,
+  pickupLabel,
+  pickupValue,
   travelersLabel,
   travelersValue,
   priceLabel,
@@ -142,6 +150,12 @@ export default function CustomerActionEmail({
                       {dateValue}
                     </td>
                   </tr>
+                  {[[travelTimeLabel,travelTimeValue],[pickupLabel,pickupValue]].map(([label,value])=>label && value ? (
+                    <tr key={label}>
+                      <td style={{ color:'#64748b',fontSize:'12px',fontWeight:700,letterSpacing:'0.08em',textTransform:'uppercase',paddingBottom:'12px' }}>{label}</td>
+                      <td style={{ color:'#0f172a',fontSize:'15px',fontWeight:700,textAlign:'right',paddingBottom:'12px',wordBreak:'break-word' }}>{value}</td>
+                    </tr>
+                  ):null)}
                   {travelersValue ? (
                     <tr>
                       <td style={{ color: '#64748b', fontSize: '12px', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', paddingBottom: '12px' }}>
