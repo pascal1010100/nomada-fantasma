@@ -26,7 +26,7 @@ export async function POST(request: Request) {
       const existing=await db.from('recurrente_qa_plunk_tests').select('delivery_status,provider_message_id').eq('attempt_id',preview.attempt_id).maybeSingle();
       return NextResponse.json({status:existing.data?.delivery_status??'blocked',messageId:existing.data?.provider_message_id??null,duplicate:true},{status:existing.data?.delivery_status==='queued'?200:409});
     }
-    const html=preview.html.replace(/<body[^>]*>/i,match=>match+'<div style="padding:14px;text-align:center;background:#fff3cd;color:#713f12;font-weight:bold">PRUEBA INTERNA · Reserva ficticia · No realizar pagos reales</div>');
+    const html=String(preview.html).replace(/<body[^>]*>/i,(match: string)=>match+'<div style="padding:14px;text-align:center;background:#fff3cd;color:#713f12;font-weight:bold">PRUEBA INTERNA · Reserva ficticia · No realizar pagos reales</div>');
     let response:Response;
     try{response=await fetch('https://next-api.useplunk.com/v1/send',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'nf-qa-plunk-'+preview.attempt_id},body:JSON.stringify({from:{name:'Nómada Fantasma',email:'reservas@nomadafantasma.com'},to:RECIPIENT,subject:'[PRUEBA] '+preview.subject,body:html}),signal:AbortSignal.timeout(15000)});}
     catch{await db.from('recurrente_qa_plunk_tests').update({delivery_status:'uncertain'}).eq('attempt_id',preview.attempt_id);return NextResponse.json({error:'Uncertain outcome — check Plunk Activity, do not resend'},{status:502});}
