@@ -3,7 +3,7 @@ import { buildCustomerActionEmail,sendManualCustomerEmail } from '@/app/lib/emai
 import { liveConfig,RecurrenteLiveError } from '@/app/lib/recurrente-live';
 import type { Database } from '@/types/database.types';
 type Booking=Database['public']['Tables']['shuttle_bookings']['Row'] & { customer_locale?:string|null };
-type Attempt={id:string;request_id:string;checkout_url:string;total_cents:number;departure_time:string;status:string};
+type Attempt={id:string;request_id:string;checkout_url:string;total_cents:number;departure_time:string;trip_date:string;pickup:string|null;recipient:string;status:string};
 export async function dispatchGuaterawPaymentEmail(attemptId:string) {
  liveConfig();
  if (!process.env.PLUNK_SECRET_KEY || process.env.RECURRENTE_GUATERAW_EMAIL_ENABLED!=='true') return 'pending';
@@ -13,9 +13,9 @@ export async function dispatchGuaterawPaymentEmail(attemptId:string) {
  const bookingResult=await supabaseAdmin.from('shuttle_bookings').select('*').eq('id',a.request_id).single();
  const b=bookingResult.data as Booking|null;
  const recipient=b?.customer_email?.trim().toLowerCase();
- if(bookingResult.error || !b || b.status!=='processing' || b.payment_status!=='payment_requested' || b.payment_amount!==a.total_cents/100 || !recipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient) || /@example\.(?:com|org|net)$/.test(recipient)) return 'needs_review';
+ if(bookingResult.error || !b || b.status!=='processing' || b.payment_status!=='payment_requested' || b.payment_amount!==a.total_cents/100 || recipient!==a.recipient || b.travel_date!==a.trip_date || b.pickup_location!==a.pickup || !recipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient) || /@example\.(?:com|org|net)$/.test(recipient)) return 'needs_review';
  const locale=b.customer_locale==='en'?'en':'es';
- const {subject,react}=buildCustomerActionEmail({template:'payment_instructions',locale,customerName:b.customer_name,kind:'shuttle',serviceName:b.route_origin+' → '+b.route_destination,date:b.travel_date,travelers:b.passengers,price:a.total_cents/100,priceLabelOverride:locale==='en'?'Final total':'Total final',requestId:b.id,travelTime:a.departure_time,pickupLocation:b.pickup_location,paymentOptions:[{title:'Recurrente',details:[locale==='en'?'Secure payment · fixed total':'Pago seguro · precio final fijo'],ctaLabel:locale==='en'?'Pay securely':'Pagar de forma segura',ctaHref:a.checkout_url,isPrimary:true}]});
+ const {subject,react}=buildCustomerActionEmail({template:'payment_instructions',locale,customerName:b.customer_name,kind:'shuttle',serviceName:b.route_origin+' → '+b.route_destination,date:a.trip_date,travelers:b.passengers,price:a.total_cents/100,priceLabelOverride:locale==='en'?'Final total':'Total final',requestId:b.id,travelTime:a.departure_time,pickupLocation:a.pickup,paymentOptions:[{title:'Recurrente',details:[locale==='en'?'Secure payment · fixed total':'Pago seguro · precio final fijo'],ctaLabel:locale==='en'?'Pay securely':'Pagar de forma segura',ctaHref:a.checkout_url,isPrimary:true}]});
  // A durable compare-and-set permits only one sender. Never reset dispatching automatically:
  // a crash after provider acceptance could otherwise resend the same customer email.
  const claim=await supabaseAdmin.from('guateraw_payment_outbox' as never).update({subject,delivery_status:'dispatching'} as never).eq('attempt_id',attemptId).eq('recipient',recipient).eq('delivery_status','pending').select('attempt_id').maybeSingle();
