@@ -6,6 +6,12 @@ export default function QaCheckoutClient() {
   const [confirmed, setConfirmed] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
+  const [mail, setMail] = useState<string>('');
+  async function sendTest() {
+    setMail('Enviando prueba…');
+    try { const response=await fetch('/api/internal/requests/recurrente-plunk-test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,sendTest:true})});const data=await response.json();setMail(response.ok?'Plunk: '+data.status+' · ID '+data.messageId:(data.error||data.status)); }
+    catch { setMail('Resultado incierto. Verificar Plunk, no reenviar.'); }
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setLoading(true); setResult(null);
     try {
@@ -27,7 +33,7 @@ export default function QaCheckoutClient() {
     </form>
     {result?.error && <p role="alert">{result.error}</p>}
     {result?.mode==='sandbox'&&<section className="space-y-3"><p>Importe: Q{((result.totalCents??0)/100).toFixed(2)}</p><p>Estado: {result.status}</p>{result.checkoutUrl&&<a className="underline" href={result.checkoutUrl} target="_blank" rel="noreferrer">Abrir pago ficticio de Recurrente</a>}
-      {result.emailStatus==='preview_only'&&<><h2 className="text-xl font-semibold">Correo preparado (no enviado)</h2><p>{result.subject}</p><iframe title="Vista previa del correo profesional" sandbox="" srcDoc={result.emailHtml} className="h-[760px] w-full rounded border bg-white" /></>}
+      {result.emailStatus==='preview_only'&&<><h2 className="text-xl font-semibold">Correo preparado (no enviado a clientes)</h2><p>{result.subject}</p>{id==='b7840000-0000-4000-8000-000000000002'&&<div><button type="button" disabled={!!mail} onClick={sendTest} className="rounded border px-3 py-2">Enviar una prueba a Pascal</button>{mail&&<p role="status">{mail}</p>}</div>}<iframe title="Vista previa del correo profesional" sandbox="" srcDoc={result.emailHtml} className="h-[760px] w-full rounded border bg-white" /></>}
     </section>}
   </main>;
 }
