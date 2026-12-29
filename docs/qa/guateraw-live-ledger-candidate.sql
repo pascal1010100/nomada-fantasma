@@ -89,7 +89,7 @@ end $$;
 revoke all on function public.guateraw_begin(uuid,text,text,text),public.guateraw_attach(uuid,text,text),public.guateraw_apply(text,text,text,text,integer) from public,anon,authenticated;
 grant execute on function public.guateraw_begin(uuid,text,text,text),public.guateraw_attach(uuid,text,text),public.guateraw_apply(text,text,text,text,integer) to service_role;
 -- Keep manual paid/reversed transitions blocked even if feature/env later disabled.
-create function public.guateraw_protect_managed_payment() returns trigger language plpgsql security invoker set search_path=public as $
+create function public.guateraw_protect_managed_payment() returns trigger language plpgsql security definer set search_path=public,pg_temp as $
 declare a public.guateraw_checkout_attempts%rowtype;
 begin
  select * into a from public.guateraw_checkout_attempts where request_id=old.id;
@@ -100,5 +100,6 @@ begin
  end if;
  return new;
 end $;
+revoke all on function public.guateraw_protect_managed_payment() from public,anon,authenticated;
 create trigger guateraw_protect_managed_payment before update on public.shuttle_bookings for each row execute function public.guateraw_protect_managed_payment();
 commit;
