@@ -13,17 +13,25 @@ export function getRecurrenteQuote(basePrice: number | null | undefined) {
   return { base: baseCents / 100, fee: feeCents / 100, total: totalCents / 100 };
 }
 
-// Pilot: only the three products with approved final prices in GuateRaw.
-const APPROVED_SHUTTLE_FINAL_PRICES: Readonly<Record<string, number>> = {
-  'san-pedro-chichi-market': 245,
-  'san-pedro-guatemala': 350,
-  'san-pedro-flores': 700,
-};
+// Server-side rollout guard. Catalog values must match the published route price
+// and the manually reconciled GuateRaw product; no supplier costs live here.
+export function getConfiguredShuttleFinalPrice(routeId: string | null | undefined): number | null {
+  if (typeof routeId !== 'string') return null;
+  const catalog: unknown = JSON.parse(process.env.SHUTTLE_FINAL_PRICE_CATALOG || '{}');
+  if (!catalog || typeof catalog !== 'object' || Array.isArray(catalog)) throw new Error('Invalid shuttle price catalog');
+  if (!Object.hasOwn(catalog, routeId)) return null;
+  const price = (catalog as Record<string, unknown>)[routeId];
+  if (typeof price !== 'number' || !getFinalRecurrenteQuote(price)) throw new Error('Invalid configured shuttle price');
+  return price;
+}
 
 export function isApprovedShuttleFinalPrice(routeId: string | null | undefined, unitPrice: number | null | undefined) {
-  return typeof routeId === 'string' && typeof unitPrice === 'number'
-    && Object.hasOwn(APPROVED_SHUTTLE_FINAL_PRICES, routeId)
-    && APPROVED_SHUTTLE_FINAL_PRICES[routeId] === unitPrice;
+  try {
+    const configuredPrice = getConfiguredShuttleFinalPrice(routeId);
+    return configuredPrice !== null && configuredPrice === unitPrice;
+  } catch {
+    return false;
+  }
 }
 
 // New shuttle prices already include the cost of accepting payments.

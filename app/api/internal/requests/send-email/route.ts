@@ -175,23 +175,7 @@ async function getGuidePriceDetails(
 }
 
 
-async function getShuttleRoutePrice(origin: string, destination: string, type: string): Promise<number | undefined> {
-  const routeResult = await supabaseAdmin
-    .from('shuttle_routes')
-    .select('price')
-    .eq('origin', origin)
-    .eq('destination', destination)
-    .eq('type', type)
-    .limit(1)
-    .maybeSingle<{ price: number | null }>();
 
-  if (routeResult.error) {
-    logger.warn('Unable to resolve shuttle route price for manual email:', routeResult.error);
-    return undefined;
-  }
-
-  return typeof routeResult.data?.price === 'number' ? routeResult.data.price : undefined;
-}
 
 function appendAuditNote(previous: string | null, actor: string, template: ManualTemplate): string {
   const line = `[${new Date().toISOString()}] (${actor}) email:${template}`;
@@ -581,7 +565,7 @@ export async function POST(request: Request) {
       ? shuttle.price
       : typeof metadata.price === 'number'
       ? metadata.price
-      : metadata.shuttlePricePolicy === 'final_v1' ? undefined : await getShuttleRoutePrice(shuttle.route_origin, shuttle.route_destination, shuttle.type ?? 'shared');
+      : undefined; // Never infer a historical booking price from today's catalog.
     const priceDetails = getShuttleCustomerPriceDetails(price, shuttle.passengers, shuttle.type, locale);
     const payment = template === 'payment_instructions'
       ? validatePaymentRequest(shuttle.status, shuttle.payment_status, priceDetails.price, body?.expectedAmount, paymentUrl, price => getShuttlePaymentQuote(price, shuttle.admin_notes))

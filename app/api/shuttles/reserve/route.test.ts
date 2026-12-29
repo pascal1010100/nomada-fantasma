@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   getTranslations: vi.fn(),
@@ -78,6 +78,7 @@ function createSelectQuery(result: unknown) {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     limit: vi.fn().mockReturnThis(),
+    contains: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn().mockResolvedValue(result),
   };
 }
@@ -103,6 +104,12 @@ function createUpdateQuery(result: unknown, updateSpy = vi.fn()) {
 describe('POST /api/shuttles/reserve', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv('SHUTTLE_FINAL_PRICE_CATALOG', JSON.stringify({
+      'san-pedro-chichi-market': 245,
+      'san-pedro-guatemala': 350,
+      'san-pedro-flores': 700,
+      'new-catalog-route': 435,
+    }));
 
     mocks.getTranslations.mockResolvedValue((key: string) => key);
     mocks.getClientIP.mockReturnValue('203.0.113.10');
@@ -123,12 +130,14 @@ describe('POST /api/shuttles/reserve', () => {
     mocks.recordNotificationJobsForRecipients.mockResolvedValue(undefined);
   });
 
+  afterEach(() => vi.unstubAllEnvs());
+
   it.each([
     ['san-pedro-antigua', 200, false],
-    ['san-pedro-chichi-market', 200, false], // no activation until database agrees
     ['san-pedro-chichi-market', 245, true],
     ['san-pedro-guatemala', 350, true],
     ['san-pedro-flores', 700, true],
+    ['new-catalog-route', 435, true],
   ] as const)('persists route metadata and final-price policy for %s at %s (%s)', async (routeId, price, finalPrice) => {
     const insertSpy = vi.fn();
     const updateSpy = vi.fn();
@@ -159,9 +168,10 @@ describe('POST /api/shuttles/reserve', () => {
       throw new Error(`Unexpected table ${table}`);
     });
 
-    const response = await POST(createRequest(validBody));
+    const response = await POST(createRequest({ ...validBody, routeId, displayedUnitPrice: price }));
     const json = await response.json();
 
+    expect(routeQuery.eq).toHaveBeenCalledWith('id', routeId);
     expect(response.status).toBe(200);
     expect(json).toMatchObject({
       success: true,
@@ -200,6 +210,34 @@ describe('POST /api/shuttles/reserve', () => {
       email_attempts: 1,
       email_last_error: null,
     }));
+  });
+
+  it('rejects a stale displayed price before inserting or emailing', async () => {
+    const routeQuery = createSelectQuery({
+      data: { id: 'new-catalog-route', agency_id: null, price: 435, schedule: [validBody.time] },
+      error: null,
+    });
+    mocks.from.mockImplementation((table: string) => {
+      if (table === 'shuttle_routes') return routeQuery;
+      throw new Error(`Unexpected table ${table}`);
+    });
+    const response = await POST(createRequest({ ...validBody, routeId: 'new-catalog-route', displayedUnitPrice: 400 }));
+    expect(response.status).toBe(409);
+    expect(mocks.sendShuttleConfirmationEmails).not.toHaveBeenCalled();
+  });
+
+  it('rejects unsynchronized configured prices instead of applying a legacy surcharge', async () => {
+    const routeQuery = createSelectQuery({
+      data: { id: 'new-catalog-route', agency_id: null, price: 400, schedule: [validBody.time] },
+      error: null,
+    });
+    mocks.from.mockImplementation((table: string) => {
+      if (table === 'shuttle_routes') return routeQuery;
+      throw new Error(`Unexpected table ${table}`);
+    });
+    const response = await POST(createRequest({ ...validBody, routeId: 'new-catalog-route', displayedUnitPrice: 400 }));
+    expect(response.status).toBe(409);
+    expect(mocks.sendShuttleConfirmationEmails).not.toHaveBeenCalled();
   });
 
   it('rejects an unavailable shared route before inserting', async () => {

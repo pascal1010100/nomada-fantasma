@@ -145,6 +145,8 @@ export const ShuttleRequestSchema = z.object({
     customerName: z.string().min(2), // Mapped to 'nameTooShort'
     customerEmail: z.string().email(), // Mapped to 'invalidEmail'
     customerWhatsapp: z.string().min(7), // Mapped to 'whatsappRequired'
+    routeId: z.string().trim().min(1).max(200).optional(),
+    displayedUnitPrice: z.number().finite().positive().optional(),
     routeOrigin: z.string().min(1), // Mapped to 'originRequired'
     routeDestination: z.string().min(1), // Mapped to 'destinationRequired'
     date: z.string().min(1).refine((value) => {

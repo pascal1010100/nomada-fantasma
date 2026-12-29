@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { canRequestRecurrentePayment, getRecurrenteQuote, getFinalRecurrenteQuote, getShuttlePaymentQuote, validateStoredRecurrenteQuote, normalizeRecurrentePaymentUrl } from './recurrente-payment';
+import { describe, expect, it, vi } from 'vitest';
+import { canRequestRecurrentePayment, getRecurrenteQuote, getFinalRecurrenteQuote, isApprovedShuttleFinalPrice, getShuttlePaymentQuote, validateStoredRecurrenteQuote, normalizeRecurrentePaymentUrl } from './recurrente-payment';
 
 describe('Recurrente manual payment safeguards', () => {
   it('calculates the agreed fee in cents', () => {
@@ -19,6 +19,18 @@ describe('Recurrente manual payment safeguards', () => {
     expect(validateStoredRecurrenteQuote({base: 850, fee: 102, total: 952})).not.toBeNull();
     expect(validateStoredRecurrenteQuote({base: 400, fee: 0, total: 400})).not.toBeNull();
     expect(validateStoredRecurrenteQuote({base: 400, fee: 0, total: 448})).toBeNull();
+  });
+  it('activates only exact reconciled route prices configured by the server', () => {
+    vi.stubEnv('SHUTTLE_FINAL_PRICE_CATALOG', '{"new-route":435}');
+    try {
+      expect(isApprovedShuttleFinalPrice('new-route', 435)).toBe(true);
+      expect(isApprovedShuttleFinalPrice('new-route', 400)).toBe(false);
+      expect(isApprovedShuttleFinalPrice('other-route', 435)).toBe(false);
+      vi.stubEnv('SHUTTLE_FINAL_PRICE_CATALOG', 'invalid-json');
+      expect(isApprovedShuttleFinalPrice('new-route', 435)).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
   it('allows only approved merchant payment links', () => {
     expect(normalizeRecurrentePaymentUrl('https://app.recurrente.com/s/nomada-fantasma/shuttle-123')).toBe('https://app.recurrente.com/s/nomada-fantasma/shuttle-123');

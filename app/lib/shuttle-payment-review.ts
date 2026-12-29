@@ -14,13 +14,9 @@ type Result = { ok: true; url: string; notes: string; total: number } | { ok: fa
 
 export async function getShuttleReviewQuote(shuttle: Shuttle) {
   const metadata = parseRequestMetadata(shuttle.admin_notes);
-  let price = typeof shuttle.price === 'number' ? shuttle.price : metadata.price;
-  if (price === undefined && metadata.shuttlePricePolicy !== 'final_v1') {
-    const result = await supabaseAdmin.from('shuttle_routes').select('price')
-      .eq('origin', shuttle.route_origin).eq('destination', shuttle.route_destination)
-      .eq('type', shuttle.type ?? 'shared').limit(1).maybeSingle<{ price: number | null }>();
-    if (!result.error && typeof result.data?.price === 'number') price = result.data.price;
-  }
+  // Only use the original reservation snapshot. Catalog edits must never
+  // silently reprice unresolved historical bookings.
+  const price = typeof shuttle.price === 'number' ? shuttle.price : metadata.price;
   return getShuttlePaymentQuote(getShuttleCustomerPriceDetails(price, shuttle.passengers, shuttle.type, 'es').price, shuttle.admin_notes);
 }
 
@@ -36,7 +32,7 @@ export async function prepareShuttleReview(
   if (process.env.VERCEL_ENV === 'preview') return { ok: false, status: 403, error: 'La emisión de enlaces reales solo está disponible en producción.' };
   if (!paymentReviewConfigured()) return { ok: false, status: 503, error: 'La configuración del enlace privado todavía no está disponible.' };
   const url = normalizeRecurrentePaymentUrl(input.paymentUrl);
-  if (!url || input.reviewed !== true) return { ok: false, status: 400, error: 'Verifica el enlace real de Recurrente y confirma el importe.' };
+  if (!url || !new URL(url).pathname.startsWith('/s/guateraw-travel/') || input.reviewed !== true) return { ok: false, status: 400, error: 'Verifica el enlace real de Recurrente y confirma el importe.' };
   if (shuttle.status !== 'processing' || !canRequestRecurrentePayment(shuttle.payment_status)) {
     return { ok: false, status: 409, error: 'La reserva debe estar en seguimiento y sin una solicitud de pago activa.' };
   }
