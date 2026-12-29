@@ -174,7 +174,7 @@ export default function Hero() {
             </h1>
 
             <p className="mx-auto mt-4 text-lg font-medium tracking-wide text-foreground sm:mt-5 sm:text-2xl">
-              {locale === "es" ? "Espíritu en movimiento." : "Spirit in motion."}
+              {locale === "es" ? "Explora más allá" : "Explore Beyond"}
             </p>
 
             <motion.p
