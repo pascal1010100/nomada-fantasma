@@ -12,6 +12,9 @@ function unavailable() {
 }
 
 export async function POST(request: Request) {
+    if (process.env.SHUTTLE_CATALOG_QA_READ_ONLY === 'true') {
+        return NextResponse.json({ error: 'Catalog preview is read-only.' }, { status: 403 });
+    }
   try {
     const body = await request.json();
     const payload = readReviewToken(body?.token);

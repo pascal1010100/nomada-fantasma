@@ -487,6 +487,9 @@ function validateTransitionNote(fromStatus: RequestStatus, toStatus: RequestStat
 }
 
 export async function PATCH(request: Request) {
+    if (process.env.SHUTTLE_CATALOG_QA_READ_ONLY === 'true') {
+        return NextResponse.json({ error: 'Catalog preview is read-only.' }, { status: 403 });
+    }
     try {
         const adminContext = await getAuthorizedAdminContext(request);
         if (!adminContext) {

@@ -105,6 +105,7 @@ function createUpdateQuery(result: unknown, updateSpy = vi.fn()) {
 describe('POST /api/shuttles/reserve', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv('SHUTTLE_CATALOG_QA_READ_ONLY', 'false');
     vi.stubEnv('SHUTTLE_FINAL_PRICE_CATALOG', JSON.stringify({
       'san-pedro-chichi-market': 245,
       'san-pedro-guatemala': 350,
@@ -132,6 +133,14 @@ describe('POST /api/shuttles/reserve', () => {
   });
 
   afterEach(() => vi.unstubAllEnvs());
+
+  it('blocks read-only catalog preview POST before rate limiting, DB or email',async()=>{
+    vi.stubEnv('SHUTTLE_CATALOG_QA_READ_ONLY','true');
+    expect((await POST(createRequest(validBody))).status).toBe(403);
+    expect(mocks.checkRateLimitShared).not.toHaveBeenCalled();
+    expect(mocks.from).not.toHaveBeenCalled();
+    expect(mocks.sendShuttleConfirmationEmails).not.toHaveBeenCalled();
+  });
 
   it.each([
     ['san-pedro-antigua', 200, false],

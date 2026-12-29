@@ -16,7 +16,8 @@ import { shuttleOperationsRecipients } from './shuttle-operations';
 import { formatShuttleMailItinerary, type ShuttleEmailItinerary } from './shuttle-email-itinerary';
 
 // Plunk is the sole transactional email provider.
-const plunkKey = process.env.PLUNK_SECRET_KEY;
+// An isolated read-only catalog preview must never send to any external recipient.
+const plunkKey = process.env.SHUTTLE_CATALOG_QA_READ_ONLY === 'true' ? undefined : process.env.PLUNK_SECRET_KEY;
 type TransactionalMessage = { from: string; to: string[]; subject: string; react: ReactElement; replyTo?: string };
 const plunk = plunkKey ? {
     emails: {
