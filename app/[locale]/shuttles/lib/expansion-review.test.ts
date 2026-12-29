@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expansionCatalog, expansionReviewRoutes } from './expansion-review';
+import { expansionCatalog, expansionReviewRoutes, parseReviewPriceProposals } from './expansion-review';
 
 describe('Shuttle expansion review', () => {
     it('has unique variant IDs and separates domestic and international variants', () => {
@@ -25,5 +25,20 @@ describe('Shuttle expansion review', () => {
         expect(expansionCatalog.find(r => r.id === 'review-sp-monterrico')?.minimumPassengers).toBe(3);
         expect(expansionCatalog.find(r => r.id === 'review-sp-chichi')?.days).toBe('thu-sun');
         expect(expansionCatalog.find(r => r.id === 'review-pana-chichi')?.needsVerification).toBe(true);
+    });
+    it('only displays valid proposed domestic prices when supplied; does not expose supplier costs', () => {
+        const parsed = parseReviewPriceProposals(JSON.stringify({
+            'review-guatemala-sp': 123,
+            'review-sp-antigua': -10,
+            'review-pana-antigua': '500',
+            'review-sp-belice-first': 999,
+            'fake': 5
+        }));
+        expect(parsed).toEqual({'review-guatemala-sp':123});
+        expect(parseReviewPriceProposals('invalid')).toEqual({});
+        const domestic = expansionReviewRoutes('es', false, parsed);
+        expect(domestic.find(r => r.id === 'review-guatemala-sp')?.price).toBe(123);
+        expect(domestic.filter(r => r.price > 0)).toHaveLength(1);
+        expect(expansionReviewRoutes('en', true, parsed).every(r => r.price === 0)).toBe(true);
     });
 });

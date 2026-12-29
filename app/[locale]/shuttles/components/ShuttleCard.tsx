@@ -112,10 +112,10 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true, rev
                 <div className="mt-auto flex flex-wrap items-end justify-between gap-3">
                     <div>
                         {priceKnown ? <>
-                            <p className="text-xs text-muted-foreground">{t('from')}</p>
+                            <p className="text-xs text-muted-foreground">{reviewMode ? (isEnglish ? 'Proposed price' : 'Precio propuesto') : t('from')}</p>
                             <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">Q{shuttle.price.toLocaleString(locale)}</p>
                             {shuttle.type === 'shared' && <p className="text-xs text-muted-foreground">{t('perPerson')}</p>}
-                        </> : <p className="text-base font-semibold">{isEnglish ? 'Request a quote' : 'Consultar precio'}</p>}
+                        </> : <p className="text-base font-semibold">{reviewMode ? (isEnglish ? 'Price to confirm' : 'Precio por confirmar') : (isEnglish ? 'Request a quote' : 'Consultar precio')}</p>}
                     </div>
                     {!reviewMode && <button type="button" onClick={() => onBook(shuttle)}
                         className={`${cardAction} border-[#a9eaf0] bg-[#97e5ec] text-[#080f13] hover:bg-[#b4eef0]`}>
