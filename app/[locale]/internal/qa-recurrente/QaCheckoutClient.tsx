@@ -1,33 +1,33 @@
 'use client';
-
 import { useState, type FormEvent } from 'react';
-
+type Result = { checkoutUrl?: string; totalCents?: number; status?: string; error?: string; mode?: string; subject?:string;emailHtml?:string;emailStatus?:string };
 export default function QaCheckoutClient() {
   const [id, setId] = useState('');
-  const [result, setResult] = useState<{ checkoutUrl?: string; totalCents?: number; status?: string; error?: string; mode?: string } | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setLoading(true);
-    setResult(null);
+    event.preventDefault(); setLoading(true); setResult(null);
     try {
-      const response = await fetch('/api/internal/requests/recurrente-checkout', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind: 'shuttle', id }),
+      const response = await fetch('/api/internal/requests/recurrente-availability', {
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,confirmAvailability:confirmed})
       });
       const data = await response.json();
-      setResult(response.ok ? data : { error: data.error || 'QA request failed' });
-    } catch { setResult({ error: 'Network or server failure' }); }
-    finally { setLoading(false); }
+      setResult(response.ok ? data : {error:data.error || 'QA request failed'});
+    } catch {setResult({error:'Network or server failure'});}
+    finally {setLoading(false);}
   }
-  return <main className="mx-auto max-w-xl space-y-5 p-8">
+  return <main className="mx-auto max-w-3xl space-y-5 p-8">
     <h1 className="text-2xl font-bold">Nómada Fantasma · QA Recurrente</h1>
     <p>Prueba aislada. Solo reservas ficticias, sin dinero real ni correos.</p>
     <form onSubmit={submit} className="space-y-4">
-      <label className="block">UUID de shuttle QA<input required value={id} onChange={e => setId(e.target.value)} className="block w-full rounded border p-2" /></label>
-      <button disabled={loading} type="submit" className="rounded border px-4 py-2">{loading ? 'Procesando…' : 'Crear checkout TEST'}</button>
+      <label className="block">UUID de shuttle QA<input required value={id} onChange={e=>{setId(e.target.value);setConfirmed(false);setResult(null)}} className="block w-full rounded border p-2" /></label>
+      <label className="flex gap-2"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Confirmé fecha, horario y cupo con la agencia</label>
+      <button disabled={loading || !confirmed} type="submit" className="rounded border px-4 py-2">{loading?'Procesando…':'Confirmar disponibilidad y preparar pago'}</button>
     </form>
     {result?.error && <p role="alert">{result.error}</p>}
-    {result?.mode === 'sandbox' && <section><p>Importe: Q{((result.totalCents ?? 0) / 100).toFixed(2)}</p><p>Estado: {result.status}</p>{result.checkoutUrl && <a className="underline" href={result.checkoutUrl} target="_blank" rel="noreferrer">Abrir pago ficticio de Recurrente</a>}</section>}
+    {result?.mode==='sandbox'&&<section className="space-y-3"><p>Importe: Q{((result.totalCents??0)/100).toFixed(2)}</p><p>Estado: {result.status}</p>{result.checkoutUrl&&<a className="underline" href={result.checkoutUrl} target="_blank" rel="noreferrer">Abrir pago ficticio de Recurrente</a>}
+      {result.emailStatus==='preview_only'&&<><h2 className="text-xl font-semibold">Correo preparado (no enviado)</h2><p>{result.subject}</p><iframe title="Vista previa del correo profesional" sandbox="" srcDoc={result.emailHtml} className="h-[760px] w-full rounded border bg-white" /></>}
+    </section>}
   </main>;
 }
