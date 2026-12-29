@@ -77,7 +77,7 @@ function createSelectQuery(result: unknown) {
   return {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
-    limit: vi.fn().mockReturnThis(),
+    contains: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn().mockResolvedValue(result),
   };
 }
@@ -153,9 +153,10 @@ describe('POST /api/shuttles/reserve', () => {
       throw new Error(`Unexpected table ${table}`);
     });
 
-    const response = await POST(createRequest(validBody));
+    const response = await POST(createRequest({ ...validBody, routeId: 'san-pedro-antigua' }));
     const json = await response.json();
 
+    expect(routeQuery.eq).toHaveBeenCalledWith('id', 'san-pedro-antigua');
     expect(response.status).toBe(200);
     expect(json).toMatchObject({
       success: true,
@@ -206,6 +207,28 @@ describe('POST /api/shuttles/reserve', () => {
 
     expect(response.status).toBe(400);
     expect(json.error).toBe('Esta ruta de shuttle no está disponible.');
+    expect(mocks.sendShuttleConfirmationEmails).not.toHaveBeenCalled();
+  });
+
+  it('does not fall back to a different variant if the requested route ID is unavailable', async () => {
+    const query = createSelectQuery({ data: null, error: null });
+    mocks.from.mockImplementation((table: string) => {
+      if (table === 'shuttle_routes') return query;
+      throw new Error('Unexpected write');
+    });
+    const response = await POST(createRequest({ ...validBody, routeId: 'invalid-variant' }));
+    expect(response.status).toBe(400);
+    expect(query.eq).toHaveBeenCalledWith('id', 'invalid-variant');
+    expect(query.contains).not.toHaveBeenCalled();
+    expect(mocks.sendShuttleConfirmationEmails).not.toHaveBeenCalled();
+  });
+
+  it('rejects ambiguous legacy requests instead of selecting a random variant', async () => {
+    const query = createSelectQuery({ data: null, error: { message: 'multiple rows' } });
+    mocks.from.mockReturnValue(query);
+    const response = await POST(createRequest(validBody));
+    expect(response.status).toBe(400);
+    expect(query.contains).toHaveBeenCalledWith('schedule', [validBody.time]);
     expect(mocks.sendShuttleConfirmationEmails).not.toHaveBeenCalled();
   });
 
