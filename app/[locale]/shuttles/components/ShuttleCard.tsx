@@ -14,9 +14,10 @@ interface ShuttleCardProps {
     shuttle: ShuttleRoute;
     onBook: (shuttle: ShuttleRoute) => void;
     showRouteLink?: boolean;
+    reviewMode?: boolean;
 }
 
-export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: ShuttleCardProps) {
+export default function ShuttleCard({ shuttle, onBook, showRouteLink = true, reviewMode = false }: ShuttleCardProps) {
     const t = useTranslations('Shuttles.card');
     const locale = useLocale();
     const [imageError, setImageError] = useState(false);
@@ -116,15 +117,15 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                             {shuttle.type === 'shared' && <p className="text-xs text-muted-foreground">{t('perPerson')}</p>}
                         </> : <p className="text-base font-semibold">{isEnglish ? 'Request a quote' : 'Consultar precio'}</p>}
                     </div>
-                    <button type="button" onClick={() => onBook(shuttle)}
+                    {!reviewMode && <button type="button" onClick={() => onBook(shuttle)}
                         className={`${cardAction} border-[#a9eaf0] bg-[#97e5ec] text-[#080f13] hover:bg-[#b4eef0]`}>
                         {isEnglish ? 'Request booking' : 'Solicitar reserva'}
                         <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
-                    </button>
-                    {showRouteLink && <Link href={`/${locale}/shuttles/${shuttleRouteSlug(shuttle)}`} aria-label={isEnglish ? `Route details: ${localizeShuttlePlace(shuttle.origin, locale)} to ${localizeShuttlePlace(shuttle.destination, locale)}` : `Detalles: ${shuttle.origin} a ${shuttle.destination}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
+                    </button>}
+                    {showRouteLink && !reviewMode && <Link href={`/${locale}/shuttles/${shuttleRouteSlug(shuttle)}`} aria-label={isEnglish ? `Route details: ${localizeShuttlePlace(shuttle.origin, locale)} to ${localizeShuttlePlace(shuttle.destination, locale)}` : `Detalles: ${shuttle.origin} a ${shuttle.destination}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
                         {isEnglish ? 'Route details' : 'Detalles de la ruta'}
                     </Link>}
-                    <p className="basis-full text-xs leading-relaxed text-muted-foreground">{isEnglish ? 'Availability is confirmed after your request.' : 'La disponibilidad se confirma después de tu solicitud.'}</p>
+                    <p className="basis-full text-xs leading-relaxed text-muted-foreground">{reviewMode ? (isEnglish ? 'Draft only · booking disabled.' : 'Solo revisión · reservas desactivadas.') : (isEnglish ? 'Availability is confirmed after your request.' : 'La disponibilidad se confirma después de tu solicitud.')}</p>
                 </div>
             </div>
         </article>

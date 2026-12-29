@@ -9,13 +9,14 @@ import { useLocale, useTranslations } from 'next-intl';
 
 type ShuttlesClientProps = {
     initialShuttles: ShuttleRoute[];
+    reviewMode?: boolean;
 };
 
 const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const controlClass = 'min-h-[52px] w-full rounded-xl border border-border bg-background px-3.5 text-base sm:text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 const primaryClass = 'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#a9eaf0] bg-[#97e5ec] px-6 text-sm font-semibold text-[#080f13] hover:bg-[#b4eef0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary';
 
-export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps) {
+export default function ShuttlesClient({ initialShuttles, reviewMode = false }: ShuttlesClientProps) {
     const t = useTranslations('Shuttles');
     const locale = useLocale();
     const isEnglish = locale.startsWith('en');
@@ -102,13 +103,13 @@ export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps)
                         <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">{t('sectionDesc')}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                        <p role="status" className="text-sm tabular-nums text-muted-foreground">{filteredShuttles.length} {isEnglish ? 'listed routes' : 'rutas publicadas'}</p>
+                        <p role="status" className="text-sm tabular-nums text-muted-foreground">{filteredShuttles.length} {reviewMode ? (isEnglish ? 'draft variants' : 'variantes en revisión') : (isEnglish ? 'listed routes' : 'rutas publicadas')}</p>
                         {hasFilters && <button type="button" onClick={clearFilters} className="min-h-[44px] rounded-full border border-border bg-card px-4 text-sm font-medium hover:border-primary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{isEnglish ? 'Clear filters' : 'Limpiar filtros'}</button>}
                     </div>
                 </div>
                 {filteredShuttles.length > 0 ? (
                     <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 xl:gap-6">
-                        {filteredShuttles.map(shuttle => <ShuttleCard key={shuttle.id} shuttle={shuttle} onBook={handleBook} />)}
+                        {filteredShuttles.map(shuttle => <ShuttleCard key={shuttle.id} shuttle={shuttle} onBook={handleBook} reviewMode={reviewMode} />)}
                     </div>
                 ) : (
                     <div className="rounded-[24px] border border-border/80 bg-card p-7 text-center sm:p-12">
@@ -119,7 +120,7 @@ export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps)
                     </div>
                 )}
             </section>
-            <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+            {!reviewMode && <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
                 <div className="relative isolate overflow-hidden rounded-[24px] border border-border/80 bg-card p-6 sm:p-10 lg:p-12">
                     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_90%_0%,rgba(8,145,178,0.12),transparent_55%)]" />
                     <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
@@ -136,8 +137,8 @@ export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps)
                         </button>
                     </div>
                 </div>
-            </section>
-            <ShuttleBookingModal key={selectedShuttle?.id ?? 'no-route'} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} shuttle={selectedShuttle} />
+            </section>}
+            {!reviewMode && <ShuttleBookingModal key={selectedShuttle?.id ?? 'no-route'} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} shuttle={selectedShuttle} />}
         </div>
     );
 }
