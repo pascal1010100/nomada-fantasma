@@ -66,7 +66,7 @@ begin
     round((case when b.type='private' then b.price else b.price*greatest(coalesce(b.passengers,1),1) end)*100) is distinct from a.base_cents then raise exception 'Booking changed'; end if;
  if p_checkout_id not like 'ch_%' or p_checkout_url not like 'https://app.recurrente.com/checkout-session/%' then raise exception 'Invalid checkout reference'; end if;
  update public.guateraw_checkout_attempts set checkout_id=p_checkout_id,checkout_url=p_checkout_url,status='ready' where id=a.id;
- update public.shuttle_bookings set payment_status='payment_requested',payment_method='card',payment_amount=a.total_cents::numeric/100,payment_updated_at=now(),travel_time=a.departure_time where id=b.id;
+ update public.shuttle_bookings set payment_status='payment_requested',payment_method='card',payment_amount=a.total_cents::numeric/100,payment_updated_at=now(),travel_time=a.departure_time::time where id=b.id;
  insert into public.guateraw_payment_outbox(attempt_id,recipient) values(a.id,a.recipient);
 end $$;
 create function public.guateraw_apply(p_message_id text,p_checkout_id text,p_intent_id text,p_event_type text,p_amount integer) returns text language plpgsql security invoker set search_path=public as $$
@@ -94,7 +94,7 @@ end $$;
 revoke all on function public.guateraw_begin(uuid,text,text,text),public.guateraw_attach(uuid,text,text),public.guateraw_apply(text,text,text,text,integer) from public,anon,authenticated;
 grant execute on function public.guateraw_begin(uuid,text,text,text),public.guateraw_attach(uuid,text,text),public.guateraw_apply(text,text,text,text,integer) to service_role;
 -- Keep manual paid/reversed transitions blocked even if feature/env later disabled.
-create function public.guateraw_protect_managed_payment() returns trigger language plpgsql security definer set search_path=public,pg_temp as $
+create function public.guateraw_protect_managed_payment() returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 declare a public.guateraw_checkout_attempts%rowtype;
 begin
  select * into a from public.guateraw_checkout_attempts where request_id=old.id;
@@ -104,7 +104,7 @@ begin
    raise exception 'Managed payment requires verified Recurrente reconciliation';
  end if;
  return new;
-end $;
+end $$;
 revoke all on function public.guateraw_protect_managed_payment() from public,anon,authenticated;
 create trigger guateraw_protect_managed_payment before update on public.shuttle_bookings for each row execute function public.guateraw_protect_managed_payment();
 commit;
