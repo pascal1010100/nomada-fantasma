@@ -3,6 +3,7 @@ export interface ShuttleRoute {
     origin: string;
     destination: string;
     price: number;
+    finalPrice?: boolean;
     schedule: string[];
     duration: string;
     image: string;

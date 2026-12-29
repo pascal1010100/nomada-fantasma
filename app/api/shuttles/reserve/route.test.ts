@@ -54,7 +54,7 @@ const validBody = {
   customerWhatsapp: '50255550000',
   routeOrigin: 'San Pedro La Laguna',
   routeDestination: 'Antigua Guatemala',
-  date: '2099-05-05',
+  date: '2099-05-03',
   time: '5:00 AM → 8:30 AM',
   passengers: 2,
   pickupLocation: 'Hotel Unit Test San Pedro',

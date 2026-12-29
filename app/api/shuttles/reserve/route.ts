@@ -6,6 +6,7 @@ import { checkRateLimitShared, getClientIP } from '@/app/lib/rate-limit';
 import { getLocaleFromRequest } from '@/app/lib/locale';
 import logger from '@/app/lib/logger';
 import { buildRequestMetadataNote } from '@/app/lib/request-metadata';
+import { checkCatalogTrip } from '@/app/[locale]/shuttles/lib/catalog-activation';
 import { getConfiguredShuttleFinalPrice } from '@/app/lib/recurrente-payment';
 import { recordInternalNotification } from '@/app/lib/internal-notifications';
 import { recordNotificationJobsForRecipients } from '@/app/lib/notification-jobs';
@@ -174,6 +175,15 @@ export async function POST(request: Request) {
         }
 
         const configuredPrice = getConfiguredShuttleFinalPrice(routeId);
+        if (routeId) {
+            const reason = checkCatalogTrip(routeId, data.date, data.passengers);
+            if (reason || (routeId.startsWith('catalog-') && configuredPrice === null)) {
+                const errors = locale.startsWith('en')
+                    ? { date: 'This service does not operate on the selected date.', passengers: 'This service requires more passengers.', unavailable: 'This route is not available.' }
+                    : { date: 'Este servicio no opera en la fecha seleccionada.', passengers: 'Este servicio requiere más pasajeros.', unavailable: 'Esta ruta no está disponible.' };
+                return NextResponse.json({ error: errors[reason ?? 'unavailable'] }, { status: 400 });
+            }
+        }
         if (configuredPrice !== null && configuredPrice !== price) {
             return NextResponse.json(
                 { error: locale.startsWith('en') ? 'This route price is being updated. Please try again shortly.' : 'La tarifa está en actualización. Intenta de nuevo en breve.' },

@@ -6,6 +6,7 @@ import { ShuttleRoute } from '@/types/shuttle';
 import { X, CheckCircle2, Loader2, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useLocale, useTranslations } from 'next-intl';
+import { localizeShuttleDescription, localizeShuttleSchedule } from '../utils/routeCopy';
 import { trackEvent } from '../../../lib/analytics';
 
 interface ShuttleBookingModalProps {
@@ -94,18 +95,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
 
     const isCustom = shuttle?.id === 'custom-private';
     const hasScale = (shuttle?.description || '').toLowerCase().includes('escala');
-    const translateSchedule = (value: string) => {
-        if (!locale.startsWith('en')) return value;
-        return value
-            .replace(/^Opción\s*([A-Z])/i, 'Option $1')
-            .replace(/^Opción\s*(\d+)/i, 'Option $1')
-            .replace(/^Directo:/i, 'Direct:')
-            .replace(/\bpernocta en antigua\b/gi, 'overnight in Antigua')
-            .replace(/\bdía siguiente\b/gi, 'next day')
-            .replace(/\bsolo jueves y domingos\b/gi, 'Only Thu & Sun')
-            .replace(/\bcambio\b/gi, 'transfer')
-            .replace(/\bescala\b/gi, 'stopover');
-    };
+    const translateSchedule = (value: string) => localizeShuttleSchedule(value, locale);
     const compactSchedule = (value: string) => {
         const parts = value.split('|').map((p) => p.trim());
         const label = parts[0] || value;
@@ -121,17 +111,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
             .replace(/\baprox\.\b/gi, 'approx.')
             .replace(/\bpernocta\b/gi, 'overnight');
     };
-    const translateDescription = (value: string) => {
-        if (!locale.startsWith('en')) return value;
-        return value
-            .replace(/\btodos los días\b/gi, 'Every day')
-            .replace(/\bsolo jueves y domingos\b/gi, 'Only Thu & Sun')
-            .replace(/\bse recoge en hoteles\b/gi, 'Hotel pickup')
-            .replace(/\brecogemos en hoteles\b/gi, 'Hotel pickup')
-            .replace(/\bcambio\b/gi, 'transfer')
-            .replace(/\bescala\b/gi, 'stopover')
-            .replace(/\bpernocta\b/gi, 'overnight');
-    };
+    const translateDescription = (value: string) => localizeShuttleDescription(value, locale) ?? value;
 
     if (!isOpen || !shuttle) return null;
 

@@ -6,6 +6,7 @@ import ShuttleCard from './components/ShuttleCard';
 import ShuttleBookingModal from './components/ShuttleBookingModal';
 import { ArrowRight, Bus, Search, MapPin, Route, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { lakeDirection, type LakeDirection } from './lib/lake-directions';
 
 type ShuttlesClientProps = {
     initialShuttles: ShuttleRoute[];
@@ -19,6 +20,7 @@ export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps)
     const t = useTranslations('Shuttles');
     const locale = useLocale();
     const isEnglish = locale.startsWith('en');
+    const [direction, setDirection] = useState<LakeDirection>('all');
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedOrigin, setSelectedOrigin] = useState('');
     const [selectedDestination, setSelectedDestination] = useState('');
@@ -26,23 +28,25 @@ export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps)
     const [selectedShuttle, setSelectedShuttle] = useState<ShuttleRoute | null>(null);
     const searchRef = useRef<HTMLInputElement>(null);
 
-    const origins = Array.from(new Set(initialShuttles.map(s => s.origin))).sort((a, b) => a.localeCompare(b, locale));
-    const destinations = Array.from(new Set(initialShuttles.filter(s => !selectedOrigin || s.origin === selectedOrigin).map(s => s.destination))).sort((a, b) => a.localeCompare(b, locale));
+    const directionalShuttles = direction === 'all' ? initialShuttles : initialShuttles.filter(shuttle => lakeDirection(shuttle) === direction);
+    const origins = Array.from(new Set(directionalShuttles.map(s => s.origin))).sort((a, b) => a.localeCompare(b, locale));
+    const destinations = Array.from(new Set(directionalShuttles.filter(s => !selectedOrigin || s.origin === selectedOrigin).map(s => s.destination))).sort((a, b) => a.localeCompare(b, locale));
     const query = normalize(searchTerm);
-    const filteredShuttles = initialShuttles.filter(shuttle =>
+    const filteredShuttles = directionalShuttles.filter(shuttle =>
         (!query || normalize(shuttle.origin + ' ' + shuttle.destination).includes(query)) &&
         (!selectedOrigin || shuttle.origin === selectedOrigin) &&
         (!selectedDestination || shuttle.destination === selectedDestination)
     );
-    const hasFilters = Boolean(selectedOrigin || selectedDestination || searchTerm);
+    const hasFilters = Boolean(direction !== 'all' || selectedOrigin || selectedDestination || searchTerm);
     const clearFilters = () => {
+        setDirection('all');
         setSelectedOrigin('');
         setSelectedDestination('');
         setSearchTerm('');
     };
     const changeOrigin = (origin: string) => {
         setSelectedOrigin(origin);
-        if (selectedDestination && !initialShuttles.some(s => (!origin || s.origin === origin) && s.destination === selectedDestination)) {
+        if (selectedDestination && !directionalShuttles.some(s => (!origin || s.origin === origin) && s.destination === selectedDestination)) {
             setSelectedDestination('');
         }
     };
@@ -68,6 +72,18 @@ export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps)
                         <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">{t('description')}</p>
                     </div>
                     <div className="mx-auto max-w-5xl rounded-[24px] border border-border/80 bg-card p-4 sm:p-5">
+                        {<div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={isEnglish ? 'Direction' : 'Sentido del viaje'}>
+                            {([
+                                ['all', isEnglish ? 'All routes' : 'Todos'],
+                                ['arrival', isEnglish ? 'To Lake Atitlán' : 'Hacia el lago'],
+                                ['departure', isEnglish ? 'From Lake Atitlán' : 'Desde el lago'],
+                                ['other', isEnglish ? 'Other connections' : 'Otras conexiones']
+                            ] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={direction === value}
+                                onClick={() => { setDirection(value); setSelectedOrigin(''); setSelectedDestination(''); setSearchTerm(''); }}
+                                className={'min-h-11 rounded-full border px-4 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ' + (direction === value ? 'border-primary bg-primary/15 text-foreground' : 'border-border bg-background text-muted-foreground')}>
+                                {label} ({value === 'all' ? initialShuttles.length : initialShuttles.filter(shuttle => lakeDirection(shuttle) === value).length})
+                            </button>)}
+                        </div>}
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             <div className="min-w-0">
                                 <label htmlFor="nf-shuttle-origin" className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><MapPin aria-hidden="true" className="h-3.5 w-3.5 text-primary" />{t('card.originLabel')}</label>
@@ -119,7 +135,7 @@ export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps)
                     </div>
                 )}
             </section>
-            <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+            {<section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
                 <div className="relative isolate overflow-hidden rounded-[24px] border border-border/80 bg-card p-6 sm:p-10 lg:p-12">
                     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_90%_0%,rgba(8,145,178,0.12),transparent_55%)]" />
                     <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
@@ -136,8 +152,8 @@ export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps)
                         </button>
                     </div>
                 </div>
-            </section>
-            <ShuttleBookingModal key={selectedShuttle?.id ?? 'no-route'} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} shuttle={selectedShuttle} />
+            </section>}
+            {<ShuttleBookingModal key={selectedShuttle?.id ?? 'no-route'} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} shuttle={selectedShuttle} />}
         </div>
     );
 }
