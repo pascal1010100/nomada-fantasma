@@ -34,6 +34,7 @@ function formatTimestamp(value?: string) {
   const date = value ? new Date(value) : new Date();
   return date.toLocaleString('es-GT', {
     timeZone: 'America/Guatemala',
+    hourCycle: 'h23',
     weekday: 'long',
     year: 'numeric',
     month: 'long',
