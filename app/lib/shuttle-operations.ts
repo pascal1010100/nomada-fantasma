@@ -17,7 +17,7 @@ export function agencyDepartureTime(value: string | null): string | null {
     // Parse each full leg, never just search for the first time in arbitrary notes.
     const firstLegPrefix = /^(?:(?:solo jueves y domingos|only thu\.?\s*&\s*sun\.?|only thursdays?\s+and\s+sundays?|directo(?:\s*\(noche\))?|direct(?:\s*\(overnight\))?|opci[oó]n\s+[a-z0-9]+|option\s+[a-z0-9]+)\s*:\s*)/i;
     const laterLegPrefix = /^(?:regreso|return|d[ií]a siguiente|next day)\s+/i;
-    const range = /^((?:[01]\d|2[0-3]):[0-5]\d)\s*→\s*((?:[01]\d|2[0-3]):[0-5]\d)(?:\s+([\p{L}\p{M}\d .,'’()-]+))?$/u;
+    const range = /^((?:[01]\d|2[0-3]):[0-5]\d)\s*→\s*((?:[01]\d|2[0-3]):[0-5]\d)(?:\s+([A-Za-zÀ-ÖØ-öø-ÿ\u0300-\u036f0-9 .,'’()-]+))?$/;
     const ranges = schedule.split('|').map((leg, index) => {
         const text = leg.trim().replace(index === 0 ? firstLegPrefix : laterLegPrefix, '');
         const parsed = range.exec(text);
