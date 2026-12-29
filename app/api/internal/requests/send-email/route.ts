@@ -564,7 +564,7 @@ export async function POST(request: Request) {
     if (template === 'availability_confirmed' && (shuttle.status !== 'processing' || !canRequestRecurrentePayment(shuttle.payment_status))) {
       return NextResponse.json({ error: 'El aviso requiere una reserva en gestión sin pago solicitado.' }, { status: 409 });
     }
-    if ((template === 'booking_confirmed' || template === 'provider_confirmation') && (shuttle.payment_status !== 'paid' || !['confirmed', 'completed'].includes(shuttle.status ?? ''))) {
+    if (template === 'booking_confirmed' && (shuttle.payment_status !== 'paid' || !['confirmed', 'completed'].includes(shuttle.status ?? ''))) {
       return NextResponse.json({ error: 'Solo se puede notificar una confirmación de shuttle pagado y confirmado.' }, { status: 409 });
     }
 

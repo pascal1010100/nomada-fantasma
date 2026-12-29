@@ -158,6 +158,15 @@ async function getGuideProviderContext(
     return { email: providerEmail, meetingPoint };
 }
 
+type CancellationNotificationResult = {
+    auditNotes: string | null;
+    emailStatus?: 'sent' | 'failed';
+    emailAttemptsDelta: number;
+    emailLastAttemptAt?: string;
+    emailLastError?: string | null;
+    warnings: string[];
+};
+
 async function notifyTourCancellation(
     requestKind: 'tour' | 'guide',
     reservation: ReservationStatusRow,
