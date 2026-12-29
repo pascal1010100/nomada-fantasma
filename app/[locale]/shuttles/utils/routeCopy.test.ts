@@ -11,6 +11,7 @@ describe('public route content',()=>{
     expect(localizeShuttleDescription('Solo ida desde mercado · Salida Hotel Santo Tomás; llegada parque central.','en')).toContain('One-way from the market');
     expect(localizeShuttleDescription('Diario; hospedaje en Antigua no incluido. Siguiente día 03:30 → 17:00; llegada isla de Flores, Yo Amo Petén.','en')).toContain('accommodation in Antigua is not included');
     expect(localizeShuttleSchedule('Solo jueves y domingos: 07:30 → 09:45 | regreso 14:00 → 16:00','en')).toBe('Only Thu & Sun: 07:30 → 09:45 | return 14:00 → 16:00');
+    expect(localizeShuttleDescription('Servicio ida y vuelta para el mercado de Chichicastenango. Se recoge en hoteles. [QA-SYNTHETIC]','en')).toBe('Round-trip service for the Chichicastenango market with hotel pickup. [QA-SYNTHETIC]');
     expect(localizeShuttleDescription('Changed supplier description','en')).toBe('Changed supplier description');
   });
   it.each(['es','en'])('uses visible matching questions and breadcrumbs for %s without unverifiable prices',locale=>{

@@ -10,6 +10,7 @@ const englishDescriptions: Record<string, string> = {
   "Diario; cambio de unidad en Antigua, mismo punto; llegada al estacionamiento de buses de Lanquín.": "Daily; transfer in Antigua at the same location; arrive at Lanquín bus parking lot.",
   "Diario; cambio de unidad en Los Encuentros, mismo punto; llegada al estacionamiento de buses.": "Daily; same-location transfer at Los Encuentros; arrive at bus parking lot.",
   "Diario. Cambio de unidad en Antigua o Los Encuentros en el mismo punto. Llegada al estacionamiento de buses de Lanquín.": "Daily. Transfer in Antigua or Los Encuentros at the same location. Drop-off at the Lanquín bus parking lot.",
+  "Diario; hospedaje no incluido. Segundo tramo día siguiente 03:30→17:00; llegada isla de Flores, Yo Amo Petén.": "Daily; accommodation is not included. Second leg next day 03:30–17:00; arrive at Flores island, Yo Amo Petén.",
   "Diario; hospedaje en Antigua no incluido. Siguiente día 03:30 → 17:00; llegada isla de Flores, Yo Amo Petén.": "Daily; accommodation in Antigua is not included. Next day 03:30–17:00; arrive at Flores island, Yo Amo Petén.",
   "Diario. Salida Talanquera, sin recogida de hotel. Paso por Antigua sin cambio de unidad; llegada al estacionamiento de buses.": "Daily. Meet at Talanquera, no hotel pickup. Passes Antigua without changing vehicles; arrive at bus parking lot.",
 
@@ -41,7 +42,13 @@ const englishDescriptions: Record<string, string> = {
 
 export function localizeShuttleDescription(description: string | undefined, locale: string): string | undefined {
   if (!description || !locale.startsWith('en')) return description;
-  return englishDescriptions[description.trim()] ?? description;
+  const marker = ' [QA-SYNTHETIC]';
+  const source = description.trim();
+  if (source.endsWith(marker)) {
+    const text = source.slice(0, -marker.length).trim();
+    return (englishDescriptions[text] ?? text) + marker;
+  }
+  return englishDescriptions[source] ?? description;
 }
 
 export function localizeShuttleSchedule(schedule: string, locale: string): string {
