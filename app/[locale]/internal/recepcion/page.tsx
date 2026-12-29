@@ -1261,10 +1261,23 @@ export default function RecepcionRequestsPage() {
         }
     };
 
+    const registerShuttleCustomerPayment = (item: InternalRequestItem) => {
+        if (typeof item.paymentAmount !== 'number' || item.paymentAmount <= 0) return;
+        const raw = window.prompt(`Verifica la transacción en GuateRaw. Total esperado: ${formatMoney(item.paymentAmount)} GTQ. Escribe el importe recibido.`);
+        if (raw === null) return;
+        const amount = Number(raw.trim());
+        if (!Number.isFinite(amount) || amount <= 0 || amount !== item.paymentAmount) {
+            pushToast('error', 'El pago no coincide', 'Comprueba el importe exacto antes de registrar el pago.');
+            return;
+        }
+        void updatePaymentStatus(item, 'paid', 'card', amount);
+    };
+
     const updatePaymentStatus = async (
         item: InternalRequestItem,
         paymentStatus: PaymentStatus,
-        paymentMethod?: PaymentMethod
+        paymentMethod?: PaymentMethod,
+        verifiedAmount?: number
     ) => {
         const loadingKey = `${item.kind}-${item.id}-${paymentStatus}`;
         setPaymentActionLoadingId(loadingKey);
@@ -1282,7 +1295,8 @@ export default function RecepcionRequestsPage() {
                     id: item.id,
                     paymentStatus,
                     paymentMethod: paymentMethod ?? item.paymentMethod ?? undefined,
-                    paymentAmount: item.paymentAmount ?? item.totalPrice ?? undefined,
+                    paymentAmount: item.kind === 'shuttle' && paymentStatus === 'paid' ? verifiedAmount : item.paymentAmount ?? item.totalPrice ?? undefined,
+                    verifiedGuateRaw: item.kind === 'shuttle' && paymentStatus === 'paid' && typeof verifiedAmount === 'number',
                 }),
             });
 
@@ -1729,8 +1743,8 @@ export default function RecepcionRequestsPage() {
                     const timingLabel = getTimingLabel(item);
                     const showTiming = shouldShowTiming(item);
                     const locationSummary = summarizeLocationLabel(item.locationLabel, item.kind);
-                    const primaryActions = getActions(normalizedStatus).filter(action => item.kind !== 'shuttle' || action.to !== 'confirmed' || item.paymentStatus === 'paid');
                     const agencyWhatsapp = item.kind === 'shuttle' ? buildAgencyAvailabilityLink({ route: item.serviceName, date: item.date, time: item.requestedTime, passengers: item.partySize, providerName: item.provider?.name, mayaWhatsapp: process.env.NEXT_PUBLIC_MAYA_TRAVELS_WHATSAPP }) : null;
+                    const primaryActions = getActions(normalizedStatus).filter(action => item.kind !== 'shuttle' || (action.to !== 'confirmed' || item.paymentStatus === 'paid') && !(action.to === 'processing' && agencyWhatsapp));
                     const shuttleNext = normalizedStatus === 'pending' ? 'Consultar disponibilidad con la agencia' : normalizedStatus === 'processing' ? (item.paymentStatus === 'paid' ? 'Paga manualmente a la agencia y espera que asegure los cupos' : ['payment_requested', 'proof_received'].includes(item.paymentStatus) ? 'Esperar y verificar el pago del cliente en GuateRaw' : 'Con disponibilidad confirmada, prepara el enlace de GuateRaw') : getChecklist(normalizedStatus);
                     const manualEmailActions = getEmailActions(item, normalizedStatus);
                     const paymentQuote = getRecurrenteQuote(item.totalPrice);
@@ -1874,7 +1888,7 @@ export default function RecepcionRequestsPage() {
                                                 Foco operativo
                                             </p>
                                             <p className="mt-1 text-sm font-medium">{item.kind === 'shuttle' ? shuttleNext : statusTheme.label}</p>
-                                            {agencyWhatsapp && ['pending','processing'].includes(normalizedStatus) && !['paid','payment_requested','proof_received'].includes(item.paymentStatus) ? <a href={agencyWhatsapp} target="_blank" rel="noopener noreferrer" className="mt-2 block rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm font-semibold" title="Abre un mensaje sin datos personales. Comprueba que el destinatario sea Maya Travels antes de enviarlo.">Consultar disponibilidad por WhatsApp</a> : null}
+                                            {agencyWhatsapp && ['pending','processing'].includes(normalizedStatus) && !['paid','payment_requested','proof_received'].includes(item.paymentStatus) ? <a href={agencyWhatsapp} target="_blank" rel="noopener noreferrer" onClick={() => { if (normalizedStatus === 'pending' && !actionLoadingId && !authLoading) void executeStatusUpdate(item, 'processing', 'Consulta de disponibilidad abierta en WhatsApp; envío manual.'); }} className="mt-2 block rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm font-semibold" title="Abre un mensaje sin datos personales. Comprueba que el destinatario sea Maya Travels antes de enviarlo.">Consultar disponibilidad por WhatsApp</a> : null}
                                         </div>
                                         <div className="flex flex-wrap gap-2">
                                             {primaryActions.map((action) => {
@@ -1973,8 +1987,10 @@ export default function RecepcionRequestsPage() {
                                                         <p className="mt-1 break-all text-xs text-muted-foreground">Destinatario: {item.customerEmail}</p>
                                                     </div>
                                                     <dl className="space-y-1 text-sm">
+                                                        {item.kind !== 'shuttle' ? <>
                                                         <div className="flex justify-between gap-2"><dt>Servicio</dt><dd>{formatMoney(paymentQuote.base)}</dd></div>
                                                         <div className="flex justify-between gap-2"><dt>Recargo ({RECURRENTE_CARD_FEE_PERCENT}%)</dt><dd>{formatMoney(paymentQuote.fee)}</dd></div>
+                                                        </> : <p className="text-xs text-muted-foreground">Importe calculado con la cotización histórica; verifica el total ya acordado. No añadas otro cargo.</p>}
                                                         <div className="flex justify-between gap-2 border-t border-border pt-2 font-semibold"><dt>Total a cobrar</dt><dd>{formatMoney(paymentQuote.total)} GTQ</dd></div>
                                                     </dl>
                                                     <a href="https://app.recurrente.com" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-cyan-700 underline dark:text-cyan-200">Crear enlace en Recurrente</a>
@@ -2049,9 +2065,9 @@ export default function RecepcionRequestsPage() {
                                             </div>
                                             <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
                                                 <div className="rounded-xl border border-border bg-background/70 px-3 py-2 dark:border-white/10 dark:bg-white/5">
-                                                    <p className="text-muted-foreground">Monto</p>
+                                                    <p className="text-muted-foreground">{item.kind === 'shuttle' && item.paymentStatus !== 'paid' ? 'Total solicitado' : 'Monto'}</p>
                                                     <p className="mt-1 font-medium text-foreground">
-                                                        {formatMoney(item.paymentAmount ?? item.totalPrice) ?? 'Por confirmar'}
+                                                        {formatMoney(item.kind === 'shuttle' ? item.paymentAmount : item.paymentAmount ?? item.totalPrice) ?? 'Por confirmar'}
                                                     </p>
                                                 </div>
                                                 <div className="rounded-xl border border-border bg-background/70 px-3 py-2 dark:border-white/10 dark:bg-white/5">
@@ -2075,10 +2091,10 @@ export default function RecepcionRequestsPage() {
                                                         {paymentActionLoadingId === `${item.kind}-${item.id}-proof_received` ? 'Guardando...' : 'Comprobante recibido'}
                                                     </button>
                                                 ) : null}
-                                                {item.paymentStatus !== 'paid' && (!isLocalExperience || ['payment_requested', 'proof_received'].includes(item.paymentStatus)) ? (
+                                                {item.paymentStatus !== 'paid' && (!(isLocalExperience || item.kind === 'shuttle') || (['payment_requested', 'proof_received'].includes(item.paymentStatus) && Boolean(item.paymentAmount))) ? (
                                                     <button
                                                         type="button"
-                                                        onClick={() => { if (!(isLocalExperience || item.kind === 'shuttle') || window.confirm('¿Verificaste en GuateRaw/Recurrente el pago de esta reserva por el importe exacto?')) void updatePaymentStatus(item, 'paid', (isLocalExperience || item.kind === 'shuttle') ? 'card' : undefined); }}
+                                                        onClick={() => { if (item.kind === 'shuttle') registerShuttleCustomerPayment(item); else if (!isLocalExperience || window.confirm('¿Verificaste en Recurrente el pago de esta reserva por el importe exacto?')) void updatePaymentStatus(item, 'paid', isLocalExperience ? 'card' : undefined); }}
                                                         disabled={Boolean(paymentActionLoadingId) || authLoading}
                                                         className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-left text-sm leading-snug text-emerald-800 transition hover:border-emerald-400/40 disabled:opacity-50 dark:text-emerald-100"
                                                     >
@@ -2149,7 +2165,9 @@ export default function RecepcionRequestsPage() {
                                 </div>
 
                                 {isExpanded ? (
-                                    <div className="space-y-4 border-t border-border p-4 pt-4 sm:p-5 sm:pt-4 dark:border-white/10">
+                                    <details open={item.kind !== 'shuttle' ? true : undefined} className="border-t border-border p-4 sm:p-5 dark:border-white/10">
+                                    <summary className="cursor-pointer text-sm font-medium text-muted-foreground">Historial y detalles operativos</summary>
+                                    <div className="mt-3 space-y-4">
                                         <div className="min-w-0 space-y-4">
                                                 <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_280px]">
                                                     <div className="rounded-xl border border-border bg-background px-3 py-2.5 dark:border-white/10 dark:bg-background/40">
@@ -2274,6 +2292,7 @@ export default function RecepcionRequestsPage() {
                                             </div>
                                         </section>
                                     </div>
+                                    </details>
                                 ) : null}
                             </div>
                         </article>

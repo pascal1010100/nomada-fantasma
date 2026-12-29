@@ -106,6 +106,17 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ error: 'Primero prepara el enlace de Recurrente y verifica el importe exacto.' }, { status: 409 });
       }
     }
+    if (kind === 'shuttle' && paymentStatus === 'paid') {
+      const row = existing as ShuttleBookingRow;
+      if (row.payment_status === 'paid') return NextResponse.json({ error: 'Este pago ya está registrado.' }, { status: 409 });
+      if (!['payment_requested', 'proof_received'].includes(row.payment_status ?? '') ||
+          row.payment_method !== 'card' || paymentMethod !== 'card' ||
+          typeof row.payment_amount !== 'number' || row.payment_amount <= 0 ||
+          typeof normalizedAmount !== 'number' || normalizedAmount !== row.payment_amount ||
+          body?.verifiedGuateRaw !== true) {
+        return NextResponse.json({ error: 'Verifica en GuateRaw el importe recibido y regístralo exactamente igual al importe guardado en la solicitud de pago.' }, { status: 409 });
+      }
+    }
     const paymentAmount = kind === 'shuttle'
       ? resolveShuttleAmount(existing as ShuttleBookingRow, normalizedAmount)
       : resolveReservationAmount(existing as ReservationRow, normalizedAmount);
@@ -125,7 +136,7 @@ export async function PATCH(request: Request) {
       payment_updated_at: now,
       admin_notes: appendAdminLine(
         existing.admin_notes,
-        `[${now}] (${actor}) payment:${paymentStatus}${paymentMethod ? ` method:${paymentMethod}` : ''}${paymentAmount ? ` amount:${paymentAmount}` : ''}`
+        `[${now}] (${actor}) payment:${paymentStatus}${paymentMethod ? ` method:${paymentMethod}` : ''}${paymentAmount ? ` amount:${paymentAmount}` : ''}${kind === 'shuttle' && paymentStatus === 'paid' ? ' verified:GuateRaw' : ''}`
       ),
     };
 
