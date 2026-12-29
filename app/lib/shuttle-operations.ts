@@ -13,6 +13,20 @@ export function agencyDepartureTime(value: string | null): string | null {
     const clock = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.exec(schedule);
     if (clock) return clock[0].slice(0, 5);
 
+    // Current structured catalog stores 24-hour ranges, sometimes multiple connected legs.
+    // Parse each full leg, never just search for the first time in arbitrary notes.
+    const firstLegPrefix = /^(?:(?:solo jueves y domingos|only thu\.?\s*&\s*sun\.?|only thursdays?\s+and\s+sundays?|directo(?:\s*\(noche\))?|direct(?:\s*\(overnight\))?|opci[oó]n\s+[a-z0-9]+|option\s+[a-z0-9]+)\s*:\s*)/i;
+    const laterLegPrefix = /^(?:regreso|return|d[ií]a siguiente|next day)\s+/i;
+    const range = /^((?:[01]\d|2[0-3]):[0-5]\d)\s*→\s*((?:[01]\d|2[0-3]):[0-5]\d)(?:\s+([\p{L}\p{M}\d .,'’()-]+))?$/u;
+    const ranges = schedule.split('|').map((leg, index) => {
+        const text = leg.trim().replace(index === 0 ? firstLegPrefix : laterLegPrefix, '');
+        const parsed = range.exec(text);
+        const tail = parsed?.[3] ?? '';
+        // No alternative departure, 12-hour AM/PM suffix, or unmatched text with another clock.
+        return parsed && !/(?:^|\s)(?:o|or|AM|PM)(?=\s|$)/i.test(tail) ? parsed[1] : null;
+    });
+    if (ranges.length && ranges.every(value => value !== null)) return ranges[0];
+
     // Only interpret a single itinerary: its first 12-hour clock must lead to
     // the next leg/arrival, not be an arbitrary note or a choice of departures.
     const first = /\b(1[0-2]|0?[1-9]):([0-5]\d)\s*(AM|PM)\b/i.exec(schedule);
