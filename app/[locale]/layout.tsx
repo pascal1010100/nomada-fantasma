@@ -1,4 +1,5 @@
 import { Analytics } from "@vercel/analytics/next";
+import AnalyticsConsent from "../components/analytics/AnalyticsConsent";
 import "../globals.css";
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "@/app/providers/theme-provider";
@@ -102,6 +103,7 @@ export default async function LocaleLayout({
           </ThemeProvider>
         </NextIntlClientProvider>
         {process.env.VERCEL_ENV === "production" && <Analytics />}
+        <AnalyticsConsent locale={locale} mode={process.env.VERCEL_ENV === "production" ? "production" : process.env.VERCEL_ENV === "preview" ? "preview" : "off"} />
       </body>
     </html>
   );

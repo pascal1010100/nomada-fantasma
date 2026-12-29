@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight, Ghost, Mail, MapPin, MessageCircle } from "lucide-react";
 import { CONTACT_INFO } from "@/app/lib/constants";
 import { getTranslations } from "next-intl/server";
+import { AnalyticsPreferencesButton } from "../analytics/AnalyticsConsent";
 
 export default async function Footer({ locale }: { locale: string }) {
   const [t, nav] = await Promise.all([
@@ -50,6 +51,7 @@ export default async function Footer({ locale }: { locale: string }) {
         </div>
         <div className="relative mt-8 flex flex-col gap-3 border-t border-border/70 pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>{t("rights", { year: new Date().getFullYear() })}</span>
+          {process.env.VERCEL_ENV !== undefined && <AnalyticsPreferencesButton locale={locale} />}
           <a href={`mailto:${CONTACT_INFO.email}`} className="inline-flex min-h-[44px] items-center gap-2 break-all rounded-md text-foreground/85 transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
             <Mail aria-hidden="true" className="h-4 w-4 shrink-0" />
             {CONTACT_INFO.email}

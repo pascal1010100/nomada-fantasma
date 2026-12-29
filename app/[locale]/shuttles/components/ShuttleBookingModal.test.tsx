@@ -5,11 +5,13 @@ import type { ShuttleRoute } from '@/types/shuttle';
 import es from '@/messages/es.json';
 import en from '@/messages/en.json';
 import ShuttleBookingModal from './ShuttleBookingModal';
+import { recordShuttleLead } from '@/app/lib/public-analytics';
 
 vi.mock('../../../lib/analytics',()=>({trackEvent:vi.fn()}));
+vi.mock('@/app/lib/public-analytics',()=>({recordShuttleLead:vi.fn()}));
 const route: ShuttleRoute={id:'san-pedro-chichi-market',origin:'San Pedro La Laguna',destination:'Chichicastenango (Market)',price:245,finalPrice:true,schedule:['Solo jueves y domingos: 07:30 → 09:45 | regreso 14:00 → 16:00'],duration:'Día completo',image:'',type:'shared',description:'4 h en mercado. Solo transporte, no incluye guía. Regreso desde el punto de llegada. Punto de encuentro confirmado con la reserva.'};
 function open(locale:'es'|'en', shuttle=route){return render(<NextIntlClientProvider locale={locale} messages={locale==='es'?es:en} timeZone="America/Guatemala"><ShuttleBookingModal isOpen onClose={()=>{}} shuttle={shuttle}/></NextIntlClientProvider>)}
-afterEach(()=>{cleanup();vi.unstubAllGlobals()});
+afterEach(()=>{cleanup();vi.unstubAllGlobals();vi.clearAllMocks()});
 describe('shuttle form, no actual requests sent',()=>{
     it.each(['es','en'] as const)('shows a live all-inclusive price and pending meeting point in %s',locale=>{
         open(locale);
@@ -36,6 +38,7 @@ describe('shuttle form, no actual requests sent',()=>{
         const body=JSON.parse(fetchMock.mock.calls[0][1].body);
         expect(body).toMatchObject({routeId:'san-pedro-lanquin-night',displayedUnitPrice:545,passengers:2,pickupLocation:'Talanquera, San Pedro La Laguna'});
         expect(body).not.toHaveProperty('total');
+        await waitFor(()=>expect(recordShuttleLead).toHaveBeenCalledExactlyOnceWith('san-pedro-lanquin-night'));
     });
     it('requires an address on genuine pickup routes and respects minimum group size',()=>{
         open('es',{...route,id:'catalog-sp-monterrico',price:550,description:'Recogida en hoteles céntricos.'});

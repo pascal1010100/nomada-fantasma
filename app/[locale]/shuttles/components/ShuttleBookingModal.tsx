@@ -8,6 +8,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useLocale, useTranslations } from 'next-intl';
 import { localizeShuttleDescription, localizeShuttleSchedule } from '../utils/routeCopy';
 import { trackEvent } from '../../../lib/analytics';
+import { recordShuttleLead } from '@/app/lib/public-analytics';
 import { getPickupPresentation, minimumShuttlePassengers, pickupForRequest, shuttlePriceSummary } from '../utils/bookingPresentation';
 
 interface ShuttleBookingModalProps {
@@ -205,6 +206,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
             setEmailStatus(normalizedEmailStatus);
 
             setIsSuccess(true);
+            recordShuttleLead(shuttle.id);
             trackEvent('complete_booking', {
                 route: `${isCustom ? customOrigin : shuttle.origin} -> ${isCustom ? customDestination : shuttle.destination}`,
                 passengers,
