@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { localizedMetadata } from '@/app/lib/seo';
+import { SITE_URL, localizedMetadata } from '@/app/lib/seo';
 import { cache } from 'react';
 import { TownTravelGuide } from '../../components/TownTravelGuide';
 import { getToursByPuebloFromDB } from '@/app/lib/supabase/tours';
@@ -52,8 +52,27 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
   }
   const viewModel = buildLocalizedTownPageViewModel(town, nearbyTowns, tRoutes);
 
+  const pageUrl = SITE_URL + '/' + locale + '/rutas-magicas/lago-atitlan/' + slug;
+  const townStructuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebPage', '@id': pageUrl + '#webpage', url: pageUrl, name: viewModel.localizedTitle,
+        description: viewModel.localizedSummary, inLanguage: locale,
+        about: { '@type': 'TouristDestination', '@id': SITE_URL + '/es/rutas-magicas/lago-atitlan/' + slug + '#destination',
+          name: viewModel.localizedTitle, description: viewModel.localizedFull,
+          containedInPlace: { '@type': 'Place', name: viewModel.lakeTitle },
+        }, breadcrumb: { '@id': pageUrl + '#breadcrumb' } },
+      { '@type': 'BreadcrumbList', '@id': pageUrl + '#breadcrumb', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: locale === 'es' ? 'Destinos' : 'Destinations', item: SITE_URL + '/' + locale + '/rutas-magicas' },
+        { '@type': 'ListItem', position: 2, name: viewModel.lakeTitle, item: SITE_URL + '/' + locale + '/rutas-magicas/lago-atitlan' },
+        { '@type': 'ListItem', position: 3, name: viewModel.localizedTitle, item: pageUrl },
+      ] },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-background pb-16 text-foreground">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(townStructuredData).replace(/</g, '\\u003c') }} />
       <section aria-labelledby="nf-town-title" className="relative isolate flex min-h-[440px] overflow-hidden bg-[#101923] text-white sm:min-h-[600px]">
         <Image src={town.cover_image?.trim() || "/images/placeholder.svg"} alt="" fill priority sizes="100vw" className="object-cover object-center" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#08131f] via-[#08131f]/25 to-[#08131f]/65" />
@@ -110,6 +129,10 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
             ),
             discover: (
               <TownDiscoverPanel
+                townName={viewModel.localizedTitle}
+                townSlug={slug}
+                locale={locale}
+                image={town.cover_image?.trim() || "/images/placeholder.svg"}
                 aboutTitle={tTown('about', { name: viewModel.localizedTitle })}
                 fullDescription={viewModel.localizedFull}
                 highlightsTitle={tTown('highlightsTitle')}
@@ -120,6 +143,7 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
             ),
             info: (
               <TownPracticalInfoPanel
+                townName={viewModel.localizedTitle}
                 howToGetTitle={tTown('howToGetTitle')}
                 servicesTitle={tTown('servicesTitle')}
                 atmsTitle={tTown('atmsTitle')}
