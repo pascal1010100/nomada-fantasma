@@ -138,6 +138,15 @@ try {
     await context.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
     const page = await context.newPage();
     await check(locale + " new town map references", async () => {
+      const full = await page.goto(new URL("/" + locale + "/mapa", base).href, { waitUntil: "domcontentloaded" });
+      assert(full?.ok());
+      const directory = page.locator("#map-directory");
+      await directory.waitFor();
+      const seo = await page.locator('script[type="application/ld+json"]').evaluateAll(scripts => scripts.map(s => JSON.parse(s.textContent)).find(s => s["@type"] === "CollectionPage"));
+      assert(seo, "Map directory structured data missing");
+      assert.equal(seo.mainEntity.numberOfItems, await directory.locator("li").count());
+      assert.equal(seo.mainEntity.itemListElement.filter(entry => entry.item.subjectOf).length, 12);
+      assert.equal(await directory.locator('a[href^="https://www.google.com/maps/search/?api=1&query="]').count() >= 12, true);
       for (const [slug, expected] of [["panajachel",4],["san-juan",2],["san-marcos",2],["santiago",2],["santa-cruz",2]]) {
         const response = await page.goto(new URL("/" + locale + "/mapa?town=" + slug, base).href, { waitUntil: "domcontentloaded" });
         assert(response?.ok(), "Map page failed for " + slug);
@@ -146,6 +155,9 @@ try {
         assert.equal(await directory.locator("li").count(), expected, slug + " missing reference points");
         assert.equal(await page.locator("#map-town").inputValue(), slug);
         assert.equal(await directory.locator("h4").count(), 2, slug + " must have dock and bank categories");
+        assert.equal(await directory.locator(`a[href="/${locale}/rutas-magicas/lago-atitlan/${slug}"]`).count(), 1);
+        assert.equal(await page.locator('script[type="application/ld+json"]').count(), 0, "Filtered map must not list hidden places in schema");
+        assert.equal(await page.locator('link[rel=canonical]').getAttribute("href"), "https://nomadafantasma.com/" + locale + "/mapa");
       }
     });
     await context.close();

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useId } from 'react';
-import { Search, MapPin, X, Compass, ArrowUpRight, ChevronDown, ListFilter, Maximize2, Minimize2 } from 'lucide-react';
+import { Search, MapPin, X, Compass, ArrowUpRight, ChevronDown, ListFilter, Maximize2, Minimize2, Bus } from 'lucide-react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useTranslations, useLocale } from 'next-intl';
@@ -123,13 +123,18 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
               <Compass aria-hidden="true" className="h-4 w-4" />{en ? 'Lake Atitlán · Guatemala' : 'Lago de Atitlán · Guatemala'}
             </div>
             <h1 className="text-[clamp(2.15rem,3.5vw,3.65rem)] font-semibold leading-[1.05] tracking-[-0.055em]">
-              {en ? 'Lake Atitlán map' : 'Mapa de Atitlán'}<span className="text-primary">.</span>
+              {en ? 'Lake Atitlán map' : 'Mapa del Lago de Atitlán'}<span className="text-primary">.</span>
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">{en ? 'Find useful places and discover the lake at your own pace.' : 'Encuentra lugares útiles y descubre el lago a tu propio ritmo.'}</p>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">{en ? 'Find boat docks, ATMs and useful places around Lake Atitlán, from Panajachel to San Pedro, San Juan, San Marcos, Santiago and Santa Cruz.' : 'Encuentra muelles, cajeros y lugares útiles alrededor del Lago de Atitlán: Panajachel, San Pedro, San Juan, San Marcos, Santiago y Santa Cruz.'}</p>
           </div>
+          <div className="flex flex-wrap gap-x-4">
           <Link href={`/${locale}/rutas-magicas/lago-atitlan`} className="inline-flex min-h-11 w-fit items-center gap-2 text-sm font-medium text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary hover:underline">
             {en ? 'Explore town guides' : 'Explorar guías de pueblos'}<ArrowUpRight aria-hidden="true" className="h-4 w-4" />
           </Link>
+          <Link href={`/${locale}/shuttles`} className="inline-flex min-h-11 w-fit items-center gap-2 text-sm font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <Bus aria-hidden="true" className="h-4 w-4" />{en ? 'Shuttles around Atitlán' : 'Shuttles en Atitlán'}<ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
+          </div>
         </header>
 
         <section aria-label={t('titleTop')} className="overflow-hidden rounded-[24px] border border-border/80 bg-card shadow-[0_20px_65px_-42px_rgba(0,0,0,.5)]" data-map-panoramic={panoramic ? "true" : "false"}>
