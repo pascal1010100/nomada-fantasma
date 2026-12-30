@@ -6,6 +6,8 @@ export type Category = CategoryKey;
 export type Point = {
   id: string;
   name: string;
+  nameEn?: string; // Editorial translation; preserve the local name for search
+  sourceUrl?: string; // Public cartographic reference for curated points
   category: Category;
   lat: number;
   lng: number;

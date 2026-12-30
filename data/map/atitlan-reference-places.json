@@ -1,0 +1,193 @@
+[
+  {
+    "id": "ref-pana-tzanjuyu",
+    "townSlug": "panajachel",
+    "category": "puerto",
+    "name": "Muelle Tzanjuyú",
+    "nameEn": "Tzanjuyú public dock",
+    "lat": 14.74111,
+    "lng": -91.16345,
+    "sourceUrl": "https://www.openstreetmap.org/node/281853757",
+    "corroboratingSources": [
+      "https://mapcarta.com/N281853757",
+      "https://inguat.gob.gt/images/MapasGT/Digital%20Sexafoliar%20Panajachel%201.pdf"
+    ],
+    "coordinateMethod": "openstreetmap-ferry-terminal",
+    "reviewedDate": "2026-12-30"
+  },
+  {
+    "id": "ref-pana-playa-publica",
+    "townSlug": "panajachel",
+    "category": "puerto",
+    "name": "Muelle Playa Pública",
+    "nameEn": "Playa Pública dock",
+    "lat": 14.7376375,
+    "lng": -91.1605781,
+    "sourceUrl": "https://www.bookaway.com/es/routes/guatemala/panajachel-lake-atitlan/playa-publica-de-panajachel-pier",
+    "corroboratingSources": [
+      "https://inguat.gob.gt/images/MapasGT/Digital%20Sexafoliar%20Panajachel%201.pdf",
+      "https://www.atitlanrestycafe.com/diario/c%C3%B3mo-funcionan-las-lanchas-en-el-lago-atitl%C3%A1n"
+    ],
+    "coordinateMethod": "full-plus-code-766CPRQQ+3Q3",
+    "reviewedDate": "2026-12-30"
+  },
+  {
+    "id": "ref-pana-atm-santander",
+    "townSlug": "panajachel",
+    "category": "banco",
+    "name": "Cajero 5B · Calle Santander",
+    "nameEn": "5B ATM · Calle Santander",
+    "lat": 14.7426625,
+    "lng": -91.1576719,
+    "sourceUrl": "https://www.google.com/maps/search/?api=1&query=ATM+5B+Calle+Santander+Panajachel&query_place_id=ChIJcyN2fuhLiYUR14Qet1PvFk0",
+    "corroboratingSources": [
+      "https://www.atitlanrestycafe.com/en/diario/atms-cash-and-cards-in-panajachel",
+      "https://www.5b.com.gt/cajeros.php"
+    ],
+    "coordinateMethod": "full-plus-code-766CPRVR+3W8",
+    "reviewedDate": "2026-12-30"
+  },
+  {
+    "id": "ref-pana-atm-monte-rey",
+    "townSlug": "panajachel",
+    "category": "banco",
+    "name": "Cajero 5B · Calle Monte Rey",
+    "nameEn": "5B ATM · Calle Monte Rey",
+    "lat": 14.7404125,
+    "lng": -91.1598281,
+    "sourceUrl": "https://www.google.com/maps/search/?api=1&query=Cajero+5B+Calle+Monte+Rey+Panajachel&query_place_id=ChIJh_YVFABLiYURGbrLM2KvHGU",
+    "corroboratingSources": [
+      "https://www.5b.com.gt/cajeros.php"
+    ],
+    "coordinateMethod": "full-plus-code-766CPRRR+537",
+    "reviewedDate": "2026-12-30"
+  },
+  {
+    "id": "ref-san-juan-muelle",
+    "townSlug": "san-juan",
+    "category": "puerto",
+    "name": "Embarcadero de San Juan",
+    "nameEn": "San Juan public dock",
+    "lat": 14.69707,
+    "lng": -91.28312,
+    "sourceUrl": "https://www.openstreetmap.org/node/1981983243",
+    "corroboratingSources": [
+      "https://mapcarta.com/N1981983243",
+      "https://www.sanjuanlalaguna.com.gt/es/articulos/recomendaciones-e-informacion-para-transportarte-via-lacustre-a-san-juan"
+    ],
+    "coordinateMethod": "openstreetmap-ferry-terminal",
+    "reviewedDate": "2026-12-30"
+  },
+  {
+    "id": "ref-san-juan-atm-entrada",
+    "townSlug": "san-juan",
+    "category": "banco",
+    "name": "Cajero 5B · Entrada San Juan",
+    "nameEn": "5B ATM · San Juan entrance",
+    "lat": 14.693717,
+    "lng": -91.2871337,
+    "sourceUrl": "https://gt.near-place.com/atm-5b-mpv7f4q-san-juan-la-laguna",
+    "corroboratingSources": [
+      "https://www.google.com/maps/search/?api=1&query=ATM+5B+Estaci%C3%B3n+San+Juan+San+Juan+La+Laguna&query_place_id=ChIJXWsd_KO1joURwZR1pPvb5qk",
+      "https://www.5b.com.gt/cajeros.php"
+    ],
+    "coordinateMethod": "published-coordinates-and-plus-code",
+    "reviewedDate": "2026-12-30"
+  },
+  {
+    "id": "ref-san-marcos-chinimaya",
+    "townSlug": "san-marcos",
+    "category": "puerto",
+    "name": "Muelle Chinimayá",
+    "nameEn": "Chinimayá public dock",
+    "lat": 14.72139,
+    "lng": -91.25805,
+    "sourceUrl": "https://www.openstreetmap.org/node/1598430669",
+    "corroboratingSources": [
+      "https://mapcarta.com/N1598430669",
+      "https://www.sanjuanlalaguna.com.gt/es/articulos/recomendaciones-e-informacion-para-transportarte-via-lacustre-a-san-juan"
+    ],
+    "coordinateMethod": "openstreetmap-ferry-terminal",
+    "reviewedDate": "2026-12-30"
+  },
+  {
+    "id": "ref-san-marcos-atm",
+    "townSlug": "san-marcos",
+    "category": "banco",
+    "name": "Cajero automático · San Marcos",
+    "nameEn": "ATM · San Marcos",
+    "lat": 14.7248438,
+    "lng": -91.2581139,
+    "sourceUrl": "https://gt.near-place.com/atm-ppfrwqj-san-marcos-la-laguna",
+    "corroboratingSources": [
+      "https://www.google.com/maps/search/?api=1&query=ATM+San+Marcos+La+Laguna&query_place_id=ChIJ3eh9eV20joURTpPV29rTJgI",
+      "https://www.bancopromerica.com.gt/media/770688/agencias_agentes_cajeros5b_banco_promerica.pdf"
+    ],
+    "coordinateMethod": "two-listings-within-6m",
+    "reviewedDate": "2026-12-30"
+  },
+  {
+    "id": "ref-santiago-muelle",
+    "townSlug": "santiago",
+    "category": "puerto",
+    "name": "Muelle Santiago Atitlán",
+    "nameEn": "Santiago Atitlán public dock",
+    "lat": 14.64369,
+    "lng": -91.23004,
+    "sourceUrl": "https://www.openstreetmap.org/node/3733657928",
+    "corroboratingSources": [
+      "https://mapcarta.com/N3733657928",
+      "https://inguat.gob.gt/images/MapasGT/Digital%20Sexafoliar%20Panajachel%201.pdf"
+    ],
+    "coordinateMethod": "openstreetmap-ferry-terminal",
+    "reviewedDate": "2026-12-30"
+  },
+  {
+    "id": "ref-santiago-atm-5b",
+    "townSlug": "santiago",
+    "category": "banco",
+    "name": "Cajero 5B · Santiago",
+    "nameEn": "5B ATM · Santiago",
+    "lat": 14.6374875,
+    "lng": -91.2302031,
+    "sourceUrl": "https://www.google.com/maps/search/?api=1&query=5B+Cajero+Santiago+Atitl%C3%A1n&query_place_id=ChIJvT2qZQDLjoUR0F8fmBpAmmQ",
+    "corroboratingSources": [
+      "https://biashara.cybo.com/GT/santiago-atitl%C3%A1n/asubuhi-ya",
+      "https://www.bancopromerica.com.gt/media/770688/agencias_agentes_cajeros5b_banco_promerica.pdf"
+    ],
+    "coordinateMethod": "full-plus-code-766CJQP9+XWV",
+    "reviewedDate": "2026-12-30"
+  },
+  {
+    "id": "ref-santa-cruz-muelle",
+    "townSlug": "santa-cruz",
+    "category": "puerto",
+    "name": "Muelle Santa Cruz",
+    "nameEn": "Santa Cruz public dock",
+    "lat": 14.74005,
+    "lng": -91.20651,
+    "sourceUrl": "https://www.openstreetmap.org/node/8265872483",
+    "corroboratingSources": [
+      "https://mapcarta.com/N8265872483",
+      "https://www.youtube.com/watch?v=rpIN3yGiJPM"
+    ],
+    "coordinateMethod": "openstreetmap-ferry-terminal",
+    "reviewedDate": "2026-12-30"
+  },
+  {
+    "id": "ref-santa-cruz-atm-cecap",
+    "townSlug": "santa-cruz",
+    "category": "banco",
+    "name": "Cajero 5B · CECAP",
+    "nameEn": "5B ATM · CECAP",
+    "lat": 14.7433537,
+    "lng": -91.2065754,
+    "sourceUrl": "https://gt.near-place.com/atm-5b-calle-principal-santa-cruz-la-laguna",
+    "corroboratingSources": [
+      "https://www.bancopromerica.com.gt/media/770688/agencias_agentes_cajeros5b_banco_promerica.pdf",
+      "https://mapcarta.com/N4762736957"
+    ],
+    "coordinateMethod": "published-coordinates-and-bank-directory",
+    "reviewedDate": "2026-12-30"
+  }
+]

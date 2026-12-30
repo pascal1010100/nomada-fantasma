@@ -132,6 +132,24 @@ try {
       await context.close();
     }
   }
+  // Real curated reference data must render for the new towns without browser DB calls.
+  for (const locale of ["es", "en"]) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+    await context.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
+    const page = await context.newPage();
+    await check(locale + " new town map references", async () => {
+      for (const [slug, expected] of [["panajachel",4],["san-juan",2],["san-marcos",2],["santiago",2],["santa-cruz",2]]) {
+        const response = await page.goto(new URL("/" + locale + "/mapa?town=" + slug, base).href, { waitUntil: "domcontentloaded" });
+        assert(response?.ok(), "Map page failed for " + slug);
+        const directory = page.locator("#map-directory");
+        await directory.waitFor();
+        assert.equal(await directory.locator("li").count(), expected, slug + " missing reference points");
+        assert.equal(await page.locator("#map-town").inputValue(), slug);
+        assert.equal(await directory.locator("h4").count(), 2, slug + " must have dock and bank categories");
+      }
+    });
+    await context.close();
+  }
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
   await context.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
   const page = await context.newPage();

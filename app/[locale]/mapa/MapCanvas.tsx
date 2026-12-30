@@ -201,8 +201,8 @@ export default function MapCanvas({
     if (typeof tm.has === 'function' && tm.has(key)) {
       return tm(key);
     }
-    return point.name;
-  }, [tm]);
+    return locale === 'en' ? point.nameEn || point.name : point.name;
+  }, [tm, locale]);
   const getCategoryLabel = React.useCallback((key: string) => {
     try {
       return t(`categories.${key}`);
@@ -373,6 +373,7 @@ export default function MapCanvas({
                       {t('legend.category')}: <span className="font-medium">{categoryLabel}</span>
                     </div>
                     {explorer && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-[#087c95] dark:text-sky-300 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{locale === 'es' ? 'Abrir ubicación' : 'Open location'} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></a>}
+                    {explorer && p.sourceUrl && <a href={p.sourceUrl} target="_blank" rel="noopener noreferrer" className="block min-h-11 text-xs font-medium text-[#087c95] dark:text-sky-300 hover:underline">{locale === 'es' ? 'Fuente cartográfica' : 'Location source'}</a>}
                     {p.townSlug && (
                       <Link
                         href={`/${locale}/rutas-magicas/lago-atitlan/${p.townSlug}`}
