@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import { Menu, X, Map, MessageCircle, Home, ChevronRight, Ghost, Compass, Info, Bus } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import ThemeToggle from "../ui/ThemeToggle";
+import InstagramLink from "../ui/InstagramLink";
 import LanguageSwitcher from "../LanguageSwitcher";
 import { useTranslations, useLocale } from "next-intl";
 import { buttonClassNames } from "../ui/Button";
@@ -236,8 +237,9 @@ export default function Navbar() {
                     );
                   })}
                 </ul>
-                <div className="mt-auto border-t border-border/70 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-xs text-muted-foreground">
-                  © {new Date().getFullYear()} {t("brandName")}
+                <div className="mt-auto flex shrink-0 flex-col gap-3 border-t border-border/70 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-xs text-muted-foreground" data-mobile-menu-footer>
+                  <InstagramLink locale={locale} className="w-full justify-start rounded-xl" onClick={() => setOpen(false)} />
+                  <span>© {new Date().getFullYear()} {t("brandName")}</span>
                 </div>
               </nav>
             </motion.div>
