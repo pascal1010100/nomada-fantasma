@@ -147,6 +147,16 @@ try {
       assert.equal(seo.mainEntity.numberOfItems, await directory.locator("li").count());
       assert.equal(seo.mainEntity.itemListElement.filter(entry => entry.item.subjectOf).length, 12);
       assert.equal(await directory.locator('a[href^="https://www.google.com/maps/search/?api=1&query="]').count() >= 12, true);
+      const ghost = page.locator("[data-map-controls]").getByRole("button", { name: /Modo Fantasma|Ghost Mode/ });
+      await ghost.waitFor();
+      assert.equal(await directory.locator('[data-ghost-point]').count(), 0);
+      await ghost.click();
+      await page.waitForFunction(() => document.querySelectorAll('#map-directory [data-ghost-point="true"]').length === 4);
+      assert.equal(await directory.locator('[data-ghost-point] a[href^="https://www.google.com/maps"]').count(), 0, "Restricted references must not offer directions");
+      assert.equal(await directory.locator('[data-ghost-point] a').count(), 4, "Each reference needs its source");
+      assert.equal(await directory.locator('[data-ghost-point]').filter({ hasText: /Isla de los Gatos/ }).count(), 1);
+      await ghost.click();
+      await page.waitForFunction(() => document.querySelectorAll('#map-directory [data-ghost-point]').length === 0);
       for (const [slug, expected] of [["panajachel",4],["san-juan",2],["san-marcos",2],["santiago",2],["santa-cruz",2]]) {
         const response = await page.goto(new URL("/" + locale + "/mapa?town=" + slug, base).href, { waitUntil: "domcontentloaded" });
         assert(response?.ok(), "Map page failed for " + slug);
@@ -384,6 +394,10 @@ try {
           assert.equal(await panorama.getAttribute("aria-pressed"), "false");
           await p.waitForFunction(height => Math.abs(document.getElementById("map-viewport").getBoundingClientRect().height - height) < 2, normalHeight, { timeout: 10000 });
           assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Map page overflows");
+          if (touch) {
+            assert(await p.locator('#map-directory a[href="#map-viewport"]').isVisible(), "Missing mobile return to map shortcut");
+            assert(await p.evaluate(() => document.getElementById("map-viewport").getBoundingClientRect().height >= 350), "Mobile map too short");
+          }
           for (const button of await controls.locator("button").all()) {
             assert(await button.evaluate(el => { const r = el.getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }), "Control below 44px");
           }
@@ -412,7 +426,11 @@ try {
           await waitMarkers(2);
           await ghost.click();
           assert.equal(await ghost.getAttribute("aria-pressed"), "true");
+          await waitMarkers(4);
+          assert.equal(await directory.locator('[data-ghost-point]').count(), 2);
+          assert.equal(await directory.locator('[data-ghost-point] a[href^="https://www.google.com/maps"]').count(), 0);
           await ghost.click();
+          await waitMarkers(2);
           const search = p.getByRole("searchbox");
           if (touch) {
             assert(await search.evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16), "Mobile search font below 16px");
@@ -420,7 +438,7 @@ try {
           await search.fill("QA Dock");
           await waitMarkers(1);
           assert.equal(await directory.locator("li").count(), 1, "Directory must share the map search");
-          assert.equal((await directory.locator("li").textContent()).trim(), "QA Dock");
+          assert.equal((await directory.locator("li").getByRole("button", { name: "QA Dock", exact: true }).textContent()).trim(), "QA Dock");
           const clear = p.getByRole("button", { name: locale === "es" ? "Limpiar búsqueda" : "Clear search", exact: true });
           await clear.click();
           assert.equal(await search.inputValue(), "");

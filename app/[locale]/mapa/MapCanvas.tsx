@@ -366,14 +366,18 @@ export default function MapCanvas({
                 <Tooltip direction="top" offset={[0, -6]} opacity={0.95}>
                   {getPointName(p)}
                 </Tooltip>
-                <Popup className="nf-place-popup" maxWidth={touch ? 180 : 220} autoPanPaddingTopLeft={[68, 12]} autoPanPaddingBottomRight={[12, touch ? 76 : 36]}>
+                <Popup className="nf-place-popup" maxHeight={p.isGhost ? (touch ? 195 : 270) : undefined} maxWidth={touch ? 200 : 240} autoPanPaddingTopLeft={[68, 12]} autoPanPaddingBottomRight={[12, touch ? 76 : 36]}>
                   <div className="min-w-[140px] space-y-2 py-1 pr-2">
                     <div className="text-base font-semibold leading-tight">{getPointName(p)}</div>
                     <div className="text-xs opacity-80">
                       {t('legend.category')}: <span className="font-medium">{categoryLabel}</span>
                     </div>
-                    {explorer && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-[#087c95] dark:text-sky-300 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{locale === 'es' ? 'Abrir ubicación' : 'Open location'} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></a>}
-                    {explorer && p.sourceUrl && <a href={p.sourceUrl} target="_blank" rel="noopener noreferrer" className="block min-h-11 text-xs font-medium text-[#087c95] dark:text-sky-300 hover:underline">{locale === 'es' ? 'Fuente cartográfica' : 'Location source'}</a>}
+                    {p.isGhost && <div className="space-y-1 rounded-lg border border-purple-500/30 bg-purple-500/10 p-2 text-xs leading-relaxed text-purple-900 dark:text-purple-100">
+                      <div className="font-semibold">{locale === 'es' ? 'Modo Fantasma · Referencia' : 'Ghost Mode · Reference'}</div>
+                      {p.accessNote && <p>{locale === 'en' ? p.accessNote.en : p.accessNote.es}</p>}
+                    </div>}
+                    {explorer && !p.referenceOnly && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-[#087c95] dark:text-sky-300 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{locale === 'es' ? 'Abrir ubicación' : 'Open location'} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></a>}
+                    {explorer && p.sourceUrl && <a href={p.sourceUrl} target="_blank" rel="noopener noreferrer" className="block min-h-11 text-xs font-medium text-[#087c95] dark:text-sky-300 hover:underline">{p.isGhost ? (locale === 'es' ? 'Fuente de información' : 'Information source') : (locale === 'es' ? 'Fuente cartográfica' : 'Location source')}</a>}
                     {p.townSlug && (
                       <Link
                         href={`/${locale}/rutas-magicas/lago-atitlan/${p.townSlug}`}
@@ -426,6 +430,7 @@ export default function MapCanvas({
       {!hideControls && (
         <MapControls
           compact={compact}
+          mobile={touch && explorer && !compact}
           onZoomIn={zoomIn}
           onZoomOut={zoomOut}
           onLocate={locate}
@@ -443,7 +448,7 @@ export default function MapCanvas({
           data-map-gesture-toggle
           onClick={() => setMoveMap(value => !value)}
           title={moveMap ? t("touch.releaseHint") : t("touch.moveHint")}
-          className={`absolute bottom-20 left-1/2 z-[35] inline-flex min-h-[44px] -translate-x-1/2 whitespace-nowrap items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${moveMap ? "border-primary bg-card text-primary" : "border-border/80 bg-card text-foreground"}`}
+          className={`absolute bottom-12 left-1/2 z-[35] inline-flex min-h-[44px] -translate-x-1/2 whitespace-nowrap items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${moveMap ? "border-primary bg-card text-primary" : "border-border/80 bg-card text-foreground"}`}
         >
           {moveMap ? <LockOpen aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Hand aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />}
           {moveMap ? t("touch.release") : t("touch.move")}

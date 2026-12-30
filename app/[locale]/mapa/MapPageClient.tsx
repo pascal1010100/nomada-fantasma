@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useId } from 'react';
-import { Search, MapPin, X, Compass, ArrowUpRight, ChevronDown, ListFilter, Maximize2, Minimize2, Bus } from 'lucide-react';
+import { Search, MapPin, X, Compass, ArrowUpRight, ChevronDown, ListFilter, Maximize2, Minimize2, Bus, Ghost } from 'lucide-react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useTranslations, useLocale } from 'next-intl';
@@ -14,7 +14,7 @@ import { atitlanTowns } from '../rutas-magicas/lago-atitlan/data';
 
 function MapLoading() {
   const t = useTranslations('Map');
-  return <div role="status" className="grid h-[56svh] min-h-[420px] sm:h-[62vh] w-full place-items-center bg-muted/40 text-sm text-muted-foreground">{t('locating')}</div>;
+  return <div role="status" className="nf-map-standard-height grid w-full place-items-center bg-muted/40 text-sm text-muted-foreground">{t('locating')}</div>;
 }
 
 const MapClient = dynamic(() => import('./MapClient'), {
@@ -59,7 +59,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
   const [modes, setModes] = useState({ ghost: false, nomad: false });
   const [selectedPointId, setSelectedPointId] = useState<string>();
   const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
-  const { activeCats } = useMapControls();
+  const { activeCats, toggleCat } = useMapControls();
   const tRoutes = useTranslations('Data.routes');
   const microRoute = searchParams?.get('microRoute') ?? null;
   const routeTown = microRoute ? atitlanTowns.find(town => town.microRoutes.some(route => route.id === microRoute)) : undefined;
@@ -88,8 +88,14 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
     }
   };
   const selectPoint = (id: string) => { setSelectedPointId(id); setFocusRequest(null); };
-  const toggleMode = (mode: 'ghost' | 'nomad') => setModes(prev => ({ ...prev, [mode]: !prev[mode] }));
-  const totalCount = basePoints.length;
+  const toggleMode = (mode: 'ghost' | 'nomad') => {
+    if (mode === 'ghost' && !modes.ghost && !activeCats.has('landmark')) toggleCat('landmark');
+    setModes(prev => mode === 'ghost'
+      ? { ghost: !prev.ghost, nomad: false }
+      : { ghost: false, nomad: !prev.nomad });
+  };
+  const totalCount = basePoints.filter(point => !point.isGhost || modes.ghost).length;
+  const ghostCount = basePoints.filter(point => point.isGhost).length;
   const visibleCount = points.length;
   const unavailable = catalog.status === 'unavailable' && totalCount === 0;
   const selectedTown = selectedSlug && tRoutes.has(`${selectedSlug}.title`) ? tRoutes(`${selectedSlug}.title`) : atitlanTowns.find(town => town.slug === selectedSlug)?.title;
@@ -116,18 +122,18 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
   return (
     <div className="relative isolate min-h-screen bg-background text-foreground">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[460px] bg-[radial-gradient(ellipse_at_75%_0%,hsl(var(--primary)/0.10),transparent_65%)]" />
-      <div className="nf-page-safe-loose mx-auto max-w-[1680px] px-3 pb-16 sm:px-6 lg:px-8">
-        <header className="mb-5 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+      <div className="nf-map-page mx-auto max-w-[1680px] px-2 pb-10 sm:px-6 sm:pb-16 lg:px-8">
+        <header className="mb-3 flex flex-col gap-1 px-2 sm:mb-5 sm:gap-2 sm:px-0 md:flex-row md:items-end md:justify-between">
           <div className="max-w-3xl">
-            <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-primary">
+            <div className="mb-1 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-primary sm:mb-2 sm:text-xs">
               <Compass aria-hidden="true" className="h-4 w-4" />{en ? 'Lake Atitlán · Guatemala' : 'Lago de Atitlán · Guatemala'}
             </div>
-            <h1 className="text-[clamp(2.15rem,3.5vw,3.65rem)] font-semibold leading-[1.05] tracking-[-0.055em]">
+            <h1 className="text-[clamp(1.75rem,6.5vw,2.15rem)] font-semibold leading-[1.08] tracking-[-0.045em] sm:text-[clamp(2.15rem,3.5vw,3.65rem)]">
               {en ? 'Lake Atitlán map' : 'Mapa del Lago de Atitlán'}<span className="text-primary">.</span>
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">{en ? 'Find boat docks, ATMs and useful places around Lake Atitlán, from Panajachel to San Pedro, San Juan, San Marcos, Santiago and Santa Cruz.' : 'Encuentra muelles, cajeros y lugares útiles alrededor del Lago de Atitlán: Panajachel, San Pedro, San Juan, San Marcos, Santiago y Santa Cruz.'}</p>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground sm:mt-2 sm:text-base">{en ? 'Boat docks, ATMs and useful places in the towns around Lake Atitlán.' : 'Muelles, cajeros y lugares útiles de los pueblos del Lago de Atitlán.'}</p>
           </div>
-          <div className="flex flex-wrap gap-x-4">
+          <div className="hidden flex-wrap gap-x-4 sm:flex">
           <Link href={`/${locale}/rutas-magicas/lago-atitlan`} className="inline-flex min-h-11 w-fit items-center gap-2 text-sm font-medium text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary hover:underline">
             {en ? 'Explore town guides' : 'Explorar guías de pueblos'}<ArrowUpRight aria-hidden="true" className="h-4 w-4" />
           </Link>
@@ -137,10 +143,10 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
           </div>
         </header>
 
-        <section aria-label={t('titleTop')} className="overflow-hidden rounded-[24px] border border-border/80 bg-card shadow-[0_20px_65px_-42px_rgba(0,0,0,.5)]" data-map-panoramic={panoramic ? "true" : "false"}>
-          <div className="flex flex-col gap-3 border-b border-border/70 p-3 sm:p-4 lg:flex-row lg:items-center">
+        <section aria-label={t('titleTop')} className="overflow-clip rounded-[18px] sm:rounded-[24px] border border-border/80 bg-card shadow-[0_20px_65px_-42px_rgba(0,0,0,.5)]" data-map-panoramic={panoramic ? "true" : "false"}>
+          <div className="flex flex-col gap-2 border-b border-border/70 p-2.5 sm:gap-3 sm:p-4 lg:flex-row lg:items-center">
             <MapSearch searchQuery={searchQuery} onSearchChange={setSearchQuery} />
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:flex-wrap lg:ml-auto">
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-1.5 sm:flex sm:flex-wrap sm:gap-2 lg:ml-auto">
               <div className="relative min-w-0 flex-1 lg:flex-none">
                 <label className="sr-only" htmlFor="map-town">{en ? 'Town' : 'Pueblo'}</label>
                 <select id="map-town" value={selectedSlug} onChange={e => changeTown(e.target.value)}
@@ -150,7 +156,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
                 </select>
                 <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               </div>
-              <div role="status" className="flex min-h-11 items-center gap-2 rounded-xl border border-border/70 px-3 text-xs font-medium text-muted-foreground sm:text-sm">
+              <div role="status" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border/70 px-2 text-xs font-medium text-muted-foreground sm:justify-start sm:gap-2 sm:px-3 sm:text-sm">
                 <MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
                 {unavailable ? (en ? 'Unavailable' : 'No disponible') : `${visibleCount} / ${totalCount} ${t('stats.places')}`}
               </div>
@@ -158,9 +164,17 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
                 {panoramic ? <Minimize2 aria-hidden="true" className="h-4 w-4" /> : <Maximize2 aria-hidden="true" className="h-4 w-4" />}
                 <span>{panoramic ? (en ? 'Standard view' : 'Vista estándar') : (en ? 'Panoramic' : 'Panorámica')}</span>
               </button>
-              {visibleCount > 0 && <a href="#map-directory" className="inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-medium text-primary hover:underline lg:hidden"><ListFilter className="h-4 w-4" aria-hidden="true"/>{en ? 'List' : 'Listado'}</a>}
+              {visibleCount > 0 && <a href="#map-directory" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-background/70 px-2 text-sm font-medium text-primary hover:underline lg:hidden"><ListFilter className="h-4 w-4" aria-hidden="true"/>{en ? 'List' : 'Listado'}</a>}
             </div>
           </div>
+          {(ghostCount > 0 || modes.ghost) && <div className={`flex items-start gap-2 border-b px-3 py-2 text-xs leading-relaxed sm:px-4 sm:py-3 sm:text-sm ${modes.ghost ? 'border-purple-500/30 bg-purple-500/10 text-purple-800 dark:text-purple-200' : 'border-border/70 text-muted-foreground'}`}>
+            <Ghost className="mt-0.5 h-4 w-4 shrink-0 text-purple-500" aria-hidden="true" />
+            <p role="status" className="flex-1">{modes.ghost
+              ? (ghostCount === 0 ? (en ? 'No hidden places listed in this town yet.' : 'Aún no hay rincones registrados en este pueblo.')
+                : (en ? 'Purple pins are exploration references, not confirmed access routes.' : 'Los puntos morados son referencias, no rutas de acceso confirmadas.'))
+              : (en ? `${ghostCount} hidden places to discover.` : `${ghostCount} rincones por descubrir.`)}</p>
+            <button type="button" onClick={() => toggleMode('ghost')} aria-pressed={modes.ghost} className="min-h-11 -my-2 shrink-0 rounded-lg px-2 font-semibold text-purple-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary dark:text-purple-200 sm:-my-3">{modes.ghost ? (en ? 'Hide' : 'Ocultar') : (en ? 'Discover' : 'Descubrir')}</button>
+          </div>}
           {selectedTown && <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-primary/5 px-4 py-2 sm:px-5">
             <div className="min-w-0"><p className="text-sm font-semibold">{selectedTown}</p>{routeTitle && <p className="text-xs text-muted-foreground">{en ? 'Walking route' : routeTitle}</p>}</div>
             <div className="flex flex-wrap items-center gap-3">{microRoute && <button type="button" onClick={() => changeTown(selectedSlug)} className="min-h-11 text-sm text-muted-foreground hover:text-primary">{en ? 'All town places' : 'Todos los lugares del pueblo'}</button>}<Link href={`/${locale}/rutas-magicas/lago-atitlan/${selectedSlug}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline">
@@ -183,6 +197,10 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
             </Link>
           </div>
         </section>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:hidden">
+          <Link href={`/${locale}/rutas-magicas/lago-atitlan`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-2 text-center text-xs font-medium text-primary hover:underline"><Compass aria-hidden="true" className="h-4 w-4 shrink-0" />{en ? 'Town guides' : 'Guías de pueblos'}</Link>
+          <Link href={`/${locale}/shuttles`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-2 text-center text-xs font-medium text-primary hover:underline"><Bus aria-hidden="true" className="h-4 w-4 shrink-0" />{en ? 'Shuttles' : 'Shuttles'}</Link>
+        </div>
       </div>
     </div>
   );

@@ -1780,7 +1780,12 @@ html { scroll-padding-top: calc(var(--nf-page-top) + 12px); }
 
 
 /* Atitlán explorer: the map is the primary canvas, not a decorative card. */
+.nf-map-page { padding-top: var(--nf-page-top-loose); }
 .nf-map-standard-height { height: 56svh; min-height: 420px; }
+@media (max-width: 639px) {
+  .nf-map-page { padding-top: var(--nf-page-top); }
+  .nf-map-standard-height { height: clamp(360px, 54svh, 500px); min-height: 360px; }
+}
 .nf-map-panoramic-height { height: 74svh; min-height: 420px; }
 @media (min-width: 1024px) {
   .nf-map-standard-height, .nf-map-directory-standard {

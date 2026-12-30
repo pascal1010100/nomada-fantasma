@@ -1,3 +1,4 @@
+import ghostRecords from '@/data/map/atitlan-ghost-places.json';
 import records from '@/data/map/atitlan-reference-places.json';
 import type { Point } from '../points';
 import { getCanonicalTownSlug } from '../../rutas-magicas/lib/townSlugs';
@@ -12,6 +13,12 @@ const referencePoints: readonly Point[] = records.map(record => ({
     lat: record.lat,
     lng: record.lng,
     sourceUrl: record.sourceUrl,
+}));
+
+const ghostPoints: readonly Point[] = ghostRecords.map(record => ({
+    id: record.id, townSlug: record.townSlug, category: 'landmark',
+    name: record.name, nameEn: record.nameEn, lat: record.lat, lng: record.lng,
+    sourceUrl: record.sourceUrl, isGhost: true, referenceOnly: true, accessNote: record.accessNote,
 }));
 
 const normalizedName = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -30,6 +37,16 @@ function sameLocation(a: Point, b: Point): boolean {
 export function mergeReferencePlaces(databasePoints: readonly Point[]): Point[] {
     const result = [...databasePoints];
     for (const point of referencePoints) {
+        if (!result.some(existing => sameLocation(existing, point))) result.push(point);
+    }
+    return result;
+}
+
+// Keep optional exploration references separate from practical places. They are
+// hidden in the ordinary map and absent from the indexable schema directory.
+export function mergeGhostPlaces(points: readonly Point[]): Point[] {
+    const result = [...points];
+    for (const point of ghostPoints) {
         if (!result.some(existing => sameLocation(existing, point))) result.push(point);
     }
     return result;

@@ -12,6 +12,8 @@ export type Point = {
   lat: number;
   lng: number;
   isGhost?: boolean;
+  referenceOnly?: boolean; // Do not offer directions to an unverified or restricted access point
+  accessNote?: { es: string; en: string };
   townSlug?: string; // Link to town detail page
 };
 
