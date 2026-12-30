@@ -1,4 +1,4 @@
-import { localizedMetadata } from '@/app/lib/seo';
+import { brandJsonLd, localizedMetadata } from '@/app/lib/seo';
 // app/page.tsx
 import Hero from "../components/Hero";
 import HomeConversionSections from "../components/HomeConversionSections";
@@ -14,6 +14,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const { locale } = await params;
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: brandJsonLd() }} />
       <Hero />
       <HomeConversionSections locale={locale} />
     </>
