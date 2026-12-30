@@ -1,8 +1,7 @@
 import { ArrowUpRight, Instagram } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 
-const INSTAGRAM_HANDLE = "@nomadafantasma.gt";
-const INSTAGRAM_URL = "https://www.instagram.com/nomadafantasma.gt/";
+import { INSTAGRAM_HANDLE, INSTAGRAM_PROFILE_URL } from "@/app/lib/seo";
 
 type InstagramLinkProps = {
   locale: string;
@@ -26,7 +25,7 @@ export default function InstagramLink({ locale, variant = "label", className, on
   };
 
   return (
-    <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} onClick={onClick} className={cn(styles[variant], focus, shared, className)}>
+    <a href={INSTAGRAM_PROFILE_URL} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} onClick={onClick} className={cn(styles[variant], focus, shared, className)}>
       <Instagram aria-hidden="true" className={variant === "contact" ? "h-5 w-5 shrink-0 text-primary" : "h-[18px] w-[18px] shrink-0"} />
       {variant === "label" && <span>{text}</span>}
       {variant === "contact" && <>
