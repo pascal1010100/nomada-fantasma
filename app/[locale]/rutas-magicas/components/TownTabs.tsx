@@ -87,7 +87,7 @@ export default function TownTabs({ panels, defaultTabId = 'discover', town }: To
         <div key={id} id={uid + '-panel-' + id} role="tabpanel" aria-labelledby={uid + '-' + id}
           hidden={activeTab !== id} tabIndex={activeTab === id ? 0 : -1}
           className="min-w-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
-          {activeTab === id ? panels[id] : null}
+          {panels[id]}
         </div>
       ))}
     </div>
