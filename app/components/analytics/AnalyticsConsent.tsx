@@ -52,6 +52,7 @@ export default function AnalyticsConsent({ locale, mode }: { locale: string; mod
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                 {es ? 'Usamos Google Analytics de manera opcional para entender qué rutas se visitan y qué consultas se completan. Solo se activa con tu permiso; no enviamos datos de contacto ni detalles privados de tus reservas. Puedes cambiar tu elección cuando quieras.' : 'We optionally use Google Analytics to understand which routes people visit and which inquiries are completed. It runs only with your permission; we do not send contact details or private booking information. Change your choice at any time.'}
             </p>
+            <a className="mt-2 block text-xs text-primary underline underline-offset-2" href={`/${locale}/privacidad`}>{es ? "Política de privacidad" : "Privacy policy"}</a>
             <a className="mt-2 block text-xs text-primary underline underline-offset-2" href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">{es ? 'Cómo Google utiliza estos datos' : 'How Google uses this data'}</a>
             <div className="mt-3 flex gap-2">
                 <button type="button" className="min-h-11 flex-1 rounded-full border border-border px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={() => choose('denied')}>{es ? 'No permitir' : 'Decline'}</button>

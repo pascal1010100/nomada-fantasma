@@ -7,7 +7,7 @@ export const PREFERENCES_EVENT = 'nf:analytics-preferences';
 export type AnalyticsMode = 'production' | 'preview' | 'off';
 export type Consent = 'granted' | 'denied';
 
-const publicSections = new Set(['', 'shuttles', 'contacto', 'mapa', 'sobre-nosotros', 'rutas-magicas', 'rutas-magicas/lago-atitlan']);
+const publicSections = new Set(['', 'shuttles', 'contacto', 'mapa', 'sobre-nosotros', 'rutas-magicas', 'rutas-magicas/lago-atitlan', 'privacidad']);
 const shuttleSlugs = new Set([
     'antigua-guatemala-to-ciudad-de-guatemala-aeropuerto',
     'chichicastenango-market-to-antigua-guatemala', 'chichicastenango-market-to-quetzaltenango-xela',
@@ -96,7 +96,7 @@ export function configurePublicAnalytics(nextMode: AnalyticsMode, pathname: stri
         initialized = true;
         command('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
         command('js', new Date());
-        command('config', GA_ID, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false, page_location: pageLocation(path), page_referrer: safeReferrer() });
+        command('config', GA_ID, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false, page_location: pageLocation(path), page_referrer: safeReferrer(), page_title: 'Nómada Fantasma' });
         if (canSend) {
             const script = document.createElement('script');
             script.id = 'nf-google-analytics';
@@ -107,7 +107,7 @@ export function configurePublicAnalytics(nextMode: AnalyticsMode, pathname: stri
     }
     if (lastPath !== path) {
         lastPath = path;
-        command('set', { page_location: pageLocation(path), page_referrer: safeReferrer() });
+        command('set', { page_location: pageLocation(path), page_referrer: safeReferrer(), page_title: 'Nómada Fantasma' });
         command('event', 'page_view', { page_location: pageLocation(path), page_referrer: safeReferrer(), page_title: 'Nómada Fantasma' });
     }
 }

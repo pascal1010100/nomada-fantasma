@@ -15,6 +15,7 @@ export default async function Footer({ locale }: { locale: string }) {
     { href: "/mapa", label: nav("map") },
     { href: "/sobre-nosotros", label: nav("about") },
     { href: "/contacto", label: t("contact") },
+    { href: "/privacidad", label: locale === "es" ? "Privacidad" : "Privacy" },
   ];
 
   return (
