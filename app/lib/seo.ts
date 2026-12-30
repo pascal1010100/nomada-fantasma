@@ -2,6 +2,43 @@ import type { Metadata } from 'next';
 
 export const SITE_URL = 'https://nomadafantasma.com';
 export const BRAND_SOCIAL_IMAGE = '/social/nomada-fantasma-v2.jpg';
+export const INSTAGRAM_HANDLE = '@nomadafantasma.gt';
+export const INSTAGRAM_PROFILE_URL = 'https://www.instagram.com/nomadafantasma.gt/';
+
+/** Both localized homepages describe the same brand and site, not separate entities. */
+export function brandStructuredData() {
+    const organizationId = `${SITE_URL}/#organization`;
+    return {
+        '@context': 'https://schema.org',
+        '@graph': [
+            {
+                '@type': 'Organization',
+                '@id': organizationId,
+                name: 'Nómada Fantasma',
+                url: SITE_URL,
+                logo: {
+                    '@type': 'ImageObject',
+                    url: `${SITE_URL}/brand/logo.png`,
+                    width: 1024,
+                    height: 1024,
+                },
+                sameAs: [INSTAGRAM_PROFILE_URL],
+            },
+            {
+                '@type': 'WebSite',
+                '@id': `${SITE_URL}/#website`,
+                name: 'Nómada Fantasma',
+                url: SITE_URL,
+                inLanguage: ['es', 'en'],
+                publisher: { '@id': organizationId },
+            },
+        ],
+    };
+}
+
+export function brandJsonLd() {
+    return JSON.stringify(brandStructuredData()).replace(/</g, '\\u003c');
+}
 
 type SocialOptions = {
     title?: string;

@@ -3,6 +3,7 @@ import { ArrowUpRight, Ghost, Mail, MapPin, MessageCircle } from "lucide-react";
 import { CONTACT_INFO } from "@/app/lib/constants";
 import { getTranslations } from "next-intl/server";
 import { AnalyticsPreferencesButton } from "../analytics/AnalyticsConsent";
+import InstagramLink from "../ui/InstagramLink";
 
 export default async function Footer({ locale }: { locale: string }) {
   const [t, nav] = await Promise.all([
@@ -48,7 +49,7 @@ export default async function Footer({ locale }: { locale: string }) {
                 </li>
               ))}
             </ul>
-          </nav><a href={CONTACT_INFO.whatsappLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary/25 px-4 text-sm font-medium text-primary transition-colors hover:bg-primary/10"><MessageCircle aria-hidden="true" className="h-4 w-4"/>{locale === "es" ? "Habla con nosotros" : "Talk to us"}</a></div>
+          </nav><a href={CONTACT_INFO.whatsappLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary/25 px-4 text-sm font-medium text-primary transition-colors hover:bg-primary/10"><MessageCircle aria-hidden="true" className="h-4 w-4"/>{locale === "es" ? "Habla con nosotros" : "Talk to us"}</a><InstagramLink locale={locale} /></div>
         </div>
         <div className="relative mt-8 flex flex-col gap-3 border-t border-border/70 pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>{t("rights", { year: new Date().getFullYear() })}</span>

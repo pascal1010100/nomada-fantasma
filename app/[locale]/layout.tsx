@@ -22,6 +22,10 @@ export const metadata: Metadata = {
   description: siteDescription,
   keywords: ["Atitlan", "San Pedro", "tours", "guias locales", "shuttles", "experiencias"],
   manifest: "/site.webmanifest",
+  // Public ownership proof for the Nómada Fantasma Meta business portfolio.
+  other: {
+    "facebook-domain-verification": "gilj1pf74uxq5mvurj6ty5l4xbrprk",
+  },
   icons: {
     apple: [
       { url: "/apple-touch-icon.png?v=20260323", sizes: "180x180", type: "image/png" },

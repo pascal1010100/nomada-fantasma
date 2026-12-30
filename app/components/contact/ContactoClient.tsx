@@ -5,6 +5,7 @@ import { useLocale,useTranslations } from "next-intl";
 import { motion,useReducedMotion } from "framer-motion";
 import { ArrowUpRight,Mail,MessageCircle,MapPin,Compass } from "lucide-react";
 import { CONTACT_INFO } from "@/app/lib/constants";
+import InstagramLink from "../ui/InstagramLink";
 import { useState } from "react";
 
 export default function ContactoClient({ initialMessage = '' }: { initialMessage?: string }){
@@ -40,6 +41,6 @@ export default function ContactoClient({ initialMessage = '' }: { initialMessage
  <a href={`mailto:${CONTACT_INFO.email}`} className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-primary"><Mail size={17}/>{CONTACT_INFO.email}</a>
  </div>
  </section>
- <section className="grid gap-8 py-16 lg:grid-cols-[1fr_1fr] lg:px-12 lg:py-24"><div><span className="text-xs uppercase tracking-[.2em] text-primary">Nómada Fantasma</span><h2 className="mt-5 text-4xl font-semibold tracking-[-.045em]">{es?"Conecta con el territorio.":"Connect with the territory."}</h2></div><div className="divide-y divide-border border-y border-border"><Link href={`/${locale}/mapa`} className="flex min-h-20 items-center gap-4 py-4"><MapPin className="text-primary"/><div className="flex-1"><h3 className="font-semibold">{t("cardVisit.action")}</h3><p className="text-sm text-muted-foreground">{t("cardVisit.desc")}</p></div><ArrowUpRight size={18}/></Link><a href={`mailto:${CONTACT_INFO.email}`} className="flex min-h-20 items-center gap-4 py-4"><Mail className="text-primary"/><div className="flex-1"><h3 className="font-semibold">{t("cardMail.title")}</h3><p className="text-sm text-muted-foreground">{CONTACT_INFO.email}</p></div><ArrowUpRight size={18}/></a></div></section>
+ <section className="grid gap-8 py-16 lg:grid-cols-[1fr_1fr] lg:px-12 lg:py-24"><div><span className="text-xs uppercase tracking-[.2em] text-primary">Nómada Fantasma</span><h2 className="mt-5 text-4xl font-semibold tracking-[-.045em]">{es?"Conecta con el territorio.":"Connect with the territory."}</h2></div><div className="divide-y divide-border border-y border-border"><Link href={`/${locale}/mapa`} className="flex min-h-20 items-center gap-4 py-4"><MapPin className="text-primary"/><div className="flex-1"><h3 className="font-semibold">{t("cardVisit.action")}</h3><p className="text-sm text-muted-foreground">{t("cardVisit.desc")}</p></div><ArrowUpRight size={18}/></Link><a href={`mailto:${CONTACT_INFO.email}`} className="flex min-h-20 items-center gap-4 py-4"><Mail className="text-primary"/><div className="flex-1"><h3 className="font-semibold">{t("cardMail.title")}</h3><p className="text-sm text-muted-foreground">{CONTACT_INFO.email}</p></div><ArrowUpRight size={18}/></a><InstagramLink locale={locale} variant="contact" /></div></section>
  </div>;
 }
