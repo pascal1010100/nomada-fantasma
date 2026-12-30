@@ -173,11 +173,15 @@ export default function Hero() {
               </span>
             </h1>
 
+            <p className="mx-auto mt-4 text-lg font-medium tracking-wide text-foreground sm:mt-5 sm:text-2xl">
+              {locale === "es" ? "Explora más allá" : "Explore Beyond"}
+            </p>
+
             <motion.p
               initial={reduce ? false : { y: 6 }}
               animate={{ y: 0 }}
               transition={{ duration: reduce ? 0 : 0.55, ease: EASE }}
-              className="mx-auto mt-5 max-w-[38rem] text-pretty text-base font-normal leading-[1.65] text-foreground/85 sm:mt-6 sm:text-lg"
+              className="mx-auto mt-3 max-w-[38rem] text-pretty text-base font-normal leading-[1.65] text-foreground/85 sm:mt-4 sm:text-lg"
             >
               {t("description")}
             </motion.p>
