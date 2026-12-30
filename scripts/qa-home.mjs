@@ -11,7 +11,7 @@ const base = new URL(process.env.NF_QA_BASE_URL || "http://127.0.0.1:3100");
 assert(["127.0.0.1", "localhost"].includes(base.hostname), "QA is local-only");
 const output = process.env.NF_QA_OUTPUT || "test-results/home";
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, args: ["--enable-unsafe-swiftshader"] });
 const failures = [];
 const check = async (name, fn) => {
   try { await fn(); console.log("PASS " + name); }
@@ -30,6 +30,8 @@ try {
           ? route.continue() : route.abort();
       });
       const page = await context.newPage();
+      const homeErrors = [];
+      page.on("pageerror", error => homeErrors.push(error.message));
       const label = locale + " " + width;
       await check(label + " loads without horizontal overflow", async () => {
         const response = await page.goto(new URL("/" + locale, base).href, { waitUntil: "domcontentloaded" });
@@ -51,11 +53,34 @@ try {
       });
       await check(label + " localized discovery links", async () => {
         const discovery = page.locator('section[aria-labelledby="nf-discovery-title"]');
-        for (const href of ["/rutas-magicas", "/shuttles", "/mapa?town=san-pedro"]) {
-          const link = discovery.locator('a[href="/' + locale + href + '"]');
-          assert.equal(await link.count(), 1, "Missing locale-specific discovery link " + href);
-          assert(await link.isVisible(), "Missing visible link " + href);
+        const journey = discovery.locator('[data-home-journey][aria-busy="false"]');
+        await journey.waitFor({ state: "visible" });
+        const utilities = discovery.locator("[data-home-utilities]");
+        for (const href of ["/shuttles", "/mapa?town=san-pedro"]) {
+          const link = utilities.locator('a[href="/' + locale + href + '"]');
+          assert.equal(await link.count(), 1, "Missing localized utility " + href);
+          assert(await link.isVisible(), "Missing visible utility " + href);
         }
+        assert(await discovery.locator('a[href="/' + locale + '/rutas-magicas"]').isVisible());
+        assert(await journey.locator("[data-journey-explore]").isVisible());
+        assert(await journey.locator("[data-journey-map]").isVisible());
+        const choices = journey.locator("[data-town-choice]");
+        if (await choices.count() > 1) {
+          const choice = choices.nth(1);
+          const slug = await choice.getAttribute("data-town-choice");
+          await choice.focus();
+          await page.keyboard.press("Enter");
+          assert.equal(await choice.getAttribute("aria-pressed"), "true");
+          assert.equal(await journey.locator("[data-selected-town]").getAttribute("data-selected-town"), slug);
+          assert.equal(await journey.locator("[data-journey-explore]").getAttribute("href"), "/" + locale + "/rutas-magicas/lago-atitlan/" + slug + "#town-exploration");
+          assert.equal(await journey.locator("[data-journey-map]").getAttribute("href"), "/" + locale + "/mapa?town=" + slug);
+        }
+        await journey.scrollIntoViewIfNeeded();
+        const image = journey.locator("[data-landscape-poster]");
+        await image.evaluate(el => el.decode());
+        assert(await image.evaluate(el => el.naturalWidth > 0), "Journey landscape did not load");
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Journey overflows horizontally");
+        assert.deepEqual(homeErrors, [], "Home hydration or runtime error");
         const opposite = locale === "es" ? "en" : "es";
         assert.equal(await discovery.locator('a[href^="/' + opposite + '/"]').count(), 0, "Discovery links must not cross locales");
         const footerNav = page.locator("footer nav");
@@ -132,6 +157,53 @@ try {
       await context.close();
     }
   }
+  await check("landscape GPU, pause and reduced-motion fallback", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" });
+    try {
+      await ctx.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
+      const p = await ctx.newPage();
+      await p.goto(new URL("/es", base).href, { waitUntil: "domcontentloaded" });
+      const journey = p.locator('[data-home-journey][aria-busy="false"]');
+      await journey.waitFor();
+      await p.locator('section[aria-labelledby="nf-home-title"] a[href="#nf-journey-chapter-0"]').click();
+      const surface = journey.locator("canvas");
+      await p.waitForFunction(() => document.querySelector('[data-home-journey][aria-busy="false"] canvas')?.dataset.ready === "true", null, { timeout: 15000 });
+      assert(await surface.evaluate(el => el.width > 300 && el.height > 150), "Scene did not render at its displayed size");
+      await p.getByRole("button", { name: "Pausar movimiento del paisaje", exact: true }).click();
+      await p.waitForFunction(() => document.querySelector('[data-home-journey][aria-busy="false"] canvas')?.dataset.ready === "false");
+      await p.getByRole("button", { name: "Reanudar movimiento del paisaje", exact: true }).click();
+      await p.waitForFunction(() => document.querySelector('[data-home-journey][aria-busy="false"] canvas')?.dataset.ready === "true");
+      await p.emulateMedia({ reducedMotion: "reduce" });
+      await p.waitForFunction(() => document.querySelector('[data-home-journey][aria-busy="false"] canvas')?.dataset.ready === "false");
+      const poster = journey.locator("[data-landscape-poster]");
+      assert(await poster.evaluate(el => el.naturalWidth > 0), "Reduced motion lost its photograph");
+      assert.equal(await surface.isVisible(), false);
+    } finally { await ctx.close(); }
+  });
+  await check("landscape remains usable when WebGL is blocked", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+    try {
+      await ctx.addInitScript(() => {
+        const getContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+          if (["webgl", "webgl2", "experimental-webgl"].includes(type)) return null;
+          return getContext.call(this, type, ...args);
+        };
+      });
+      await ctx.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
+      const p = await ctx.newPage();
+      const errors = []; p.on("pageerror", error => errors.push(error.message));
+      await p.goto(new URL("/es", base).href, { waitUntil: "domcontentloaded" });
+      await p.locator('section[aria-labelledby="nf-home-title"] a[href="#nf-journey-chapter-0"]').click();
+      const journey = p.locator('[data-home-journey][aria-busy="false"]');
+      const poster = journey.locator("[data-landscape-poster]");
+      await poster.evaluate(el => el.decode());
+      assert(await poster.evaluate(el => el.naturalWidth > 0));
+      assert.equal(await journey.locator("canvas").getAttribute("data-ready"), "false");
+      assert(await journey.locator("[data-journey-explore]").isVisible());
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
   await context.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
   const page = await context.newPage();
