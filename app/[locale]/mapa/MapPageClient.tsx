@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useId } from 'react';
-import { Search, MapPin, X, Compass, ArrowUpRight, ChevronDown, ListFilter, Maximize2, Minimize2, Bus, Ghost } from 'lucide-react';
+import { Search, MapPin, X, Compass, ArrowUpRight, ChevronDown, ListFilter, Maximize2, Minimize2, Bus, Ghost, Wifi, Map as MapIcon } from 'lucide-react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useTranslations, useLocale } from 'next-intl';
@@ -56,6 +56,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
   const searchParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
   const [panoramic, setPanoramic] = useState(false);
+  const [mobileView, setMobileView] = useState<'map' | 'places'>('map');
   const [modes, setModes] = useState({ ghost: false, nomad: false });
   const [selectedPointId, setSelectedPointId] = useState<string>();
   const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
@@ -83,11 +84,18 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
   const focusPoint = (id: string) => {
     setSelectedPointId(id);
     setFocusRequest({ id });
-    if (panoramic || window.matchMedia('(max-width: 1023px)').matches) {
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      setMobileView('map');
+      requestAnimationFrame(() => document.getElementById('map-panel')?.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+    } else if (panoramic) {
       document.getElementById('map-viewport')?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
   };
   const selectPoint = (id: string) => { setSelectedPointId(id); setFocusRequest(null); };
+  const changeSearch = (query: string) => {
+    setSearchQuery(query);
+    if (query.trim() && window.matchMedia('(max-width: 1023px)').matches) setMobileView('places');
+  };
   const toggleMode = (mode: 'ghost' | 'nomad') => {
     if (mode === 'ghost' && !modes.ghost && !activeCats.has('landmark')) toggleCat('landmark');
     setModes(prev => mode === 'ghost'
@@ -145,8 +153,8 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
 
         <section aria-label={t('titleTop')} className="overflow-clip rounded-[18px] sm:rounded-[24px] border border-border/80 bg-card shadow-[0_20px_65px_-42px_rgba(0,0,0,.5)]" data-map-panoramic={panoramic ? "true" : "false"}>
           <div className="flex flex-col gap-2 border-b border-border/70 p-2.5 sm:gap-3 sm:p-4 lg:flex-row lg:items-center">
-            <MapSearch searchQuery={searchQuery} onSearchChange={setSearchQuery} />
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-1.5 sm:flex sm:flex-wrap sm:gap-2 lg:ml-auto">
+            <MapSearch searchQuery={searchQuery} onSearchChange={changeSearch} />
+            <div className="flex items-center gap-2 sm:flex-wrap lg:ml-auto">
               <div className="relative min-w-0 flex-1 lg:flex-none">
                 <label className="sr-only" htmlFor="map-town">{en ? 'Town' : 'Pueblo'}</label>
                 <select id="map-town" value={selectedSlug} onChange={e => changeTown(e.target.value)}
@@ -156,25 +164,40 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
                 </select>
                 <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               </div>
-              <div role="status" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border/70 px-2 text-xs font-medium text-muted-foreground sm:justify-start sm:gap-2 sm:px-3 sm:text-sm">
+              <div role="status" className="hidden min-h-11 shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground lg:flex">
                 <MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
                 {unavailable ? (en ? 'Unavailable' : 'No disponible') : `${visibleCount} / ${totalCount} ${t('stats.places')}`}
               </div>
-              <button type="button" aria-label={en ? 'Panoramic map' : 'Mapa panorámico'} aria-pressed={panoramic} aria-controls="map-viewport map-directory" onClick={() => setPanoramic(value => !value)} title={en ? 'Panoramic map' : 'Mapa panorámico'} className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${panoramic ? 'border-primary/60 bg-primary/10 text-primary' : 'border-border bg-background/70 text-foreground hover:bg-muted'}`}>
+              <button type="button" aria-label={en ? 'Panoramic map' : 'Mapa panorámico'} aria-pressed={panoramic} aria-controls="map-viewport map-directory" onClick={() => { setMobileView('map'); setPanoramic(value => !value); }} title={en ? 'Panoramic map' : 'Mapa panorámico'} className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${panoramic ? 'border-primary/60 bg-primary/10 text-primary' : 'border-border bg-background/70 text-foreground hover:bg-muted'}`}>
                 {panoramic ? <Minimize2 aria-hidden="true" className="h-4 w-4" /> : <Maximize2 aria-hidden="true" className="h-4 w-4" />}
-                <span>{panoramic ? (en ? 'Standard view' : 'Vista estándar') : (en ? 'Panoramic' : 'Panorámica')}</span>
+                <span className="hidden sm:inline">{panoramic ? (en ? 'Standard view' : 'Vista estándar') : (en ? 'Panoramic' : 'Panorámica')}</span>
               </button>
-              {visibleCount > 0 && <a href="#map-directory" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-background/70 px-2 text-sm font-medium text-primary hover:underline lg:hidden"><ListFilter className="h-4 w-4" aria-hidden="true"/>{en ? 'List' : 'Listado'}</a>}
+
             </div>
           </div>
-          {(ghostCount > 0 || modes.ghost) && <div className={`flex items-start gap-2 border-b px-3 py-2 text-xs leading-relaxed sm:px-4 sm:py-3 sm:text-sm ${modes.ghost ? 'border-purple-500/30 bg-purple-500/10 text-purple-800 dark:text-purple-200' : 'border-border/70 text-muted-foreground'}`}>
-            <Ghost className="mt-0.5 h-4 w-4 shrink-0 text-purple-500" aria-hidden="true" />
-            <p role="status" className="flex-1">{modes.ghost
-              ? (ghostCount === 0 ? (en ? 'No hidden places listed in this town yet.' : 'Aún no hay rincones registrados en este pueblo.')
-                : (en ? 'Purple pins are exploration references, not confirmed access routes.' : 'Los puntos morados son referencias, no rutas de acceso confirmadas.'))
-              : (en ? `${ghostCount} hidden places to discover.` : `${ghostCount} rincones por descubrir.`)}</p>
-            <button type="button" onClick={() => toggleMode('ghost')} aria-pressed={modes.ghost} className="min-h-11 -my-2 shrink-0 rounded-lg px-2 font-semibold text-purple-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary dark:text-purple-200 sm:-my-3">{modes.ghost ? (en ? 'Hide' : 'Ocultar') : (en ? 'Discover' : 'Descubrir')}</button>
-          </div>}
+          <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border/60 px-3 py-1.5 sm:px-4">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <button type="button" data-explore-mode="ghost" onClick={() => toggleMode('ghost')} aria-label={t('controls.ghostMode')} aria-pressed={modes.ghost} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${modes.ghost ? 'border-purple-500/40 bg-purple-500/10 text-purple-800 dark:text-purple-200' : 'border-transparent text-muted-foreground hover:bg-muted'}`}>
+                <Ghost className="h-4 w-4 shrink-0" aria-hidden="true"/>{en ? 'Ghost' : 'Fantasma'}{ghostCount > 0 && <span className="rounded-full bg-muted px-1.5 py-0.5 tabular-nums text-[10px]">{ghostCount}</span>}
+              </button>
+              <button type="button" data-explore-mode="nomad" onClick={() => toggleMode('nomad')} aria-label={t('controls.nomadMode')} aria-pressed={modes.nomad} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${modes.nomad ? 'border-primary/50 bg-primary/10 text-primary' : 'border-transparent text-muted-foreground hover:bg-muted'}`}>
+                <Wifi className="h-4 w-4 shrink-0" aria-hidden="true"/>{en ? 'Nomad' : 'Nómada'}
+              </button>
+            </div>
+            <p className="text-xs text-muted-foreground" role="status">{modes.ghost
+              ? (ghostCount === 0 ? (en ? 'No hidden places here yet' : 'Sin rincones en este pueblo') : (en ? 'References, not access routes' : 'Referencias, no rutas validadas'))
+              : (modes.nomad ? (en ? 'Wi-Fi & coworking' : 'Wi-Fi y coworking') : '')}</p>
+          </div>
+          <div className="sticky top-[var(--nf-page-top)] z-20 border-b border-border/60 bg-card px-2.5 py-2 lg:hidden">
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-muted/70 p-1">
+              <button type="button" data-map-view="map" aria-label={en ? 'Show map' : 'Ver mapa'} aria-pressed={mobileView === 'map'} aria-controls="map-panel" onClick={() => { setMobileView('map'); setFocusRequest(null); }} className={`flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${mobileView === 'map' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground'}`}>
+                <MapIcon className="h-4 w-4" aria-hidden="true"/>{en ? 'Map' : 'Mapa'}
+              </button>
+              <button type="button" data-map-view="places" aria-label={en ? 'Show places' : 'Ver lugares'} aria-pressed={mobileView === 'places'} aria-controls="map-list-panel" onClick={() => setMobileView('places')} className={`flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${mobileView === 'places' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground'}`}>
+                <ListFilter className="h-4 w-4" aria-hidden="true"/>{en ? 'Places' : 'Lugares'}<span className="text-xs tabular-nums">{visibleCount}</span>
+              </button>
+            </div>
+          </div>
           {selectedTown && <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-primary/5 px-4 py-2 sm:px-5">
             <div className="min-w-0"><p className="text-sm font-semibold">{selectedTown}</p>{routeTitle && <p className="text-xs text-muted-foreground">{en ? 'Walking route' : routeTitle}</p>}</div>
             <div className="flex flex-wrap items-center gap-3">{microRoute && <button type="button" onClick={() => changeTown(selectedSlug)} className="min-h-11 text-sm text-muted-foreground hover:text-primary">{en ? 'All town places' : 'Todos los lugares del pueblo'}</button>}<Link href={`/${locale}/rutas-magicas/lago-atitlan/${selectedSlug}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline">
@@ -183,12 +206,14 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
           </div>}
           {catalog.status === 'unavailable' && catalog.points.length > 0 && <p role="status" className="border-b border-border/70 px-4 py-2 text-xs text-muted-foreground">{en ? 'Showing available reference locations; the live catalog is temporarily unavailable.' : 'Mostrando ubicaciones de referencia; el catálogo en vivo no está disponible temporalmente.'}</p>}
           <div className={`grid min-w-0 ${panoramic ? "grid-cols-1" : "lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]"}`}>
-            <div className="relative min-w-0">
+            <div id="map-panel" className={`relative min-w-0 ${mobileView === 'places' ? 'hidden lg:block' : ''}`}>
               <MapClient points={searchPoints} hideAtmosphere explorer panoramic={panoramic} selectedPointId={visibleSelection} focusRequest={visibleSelection ? focusRequest : null}
                 onSelectPoint={selectPoint} modes={modes} onToggleMode={toggleMode} />
             </div>
-            <MapDirectory points={points} panoramic={panoramic} selectedTown={selectedSlug} selectedPointId={visibleSelection} onSelectPoint={focusPoint}
-              emptyMessage={unavailable ? (en ? 'The catalog is temporarily unavailable.' : 'El catálogo no está disponible temporalmente.') : totalCount === 0 ? (en ? 'No locations published for this town yet.' : 'Aún no hay lugares publicados para este pueblo.') : (en ? 'No places match your current filters.' : 'Ningún lugar coincide con tus filtros.')} />
+            <div id="map-list-panel" className={`min-w-0 ${mobileView === 'map' ? 'hidden lg:block' : ''}`}>
+              <MapDirectory points={points} panoramic={panoramic} selectedTown={selectedSlug} selectedPointId={visibleSelection} onSelectPoint={focusPoint}
+                emptyMessage={unavailable ? (en ? 'The catalog is temporarily unavailable.' : 'El catálogo no está disponible temporalmente.') : totalCount === 0 ? (en ? 'No locations published for this town yet.' : 'Aún no hay lugares publicados para este pueblo.') : (en ? 'No places match your current filters.' : 'Ningún lugar coincide con tus filtros.')} />
+            </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
             <span>{en ? 'Locations are references. Check dock access and ATM availability before traveling.' : 'Ubicaciones de referencia. Confirma el acceso a los muelles y la disponibilidad de los cajeros antes de desplazarte.'} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">© OpenStreetMap contributors</a>.</span>

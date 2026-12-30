@@ -31,6 +31,7 @@ const MapControlButton = ({ label, Icon, onClick, active, mode }: MapControlButt
 interface MapControlsProps {
   compact?: boolean;
   mobile?: boolean;
+  showExplorationModes?: boolean;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onLocate: () => void;
@@ -46,6 +47,7 @@ const groupClass = "flex w-[58px] flex-col items-center gap-0.5 rounded-xl borde
 export const MapControls = ({
   compact = false,
   mobile = false,
+  showExplorationModes = true,
   onZoomIn,
   onZoomOut,
   onLocate,
@@ -59,7 +61,7 @@ export const MapControls = ({
   const locale = useLocale();
   const horizontal = mobile ? "w-max flex-row pointer-events-auto" : "";
   return (
-    <div data-map-controls className={cn("absolute left-3 top-3 z-[30] flex flex-col gap-2", (compact || mobile) && "right-3 pointer-events-none")}>
+    <div data-map-controls className={cn("absolute left-3 z-[30] flex gap-2", mobile ? "bottom-10 flex-row items-end pointer-events-none" : "top-3 flex-col", compact && "right-3 pointer-events-none")}>
       <div role="group" aria-label="Zoom" className={cn(groupClass, horizontal, compact && "pointer-events-auto")}>
         <MapControlButton label={t("controls.zoomIn")} Icon={Plus} onClick={onZoomIn} />
         <div aria-hidden="true" className={cn("bg-border/70", mobile ? "h-6 w-px" : "h-px w-6")} />
@@ -69,10 +71,10 @@ export const MapControls = ({
         <MapControlButton label={t("controls.locate")} Icon={Crosshair} onClick={onLocate} />
         <MapControlButton label={t("controls.recenter")} Icon={RotateCcw} onClick={onRecenter} />
       </div>
-      <div role="group" aria-label={locale === "es" ? "Modos de exploración" : "Exploration modes"} className={cn(groupClass, horizontal, compact && "absolute right-0 top-0 pointer-events-auto", mobile && "absolute right-0 top-[60px]")}>
+      {showExplorationModes && <div role="group" aria-label={locale === "es" ? "Modos de exploración" : "Exploration modes"} className={cn(groupClass, horizontal, compact && "absolute right-0 top-0 pointer-events-auto", mobile && "absolute right-0 top-[60px]")}>
         <MapControlButton label={t("controls.ghostMode")} Icon={Ghost} onClick={onToggleGhost} active={isGhostMode} mode="ghost" />
         <MapControlButton label={t("controls.nomadMode")} Icon={Wifi} onClick={onToggleNomad} active={isNomadMode} mode="nomad" />
-      </div>
+      </div>}
     </div>
   );
 };

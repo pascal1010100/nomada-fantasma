@@ -8,3 +8,5 @@ Four optional exploration references, separate from the practical map. These are
 - Cascada de Tzununá: OSM node 14412978501, corroborated by published description of a waterfall near Atitlan Organics. Grouped under Santa Cruz municipality, named for Tzununá; not verified to be Cascada Caracol, no trailhead or route guarantee.
 
 Mobile UX: shorter header, responsive map height, map/list shortcuts, icon actions with accessible names, 44px minimum tap targets, and floating controls moved into two short horizontal groups on touch devices. Keep standard gestures and panoramic mode available. Retain canonical and language alternates.
+
+Refined layout: a lightweight exploration toolbar replaces duplicate mode buttons on the map. Mobile visitors switch between Map and Places using an accessible segmented control; selecting a list entry returns to the map and opens its marker. The directory stays in the initial HTML and remains visible alongside the map on large screens. Map controls are reduced to zoom and orientation, reserving purple for Ghost Mode.

@@ -141,13 +141,13 @@ try {
       const full = await page.goto(new URL("/" + locale + "/mapa", base).href, { waitUntil: "domcontentloaded" });
       assert(full?.ok());
       const directory = page.locator("#map-directory");
-      await directory.waitFor();
+      await directory.waitFor({ state: "attached" });
       const seo = await page.locator('script[type="application/ld+json"]').evaluateAll(scripts => scripts.map(s => JSON.parse(s.textContent)).find(s => s["@type"] === "CollectionPage"));
       assert(seo, "Map directory structured data missing");
       assert.equal(seo.mainEntity.numberOfItems, await directory.locator("li").count());
       assert.equal(seo.mainEntity.itemListElement.filter(entry => entry.item.subjectOf).length, 12);
       assert.equal(await directory.locator('a[href^="https://www.google.com/maps/search/?api=1&query="]').count() >= 12, true);
-      const ghost = page.locator("[data-map-controls]").getByRole("button", { name: /Modo Fantasma|Ghost Mode/ });
+      const ghost = page.locator("[data-explore-mode=ghost]");
       await ghost.waitFor();
       assert.equal(await directory.locator('[data-ghost-point]').count(), 0);
       await ghost.click();
@@ -161,7 +161,7 @@ try {
         const response = await page.goto(new URL("/" + locale + "/mapa?town=" + slug, base).href, { waitUntil: "domcontentloaded" });
         assert(response?.ok(), "Map page failed for " + slug);
         const directory = page.locator("#map-directory");
-        await directory.waitFor();
+        await directory.waitFor({ state: "attached" });
         assert.equal(await directory.locator("li").count(), expected, slug + " missing reference points");
         assert.equal(await page.locator("#map-town").inputValue(), slug);
         assert.equal(await directory.locator("h4").count(), 2, slug + " must have dock and bank categories");
@@ -370,7 +370,7 @@ try {
           for (const place of mapPlaces) assert(directoryHtml.includes(place.name), "Missing SSR place: " + place.name);
           assert(!directoryHtml.includes(inactiveMapPlace.name), "Inactive place leaked into SSR directory");
           const directory = p.locator("#map-directory");
-          await directory.waitFor();
+          await directory.waitFor({ state: "attached" });
           assert.equal(await directory.locator("li").count(), mapPlaces.length);
           const controls = p.locator("[data-map-controls]");
           await controls.waitFor();
@@ -388,14 +388,24 @@ try {
           await panorama.click();
           assert.equal(await panorama.getAttribute("aria-pressed"), "true");
           await p.waitForFunction(height => document.getElementById("map-viewport").getBoundingClientRect().height > height + 30, normalHeight, { timeout: 10000 });
-          assert(await directory.isVisible(), "Panoramic mode must preserve the directory");
+          if (touch) assert(await p.locator('[data-map-view="places"]').isVisible(), "Panoramic mode must preserve the places tab");
+          else assert(await directory.isVisible(), "Panoramic mode must preserve the directory");
           assert(await viewport.locator(".leaflet-control-scale-line").isVisible(), "Map scale missing");
           await panorama.click();
           assert.equal(await panorama.getAttribute("aria-pressed"), "false");
           await p.waitForFunction(height => Math.abs(document.getElementById("map-viewport").getBoundingClientRect().height - height) < 2, normalHeight, { timeout: 10000 });
           assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Map page overflows");
           if (touch) {
-            assert(await p.locator('#map-directory a[href="#map-viewport"]').isVisible(), "Missing mobile return to map shortcut");
+            const showPlaces = p.locator('[data-map-view="places"]');
+            const showMap = p.locator('[data-map-view="map"]');
+            assert(await showPlaces.isVisible(), "Missing mobile places tab");
+            assert(await showMap.isVisible(), "Missing mobile map tab");
+            await showPlaces.click();
+            await directory.waitFor({ state: "visible" });
+            assert.equal(await p.locator('#map-panel').isVisible(), false, "Mobile places tab must focus the list");
+            await showMap.click();
+            await viewport.waitFor({ state: "visible" });
+            assert.equal(await directory.isVisible(), false, "Mobile map tab must focus the map");
             assert(await p.evaluate(() => document.getElementById("map-viewport").getBoundingClientRect().height >= 350), "Mobile map too short");
           }
           for (const button of await controls.locator("button").all()) {
@@ -403,8 +413,8 @@ try {
           }
           const filter = p.getByRole("button", { name: locale === "es" ? /^Filtros/ : /^Filters/ });
           const panel = p.getByRole("group", { name: locale === "es" ? "Leyenda del Mapa" : "Map Legend" });
-          const nomad = controls.getByRole("button", { name: /Modo Nómada|Nomad Mode/ });
-          const ghost = controls.getByRole("button", { name: /Modo Fantasma|Ghost Mode/ });
+          const nomad = p.locator("[data-explore-mode=nomad]");
+          const ghost = p.locator("[data-explore-mode=ghost]");
           await filter.click();
           await panel.waitFor();
           const wifi = panel.locator("button").filter({ hasText: /wi[\s\-\u2010-\u2015]*fi/i });
@@ -436,9 +446,10 @@ try {
             assert(await search.evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16), "Mobile search font below 16px");
           }
           await search.fill("QA Dock");
+          if (touch) assert.equal(await p.locator('[data-map-view="places"]').getAttribute("aria-pressed"), "true", "Mobile search must show matching places directly");
           await waitMarkers(1);
           assert.equal(await directory.locator("li").count(), 1, "Directory must share the map search");
-          assert.equal((await directory.locator("li").getByRole("button", { name: "QA Dock", exact: true }).textContent()).trim(), "QA Dock");
+          assert.equal((await directory.locator("li button").textContent()).trim(), "QA Dock");
           const clear = p.getByRole("button", { name: locale === "es" ? "Limpiar búsqueda" : "Clear search", exact: true });
           await clear.click();
           assert.equal(await search.inputValue(), "");
@@ -446,9 +457,11 @@ try {
           assert.equal(await directory.locator("li").count(), 2, "Directory should preserve the active category filters");
           assert.equal(browserPlaceRequests, 0, "Browser should not fetch places during filtering");
           assert(await search.evaluate(el => document.activeElement === el), "Search focus not restored");
+          if (touch) await p.locator('[data-map-view="places"]').click();
           await directory.getByRole("button", { name: "QA Dock", exact: true }).click();
           await p.locator(".nf-place-popup").waitFor({ state: "visible" });
-          assert.equal(await directory.getByRole("button", { name: "QA Dock", exact: true }).getAttribute("aria-pressed"), "true");
+          assert.equal(await directory.locator("button[aria-pressed=true]").textContent(), "QA Dock");
+          if (touch) assert.equal(await p.locator('[data-map-view="map"]').getAttribute("aria-pressed"), "true", "Selecting a place must return to the map");
           await p.getByRole("button", { name: locale === "es" ? "Acercar" : "Zoom in", exact: true }).click();
           await p.getByRole("button", { name: locale === "es" ? "Volver al inicio" : "Back to start", exact: true }).click();
           const map = p.locator(".leaflet-container").first();
