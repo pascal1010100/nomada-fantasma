@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import { Menu, X, Map, MessageCircle, Home, ChevronRight, Ghost, Compass, Info, Bus } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import ThemeToggle from "../ui/ThemeToggle";
+import InstagramLink from "../ui/InstagramLink";
 import LanguageSwitcher from "../LanguageSwitcher";
 import { useTranslations, useLocale } from "next-intl";
 import { buttonClassNames } from "../ui/Button";
@@ -154,11 +155,13 @@ export default function Navbar() {
                 </li>
               );
             })}
+            <li className="pl-1"><InstagramLink locale={locale} variant="icon" /></li>
             <li className="pl-1"><LanguageSwitcher /></li>
             <li className="pl-1"><ThemeToggle /></li>
           </ul>
 
           <div className="flex shrink-0 items-center gap-1 max-[360px]:gap-0.5 xl:hidden">
+            <InstagramLink locale={locale} variant="icon" className="hidden min-[420px]:grid" />
             <LanguageSwitcher compact />
             <ThemeToggle compact />
             <button
@@ -235,6 +238,9 @@ export default function Navbar() {
                       </li>
                     );
                   })}
+                  <li>
+                    <InstagramLink locale={locale} className="w-full justify-start rounded-xl px-4" onClick={() => setOpen(false)} />
+                  </li>
                 </ul>
                 <div className="mt-auto border-t border-border/70 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-xs text-muted-foreground">
                   © {new Date().getFullYear()} {t("brandName")}
