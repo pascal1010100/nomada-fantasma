@@ -88,7 +88,7 @@ function normalize(value: string): string {
 }
 export function filterMapPoints(points: Point[], searchQuery: string): Point[] {
     const query = normalize(searchQuery);
-    return query ? points.filter(point => normalize(point.name).includes(query)) : points;
+    return query ? points.filter(point => normalize(point.name).includes(query) || normalize(point.nameEn ?? '').includes(query)) : points;
 }
 export function groupMapPoints(points: Point[]): Map<string, Map<CategoryKey, Point[]>> {
     const groups = new Map<string, Map<CategoryKey, Point[]>>();
