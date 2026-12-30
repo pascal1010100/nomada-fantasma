@@ -27,18 +27,22 @@ describe('shuttle form, no actual requests sent',()=>{
         vi.stubGlobal('fetch',fetchMock);
         open('es',{...route,id:'san-pedro-lanquin-night',price:545,destination:'Lanquín',description:'Diario. Salida Talanquera, sin recogida de hotel. Paso por Antigua sin cambio de unidad; llegada al estacionamiento de buses.',schedule:['20:00 → 06:30']});
         expect(screen.getByText('Talanquera, San Pedro La Laguna')).toBeTruthy();
+        expect((screen.getByLabelText('Hora') as HTMLSelectElement).value).toBe('20:00 → 06:30');
         fireEvent.change(screen.getByLabelText('Nombre Completo'),{target:{value:'QA Visitante'}});
         fireEvent.change(screen.getByLabelText('Email de Contacto'),{target:{value:'qa@example.invalid'}});
         fireEvent.change(screen.getByLabelText('WhatsApp'),{target:{value:'50200000000'}});
         fireEvent.change(screen.getByLabelText('Fecha del Viaje'),{target:{value:'2099-05-03'}});
-        fireEvent.change(screen.getByLabelText('Hora'),{target:{value:'20:00 → 06:30'}});
         fireEvent.change(screen.getByLabelText('Pasajeros'),{target:{value:'2'}});
         fireEvent.submit(screen.getByRole('button',{name:'Solicitar Reserva'}).closest('form')!);
         await waitFor(()=>expect(fetchMock).toHaveBeenCalledTimes(1));
         const body=JSON.parse(fetchMock.mock.calls[0][1].body);
-        expect(body).toMatchObject({routeId:'san-pedro-lanquin-night',displayedUnitPrice:545,passengers:2,pickupLocation:'Talanquera, San Pedro La Laguna'});
+        expect(body).toMatchObject({routeId:'san-pedro-lanquin-night',displayedUnitPrice:545,passengers:2,time:'20:00 → 06:30',pickupLocation:'Talanquera, San Pedro La Laguna'});
         expect(body).not.toHaveProperty('total');
         await waitFor(()=>expect(recordShuttleLead).toHaveBeenCalledExactlyOnceWith('san-pedro-lanquin-night'));
+    });
+    it('keeps multiple departures unselected',()=>{
+        open('en',{...route,schedule:['08:00 → 11:00','13:00 → 16:00']});
+        expect((screen.getByLabelText('Time') as HTMLSelectElement).value).toBe('');
     });
     it('requires an address on genuine pickup routes and respects minimum group size',()=>{
         open('es',{...route,id:'catalog-sp-monterrico',price:550,description:'Recogida en hoteles céntricos.'});

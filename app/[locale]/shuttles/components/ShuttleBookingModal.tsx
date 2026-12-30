@@ -29,7 +29,9 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
     const [email, setEmail] = useState('');
     const [whatsapp, setWhatsapp] = useState('');
     const [date, setDate] = useState('');
-    const [time, setTime] = useState('');
+    const [selectedTime, setTime] = useState('');
+    const defaultTime = shuttle?.id !== 'custom-private' && shuttle?.schedule.length === 1 && /\b\d{1,2}:\d{2}\b/.test(shuttle.schedule[0]) ? shuttle.schedule[0] : '';
+    const time = selectedTime || defaultTime;
     const minimumPassengers = minimumShuttlePassengers(shuttle?.id ?? '');
     const [passengers, setPassengers] = useState(minimumPassengers);
     const [pickup, setPickup] = useState('');
@@ -88,13 +90,13 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
     }, [isOpen, shuttle]);
 
     useEffect(() => {
-            if (shuttle && (name || email || whatsapp || date || time || pickup)) {
+            if (shuttle && (name || email || whatsapp || date || selectedTime || pickup)) {
             trackEvent('start_general_booking_form', {
                 route: `${shuttle.origin} -> ${shuttle.destination}`,
                 type: shuttle.type
             });
         }
-    }, [name, email, whatsapp, date, time, pickup, shuttle]);
+    }, [name, email, whatsapp, date, selectedTime, pickup, shuttle]);
 
     const isCustom = shuttle?.id === 'custom-private';
     const hasScale = (shuttle?.description || '').toLowerCase().includes('escala');
@@ -458,7 +460,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
                                                 value={time}
                                                         onChange={(e) => setTime(e.target.value)}
                                                     >
-                                                        <option value="" className="bg-background text-foreground">{t('timePlaceholder')}</option>
+                                                        {!defaultTime && <option value="" className="bg-background text-foreground">{t('timePlaceholder')}</option>}
                                                         {shuttle.schedule.map((t) => (
                                                             <option key={t} value={t} className="bg-background text-foreground">{compactSchedule(t)}</option>
                                                         ))}
