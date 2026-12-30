@@ -2,13 +2,14 @@
 import { hasMapTownGuide } from './lib/mapTowns';
 
 import React, { useRef } from "react";
-import { MapContainer, TileLayer, Marker, Tooltip, Popup, CircleMarker, Circle, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Tooltip, Popup, CircleMarker, Circle, Polyline, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import Link from "next/link";
 import { Skull, ArrowRight, Hand, LockOpen } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import type { Point } from "./points";
+import { ghostRoute, ghostRouteStops } from "./lib/ghostRoute";
 import { filterMapVisibility } from "./lib/mapPoints";
 import { MapControls } from "./components/MapControls";
 import { CategoryFilter } from "./components/CategoryFilter";
@@ -34,6 +35,7 @@ export interface MapCanvasProps {
   hideAtmosphere?: boolean; // Hide atmospheric effects
   explorer?: boolean;
   panoramic?: boolean;
+  ghostRouteVisible?: boolean;
   selectedPointId?: string;
   focusRequest?: { id: string } | null;
   onSelectPoint?: (id: string) => void;
@@ -174,6 +176,7 @@ export default function MapCanvas({
   hideAtmosphere = false,
   explorer = false,
   panoramic = false,
+  ghostRouteVisible = false,
   selectedPointId,
   focusRequest,
   onSelectPoint,
@@ -264,6 +267,10 @@ export default function MapCanvas({
     if (!map) return;
     map.stop();
     map.closePopup();
+    if (ghostRouteVisible) {
+      map.fitBounds(L.latLngBounds(ghostRoute.segments.flatMap(segment => segment.coordinates)), { maxZoom: 14, padding: [38, 48], animate: false });
+      return;
+    }
     if (!filteredPoints.length) {
       map.setView(initialCenter || HOME_CENTER, zoom || HOME_ZOOM, { animate: false });
       return;
@@ -276,7 +283,7 @@ export default function MapCanvas({
     map.fitBounds(L.latLngBounds(filteredPoints.map(point => L.latLng(point.lat, point.lng))), {
       maxZoom: 15, paddingTopLeft: [78, 68], paddingBottomRight: [42, 74], animate: false,
     });
-  }, [filteredPoints, initialCenter, zoom]);
+  }, [filteredPoints, initialCenter, zoom, ghostRouteVisible]);
 
   const recenter = React.useCallback(() => {
     if (explorer) fitVisiblePoints();
@@ -336,6 +343,19 @@ export default function MapCanvas({
             />
           )}
 
+          {ghostRouteVisible && <>
+            {ghostRoute.segments.map(segment => (
+              <Polyline key={segment.id} className="nf-ghost-route-line" positions={segment.coordinates}
+                pathOptions={{ color: segment.kind === 'trail' ? '#a855f7' : '#0891b2', weight: 5, opacity: 0.95, dashArray: segment.kind === 'road' ? '8 7' : undefined, lineCap: 'round', lineJoin: 'round' }}
+                interactive={false} />
+            ))}
+            {[ghostRoute.segments[0].coordinates[0], ...ghostRoute.segments.map(segment => segment.coordinates.at(-1)!)].map((coordinate, index) => (
+              <CircleMarker key={ghostRouteStops[index]} center={coordinate} radius={6}
+                pathOptions={{ color: '#ffffff', weight: 2, fillColor: '#7c3aed', fillOpacity: 1 }}>
+                <Tooltip direction="top">{ghostRouteStops[index]}</Tooltip>
+              </CircleMarker>
+            ))}
+          </>}
           {userPosition && (
             <>
               <Circle center={[userPosition.lat, userPosition.lng]} radius={userPosition.accuracy}
