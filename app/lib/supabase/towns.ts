@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '@/app/lib/supabase/server';
+import { publicTownPreviewFixtures } from './town-preview-fixtures';
 
 export type TownGuide = {
     name: string;
@@ -159,6 +160,7 @@ function mapTownRow(row: TownRow): TownContentRecord {
 }
 
 export async function getTownBySlugFromDB(slug: string): Promise<TownContentRecord | null> {
+    if (process.env.SHUTTLE_CATALOG_QA_READ_ONLY === 'true') return publicTownPreviewFixtures.find(town => town.slug === slug) ?? null;
     try {
         const result = await supabaseAdmin
             .from('towns' as never)
@@ -178,6 +180,7 @@ export async function getTownBySlugFromDB(slug: string): Promise<TownContentReco
 }
 
 export async function getNearbyTownsFromDB(currentSlug: string): Promise<TownContentRecord[]> {
+    if (process.env.SHUTTLE_CATALOG_QA_READ_ONLY === 'true') return publicTownPreviewFixtures.filter(town => town.slug !== currentSlug);
     try {
         const result = await supabaseAdmin
             .from('towns' as never)
@@ -198,6 +201,7 @@ export async function getNearbyTownsFromDB(currentSlug: string): Promise<TownCon
 }
 
 export async function getActiveTownsFromDB(): Promise<TownContentRecord[]> {
+    if (process.env.SHUTTLE_CATALOG_QA_READ_ONLY === 'true') return publicTownPreviewFixtures;
     try {
         const result = await supabaseAdmin
             .from('towns' as never)
