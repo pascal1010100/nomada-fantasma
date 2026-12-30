@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useId } from 'react';
-import { Search, MapPin, X, Compass, ArrowUpRight, ChevronDown, ListFilter, Maximize2, Minimize2, Bus, Ghost, Wifi, Map as MapIcon } from 'lucide-react';
+import { Search, MapPin, X, Compass, ArrowUpRight, ChevronDown, ListFilter, Maximize2, Minimize2, Bus, Ghost, Wifi, Route, Map as MapIcon } from 'lucide-react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useTranslations, useLocale } from 'next-intl';
@@ -11,6 +11,7 @@ import { MapDirectory } from './components/MapDirectory';
 import { filterMapPoints, filterMapVisibility, selectMapPoints, type MapCatalog } from './lib/mapPoints';
 import { getCanonicalTownSlug } from '../rutas-magicas/lib/townSlugs';
 import { atitlanTowns } from '../rutas-magicas/lago-atitlan/data';
+import { ghostRouteStops, ghostRouteLengthKm } from './lib/ghostRoute';
 import { getMapTownName, hasMapTownGuide } from './lib/mapTowns';
 
 function MapLoading() {
@@ -58,6 +59,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [panoramic, setPanoramic] = useState(false);
   const [mobileView, setMobileView] = useState<'map' | 'places'>('map');
+  const [showGhostRoute, setShowGhostRoute] = useState(false);
   const [modes, setModes] = useState({ ghost: false, nomad: false });
   const [selectedPointId, setSelectedPointId] = useState<string>();
   const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
@@ -78,6 +80,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
     params.delete('microRoute');
     params.delete('route');
     if (slug) params.set('town', slug); else params.delete('town');
+    setShowGhostRoute(false);
     setSearchQuery(''); setSelectedPointId(undefined); setFocusRequest(null);
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
@@ -94,15 +97,24 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
   };
   const selectPoint = (id: string) => { setSelectedPointId(id); setFocusRequest(null); };
   const changeSearch = (query: string) => {
+    setShowGhostRoute(false);
     setSearchQuery(query);
     if (query.trim() && window.matchMedia('(max-width: 1023px)').matches) setMobileView('places');
   };
   const toggleMode = (mode: 'ghost' | 'nomad') => {
+    setShowGhostRoute(false);
     if (mode === 'ghost' && !modes.ghost && !activeCats.has('landmark')) toggleCat('landmark');
     setModes(prev => mode === 'ghost'
       ? { ghost: !prev.ghost, nomad: false }
       : { ghost: false, nomad: !prev.nomad });
   };
+  const toggleGhostRoute = () => {
+    if (showGhostRoute) { setShowGhostRoute(false); return; }
+    if (selectedSlug || searchQuery) changeTown('');
+    setSelectedPointId(undefined); setFocusRequest(null);
+    setMobileView('map'); setShowGhostRoute(true);
+  };
+  const routeVisible = modes.ghost && showGhostRoute;
   const totalCount = basePoints.filter(point => !point.isGhost || modes.ghost).length;
   const ghostCount = basePoints.filter(point => point.isGhost).length;
   const visibleCount = points.length;
@@ -184,6 +196,10 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
               <button type="button" data-explore-mode="nomad" onClick={() => toggleMode('nomad')} aria-label={t('controls.nomadMode')} aria-pressed={modes.nomad} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${modes.nomad ? 'border-primary/50 bg-primary/10 text-primary' : 'border-transparent text-muted-foreground hover:bg-muted'}`}>
                 <Wifi className="h-4 w-4 shrink-0" aria-hidden="true"/>{en ? 'Nomad' : 'Nómada'}
               </button>
+              {modes.ghost && <button type="button" data-ghost-route-toggle aria-pressed={routeVisible} onClick={toggleGhostRoute}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${routeVisible ? 'border-purple-500/60 bg-purple-500/15 text-purple-800 dark:text-purple-200' : 'border-border text-muted-foreground hover:bg-muted'}`}>
+                <Route aria-hidden="true" className="h-4 w-4"/>{en ? 'North Shore route' : 'Ruta Ribera Norte'}
+              </button>}
             </div>
             <p className="text-xs text-muted-foreground" role="status">{modes.ghost
               ? (ghostCount === 0 ? (en ? 'No hidden places here yet' : 'Sin rincones en este pueblo') : (en ? 'References, not access routes' : 'Referencias, no rutas validadas'))
@@ -209,13 +225,32 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
           <div className={`grid min-w-0 ${panoramic ? "grid-cols-1" : "lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]"}`}>
             <div id="map-panel" className={`relative min-w-0 ${mobileView === 'places' ? 'hidden lg:block' : ''}`}>
               <MapClient points={searchPoints} hideAtmosphere explorer panoramic={panoramic} selectedPointId={visibleSelection} focusRequest={visibleSelection ? focusRequest : null}
-                onSelectPoint={selectPoint} modes={modes} onToggleMode={toggleMode} />
+                onSelectPoint={selectPoint} ghostRouteVisible={routeVisible} modes={modes} onToggleMode={toggleMode} />
             </div>
             <div id="map-list-panel" className={`min-w-0 ${mobileView === 'map' ? 'hidden lg:block' : ''}`}>
               <MapDirectory points={points} panoramic={panoramic} selectedTown={selectedSlug} selectedPointId={visibleSelection} onSelectPoint={focusPoint}
                 emptyMessage={unavailable ? (en ? 'The catalog is temporarily unavailable.' : 'El catálogo no está disponible temporalmente.') : totalCount === 0 ? (en ? 'No locations published for this town yet.' : 'Aún no hay lugares publicados para este pueblo.') : (en ? 'No places match your current filters.' : 'Ningún lugar coincide con tus filtros.')} />
             </div>
           </div>
+          {routeVisible && <aside data-ghost-route-panel className="border-t border-purple-500/25 bg-purple-500/5 px-4 py-4 sm:px-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <Route aria-hidden="true" className="h-5 w-5 text-purple-500"/>
+              <h2 className="text-base font-semibold">{en ? 'North Shore exploration route' : 'Ruta de la Ribera Norte'}</h2>
+              <span className="rounded-full border border-purple-500/25 px-2 py-1 text-xs font-semibold">≈ {Math.round(ghostRouteLengthKm)} km</span>
+            </div>
+            <ol className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-medium">
+              {ghostRouteStops.map((town, index) => <li key={town} className="flex items-center gap-2">{index > 0 && <span aria-hidden="true" className="text-purple-500">→</span>}{town}</li>)}
+            </ol>
+            <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="h-1 w-7 rounded bg-purple-500"/>{en ? 'Trail & local paths' : 'Sendero y caminos locales'}</span>
+              <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="w-7 border-t-[3px] border-dashed border-cyan-600"/>{en ? 'Road sections' : 'Tramos de carretera'}</span>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{en ? 'Mapped reference only, not a validated walking itinerary. Use a qualified local guide and confirm access and current conditions before setting out. Road sections may lack sidewalks.' : 'Referencia cartográfica, no itinerario peatonal validado. Realiza el recorrido con un guía local y confirma el acceso y las condiciones antes de salir. Algunos tramos de carretera pueden carecer de acera.'}</p>
+            <div className="mt-1 flex flex-wrap gap-x-4 text-xs font-medium text-primary">
+              <a className="inline-flex min-h-11 items-center underline" href="https://atiadventures.com/blog/where-to-go-on-lake-atitlan-our-take-on-every-town/" target="_blank" rel="noopener noreferrer">{en ? 'Local trail information' : 'Información local del sendero'}</a>
+              <a className="inline-flex min-h-11 items-center underline" href="https://travel.state.gov/en/international-travel/travel-advisories/guatemala.html" target="_blank" rel="noopener noreferrer">{en ? 'Travel safety advice' : 'Recomendaciones de seguridad'}</a>
+            </div>
+          </aside>}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
             <span>{en ? 'Locations are references. Check dock access and ATM availability before traveling.' : 'Ubicaciones de referencia. Confirma el acceso a los muelles y la disponibilidad de los cajeros antes de desplazarte.'} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">© OpenStreetMap contributors</a>.</span>
             <Link href={`/${locale}/contacto`} className="inline-flex min-h-11 items-center gap-1.5 font-medium text-primary hover:underline">
