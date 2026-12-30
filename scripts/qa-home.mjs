@@ -570,6 +570,12 @@ try {
             assert.equal(await p.locator("h1").count(), 1);
             await p.waitForFunction(dark => document.documentElement.classList.contains("dark") === dark, theme === "dark");
             assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "Shuttles page overflows");
+            if (width < 640) {
+              const filters = p.getByRole("button", {name: locale === "es" ? "Filtros" : "Filters", exact: true});
+              assert.equal(await filters.getAttribute("aria-expanded"), "false");
+              await filters.click();
+              assert.equal(await filters.getAttribute("aria-expanded"), "true");
+            }
             for (const id of ["nf-shuttle-origin", "nf-shuttle-destination", "nf-shuttle-search"]) {
               const field = p.locator("#" + id);
               assert(await field.evaluate(el => el.labels?.length === 1 && el.getBoundingClientRect().height >= 44), "Unlabeled or undersized filter");
@@ -579,6 +585,30 @@ try {
             await p.getByRole("button", { name: locale === "es" ? "Limpiar búsqueda" : "Clear search", exact: true }).click();
             assert.equal(await search.inputValue(), "");
             assert(await search.evaluate(el => document.activeElement === el), "Search focus not restored");
+            if (width < 640) {
+              const filters = p.getByRole("button", { name: locale === "es" ? "Filtros" : "Filters", exact: true });
+              await filters.click();
+              assert.equal(await filters.getAttribute("aria-expanded"), "false");
+            }
+            const firstCard = p.locator("[data-shuttle-card]").first();
+            await firstCard.waitFor();
+            const detail = firstCard.locator('a[href*="/shuttles/"]');
+            const detailHref = await detail.getAttribute("href");
+            const photo = firstCard.locator("img").first();
+            await photo.scrollIntoViewIfNeeded();
+            const photoBox = await photo.boundingBox();
+            await p.mouse.click(photoBox.x + photoBox.width / 2, photoBox.y + photoBox.height / 2);
+            await p.waitForURL(url => url.pathname === detailHref);
+            await p.goBack({ waitUntil: "domcontentloaded" });
+            const booking = p.locator("[data-shuttle-card]").first().getByRole("button", { name: locale === "es" ? "Solicitar reserva" : "Request booking", exact: true });
+            await booking.click();
+            const shuttleDialog = p.getByRole("dialog", { name: locale === "es" ? "Solicitud de reserva" : "Booking Request" });
+            await shuttleDialog.waitFor();
+            assert.equal(await shuttleDialog.getByLabel(locale === "es" ? "Hora" : "Time", { exact: true }).inputValue(), "20:00 → 06:30 (día siguiente)");
+            await shuttleDialog.getByLabel(locale === "es" ? "Pasajeros" : "Passengers", { exact: true }).selectOption("2");
+            assert(await shuttleDialog.getByText("Q1,090", { exact: true }).isVisible(), "Incorrect price for two passengers");
+            await shuttleDialog.getByRole("button", { name: locale === "es" ? "Cerrar" : "Close", exact: true }).click();
+            await shuttleDialog.waitFor({ state: "hidden" });
             const trigger = p.getByRole("button", { name: locale === "es" ? "Solicitar Cotización Privada" : "Request Private Quote", exact: true });
             await p.screenshot({ path: join(output, `shuttles-${locale}-${width}-${theme}.png`), fullPage: true, animations: "disabled" });
             await trigger.click();

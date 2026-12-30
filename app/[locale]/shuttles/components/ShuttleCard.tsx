@@ -53,8 +53,8 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
     ].filter(Boolean);
 
     return (
-        <article data-shuttle-card className={`${cardSurface} nf-shuttle-card transition-[border-color,box-shadow] motion-reduce:transition-none`}>
-            <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+        <article data-shuttle-card className={`${cardSurface} nf-shuttle-card ${showRouteLink ? 'cursor-pointer' : ''} transition-[border-color,box-shadow] motion-reduce:transition-none`}>
+            <div className="relative aspect-[16/7] overflow-hidden bg-muted sm:aspect-[16/10]">
                 <Image
                     src={destinationImage}
                     alt={photo && !imageError ? photo.alt[isEnglish ? 'en' : 'es'] : ''}
@@ -70,23 +70,41 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                 </div>
                 {shuttle.id === 'san-pedro-lanquin-night' && <span className="absolute right-4 top-4 rounded-full border border-[#9ee5ec]/70 bg-[#12313a]/95 px-3 py-1.5 text-xs font-semibold text-[#b7f6f7]">{isEnglish ? 'Featured' : 'Destacado'}</span>}
                 {photo && !imageError && <div className="absolute bottom-2 left-3 right-3 flex flex-wrap items-center gap-x-1 rounded-lg bg-black/55 px-2 py-1 text-[10px] leading-4 text-white/90">
-                    <a href={photo.source} className="underline underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" target="_blank" rel="noopener noreferrer" title={photo.title}>{isEnglish ? 'Photo' : 'Foto'}: {photo.author}</a>
+                    <a href={photo.source} className="relative z-20 underline underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" target="_blank" rel="noopener noreferrer" title={photo.title}>{isEnglish ? 'Photo' : 'Foto'}: {photo.author}</a>
                     <span aria-hidden="true">·</span>
-                    <a href={photo.licenseUrl} className="underline underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" target="_blank" rel="noopener noreferrer">{photo.license}</a>
+                    <a href={photo.licenseUrl} className="relative z-20 underline underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" target="_blank" rel="noopener noreferrer">{photo.license}</a>
                     <span className="sr-only">{isEnglish ? 'Resized and displayed cropped.' : 'Redimensionada y mostrada con recorte.'}</span>
                 </div>}
             </div>
-            <div className="flex flex-1 flex-col gap-4 p-4 sm:gap-5 sm:p-6">
+            <div className="flex flex-1 flex-col gap-3 p-4 sm:gap-5 sm:p-6">
                 <header className="min-w-0">
-                    <p className="mb-2 text-xs font-medium text-muted-foreground">{isEnglish ? 'Route' : 'Trayecto'}</p>
-                    <h3 className="relative grid gap-3 pl-6 text-lg font-semibold leading-snug tracking-[-0.025em] sm:text-xl">
+                    <p className="mb-1 text-xs font-medium text-muted-foreground sm:mb-2">{isEnglish ? 'Route' : 'Trayecto'}</p>
+                    <h3 className="relative grid gap-1.5 pl-6 text-lg sm:gap-3 font-semibold leading-snug tracking-[-0.025em] sm:text-xl">
                         <span aria-hidden="true" className="absolute bottom-3 left-[5px] top-3 border-l border-dashed border-primary/60" />
                         <span className="relative break-words"><span aria-hidden="true" className="absolute -left-6 top-2 h-3 w-3 rounded-full border-2 border-primary bg-card" />{localizeShuttlePlace(shuttle.origin, locale)}</span>
                         <span className="relative break-words"><span aria-hidden="true" className="absolute -left-6 top-2 h-3 w-3 rounded-full bg-primary" />{localizeShuttlePlace(shuttle.destination, locale)}</span>
                     </h3>
-                    {flags.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{flags.map(flag => <span key={flag} className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">{flag}</span>)}</div>}
+                    {flags.length > 0 && <div className="mt-2 flex flex-wrap gap-2 sm:mt-3">{flags.map(flag => <span key={flag} className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">{flag}</span>)}</div>}
                 </header>
-                <dl className="space-y-3 border-y border-border/70 py-4">
+                <div className="flex flex-wrap items-end justify-between gap-2 sm:order-last sm:mt-auto sm:gap-3">
+                    <div>
+                        {priceKnown ? <>
+                            <p className="text-xs text-muted-foreground">{shuttle.finalPrice ? (isEnglish ? 'Final price' : 'Precio final') : (isEnglish ? 'Reference price' : 'Precio de referencia')}</p>
+                            <p className="nf-shuttle-price mt-1 text-2xl font-semibold tracking-tight tabular-nums">Q{shuttle.price.toLocaleString(locale)}</p>
+                            {shuttle.type === 'shared' && <p className="text-xs text-muted-foreground">{t('perPerson')}</p>}
+                        </> : <p className="text-base font-semibold">{isEnglish ? 'Request a quote' : 'Consultar precio'}</p>}
+                    </div>
+                    <button type="button" onClick={() => onBook(shuttle)}
+                        className={`${cardAction} relative z-20 border-[#a9eaf0] bg-[#97e5ec] text-[#080f13] hover:bg-[#b4eef0]`}>
+                        {isEnglish ? 'Request booking' : 'Solicitar reserva'}
+                        <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    </button>
+                    {showRouteLink && <Link href={`/${locale}/shuttles/${shuttleRouteSlug(shuttle)}`} aria-label={isEnglish ? `Route details: ${localizeShuttlePlace(shuttle.origin, locale)} to ${localizeShuttlePlace(shuttle.destination, locale)}` : `Detalles: ${shuttle.origin} a ${shuttle.destination}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline after:absolute after:inset-0 after:z-10 after:rounded-[24px] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-primary focus-visible:after:outline-offset-[-3px]">
+                        {isEnglish ? 'Route details' : 'Detalles de la ruta'}
+                    </Link>}
+                    <p className="basis-full text-xs leading-relaxed text-muted-foreground">{shuttle.finalPrice ? (isEnglish ? 'Payment fees included. Availability confirmed before payment.' : 'Comisiones incluidas. Confirmamos disponibilidad antes del pago.') : (isEnglish ? 'Availability and the final total are confirmed before payment.' : 'Confirmamos disponibilidad e importe final antes del pago.')}</p>
+                </div>
+                <dl className="space-y-2 border-y border-border/70 py-3 sm:space-y-3 sm:py-4">
                     {shuttle.duration && <div className="flex items-start gap-3">
                         <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                         <div className="min-w-0">
@@ -105,24 +123,7 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                     </div>
                 </dl>
                 {shuttle.description && <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>{localizeShuttleDescription(shuttle.description, locale)}</span></p>}
-                <div className="mt-auto flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                        {priceKnown ? <>
-                            <p className="text-xs text-muted-foreground">{shuttle.finalPrice ? (isEnglish ? 'Final price' : 'Precio final') : (isEnglish ? 'Reference price' : 'Precio de referencia')}</p>
-                            <p className="nf-shuttle-price mt-1 text-2xl font-semibold tracking-tight tabular-nums">Q{shuttle.price.toLocaleString(locale)}</p>
-                            {shuttle.type === 'shared' && <p className="text-xs text-muted-foreground">{t('perPerson')}</p>}
-                        </> : <p className="text-base font-semibold">{isEnglish ? 'Request a quote' : 'Consultar precio'}</p>}
-                    </div>
-                    <button type="button" onClick={() => onBook(shuttle)}
-                        className={`${cardAction} border-[#a9eaf0] bg-[#97e5ec] text-[#080f13] hover:bg-[#b4eef0]`}>
-                        {isEnglish ? 'Request booking' : 'Solicitar reserva'}
-                        <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
-                    </button>
-                    {showRouteLink && <Link href={`/${locale}/shuttles/${shuttleRouteSlug(shuttle)}`} aria-label={isEnglish ? `Route details: ${localizeShuttlePlace(shuttle.origin, locale)} to ${localizeShuttlePlace(shuttle.destination, locale)}` : `Detalles: ${shuttle.origin} a ${shuttle.destination}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
-                        {isEnglish ? 'Route details' : 'Detalles de la ruta'}
-                    </Link>}
-                    <p className="basis-full text-xs leading-relaxed text-muted-foreground">{shuttle.finalPrice ? (isEnglish ? 'Payment fees included. Availability confirmed before payment.' : 'Comisiones incluidas. Confirmamos disponibilidad antes del pago.') : (isEnglish ? 'Availability and the final total are confirmed before payment.' : 'Confirmamos disponibilidad e importe final antes del pago.')}</p>
-                </div>
+
             </div>
         </article>
     );
