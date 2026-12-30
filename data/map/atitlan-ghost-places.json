@@ -1,0 +1,47 @@
+[
+  {
+    "id": "ghost-san-pedro-las-piedras",
+    "townSlug": "san-pedro",
+    "name": "Las Piedras",
+    "nameEn": "Las Piedras · lakeside viewpoint",
+    "lat": 14.6967375,
+    "lng": -91.271421875,
+    "sourceUrl": "https://atitlan.gt/pueblos/san-pedro-la-laguna/directorio/lugares-para-visitar/las-piedras/",
+    "coordinateSource": "Google place ID ChIJG0emKMq1joUR0suKPNn6GC4; center of full Plus Code 766CMPWH+MCW corroborated by local directory",
+    "accessNote": {
+      "es": "Mirador rocoso junto al lago, ideal para contemplar el paisaje. Consulta el paso permitido con los vecinos y respeta la señalización.",
+      "en": "Rocky lakeside viewpoint for enjoying the scenery. Ask locally about permitted access and respect signs."
+    },
+    "reviewedDate": "2026-12-30"
+  },
+  {
+    "id": "ghost-tzununa-waterfall",
+    "townSlug": "tzununa",
+    "name": "Cascada de Tzununá",
+    "nameEn": "Tzununá waterfall",
+    "lat": 14.7429,
+    "lng": -91.24854,
+    "sourceUrl": "https://mapcarta.com/N14412978501",
+    "coordinateSource": "OpenStreetMap node 14412978501 waterway=waterfall; independently documented waterfall near Atitlan Organics. Not confirmed to be the specific Caracol waterfall.",
+    "accessNote": {
+      "es": "Cascada en Tzununá, no el inicio del sendero. Consulta el acceso y las condiciones del terreno con un guía local.",
+      "en": "Waterfall in Tzununá, not the trailhead. Check access and trail conditions with a local guide."
+    },
+    "reviewedDate": "2026-12-30"
+  },
+  {
+    "id": "ghost-santiago-rey-tepepul",
+    "townSlug": "santiago",
+    "name": "Mirador Rey Tepepul",
+    "nameEn": "Rey Tepepul viewpoint",
+    "lat": 14.59826,
+    "lng": -91.23053,
+    "sourceUrl": "https://turismo-sigap.conap.gob.gt/en/rutas-turisticas/ruta-de-volcanes-paisaje-y-cultura-altiplano/parque-regional-municipal-el-mirador-rey-tepepul/",
+    "coordinateSource": "OSM tourism=viewpoint node 6051087486, corroborated by Mapcarta and CONAP (municipal protected area, Santiago Atitlán)",
+    "accessNote": {
+      "es": "Bosque nuboso y miradores en un parque regional municipal de Santiago. Planifica la caminata con un guía local y consulta las condiciones con la administración del parque.",
+      "en": "Cloud forest and viewpoints in a municipal protected park in Santiago. Plan the hike with a local guide and check conditions with park management."
+    },
+    "reviewedDate": "2026-12-30"
+  }
+]

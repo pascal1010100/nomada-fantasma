@@ -1,10 +1,12 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
-import { mergeReferencePlaces } from './referencePlaces';
+import { mergeGhostPlaces, mergeReferencePlaces } from './referencePlaces';
 import { mapAccommodationRows, mapPlaceRows, type MapCatalog } from './mapPoints';
 
-const unavailable = (): MapCatalog => ({ status: 'unavailable', points: mergeReferencePlaces([]) });
+const withReferences = (points: Parameters<typeof mergeReferencePlaces>[0]) => mergeGhostPlaces(mergeReferencePlaces(points));
+
+const unavailable = (): MapCatalog => ({ status: 'unavailable', points: withReferences([]) });
 
 // Use the public, anonymous role, exactly as the former public browser query did.
 // Fetch only the fields already exposed on the map; never select internal notes or verification metadata.
@@ -21,14 +23,14 @@ export async function getPublicMapCatalog(): Promise<MapCatalog> {
             .select('id,name,category,lat,lng,town_slug,is_active')
             .eq('is_active', true).order('name', { ascending: true });
         if (!places.error && places.data) {
-            return { status: 'ready', points: mergeReferencePlaces(mapPlaceRows(places.data)) };
+            return { status: 'ready', points: withReferences(mapPlaceRows(places.data)) };
         }
         // Preserve the existing real accommodations fallback for environments without places.
         const accommodations = await supabase.from('accommodations')
             .select('id,name,lat,lng,pueblo_slug,type,amenities,is_active')
             .eq('is_active', true).order('name', { ascending: true });
         if (!accommodations.error && accommodations.data) {
-            return { status: 'ready', points: mergeReferencePlaces(mapAccommodationRows(accommodations.data)) };
+            return { status: 'ready', points: withReferences(mapAccommodationRows(accommodations.data)) };
         }
         return unavailable();
     } catch {

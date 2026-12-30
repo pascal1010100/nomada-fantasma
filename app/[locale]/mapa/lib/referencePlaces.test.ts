@@ -6,9 +6,9 @@ import { filterMapPoints, selectMapPoints } from './mapPoints';
 const towns = ['panajachel', 'san-juan', 'san-marcos', 'santiago', 'santa-cruz'];
 
 describe('Atitlán practical place references', () => {
-    it('adds twelve distinct sourced reference locations with both essential categories for each new town', () => {
+    it('adds fifteen distinct sourced reference locations with both essential categories for each new town', () => {
         const points = mergeReferencePlaces([]);
-        expect(points).toHaveLength(12);
+        expect(points).toHaveLength(15);
         expect(new Set(points.map(p => p.id)).size).toBe(points.length);
         for (const town of towns) {
             const townPoints = selectMapPoints(points, town, null);
@@ -30,7 +30,7 @@ describe('Atitlán practical place references', () => {
         const dock = mergeReferencePlaces([]).find(p => p.id === 'ref-san-juan-muelle')!;
         const db = { ...dock, id: 'db-dock', name: 'Muelle principal', townSlug: 'san-juan-la-laguna', lat: dock.lat + 0.00005 };
         const result = mergeReferencePlaces([db]);
-        expect(result).toHaveLength(12);
+        expect(result).toHaveLength(15);
         expect(result[0]).toEqual(db);
         expect(result.some(p => p.id === dock.id)).toBe(false);
     });
@@ -45,5 +45,9 @@ describe('Atitlán practical place references', () => {
         expect(filterMapPoints(points, 'Cajero')).toHaveLength(6);
         expect(selectMapPoints(points, 'san-pedro', null)).toEqual([]);
         expect(selectMapPoints(points, 'santa-cruz-la-laguna', null)).toHaveLength(2);
+        expect(selectMapPoints(points, 'tzununa', null)).toHaveLength(1);
+        const jaibalito = selectMapPoints(points, 'jaibalito', null);
+        expect(jaibalito).toHaveLength(2);
+        expect(jaibalito.find(p => p.name === 'Hotel La Casa del Mundo')).toMatchObject({ category: 'hospedaje', townSlug: 'jaibalito' });
     });
 });

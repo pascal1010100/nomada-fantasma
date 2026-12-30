@@ -1,8 +1,7 @@
 import { SITE_URL } from '@/app/lib/seo';
 import type { Point } from '../points';
 import type { CategoryKey } from '../constants';
-import { atitlanTowns } from '../../rutas-magicas/lago-atitlan/data';
-import { getCanonicalTownSlug } from '../../rutas-magicas/lib/townSlugs';
+import { getMapTownName } from './mapTowns';
 
 const categoryNames: Record<CategoryKey, readonly [string, string]> = {
     wifi: ['Wi-Fi', 'Wi-Fi'], hospedaje: ['Hospedaje', 'Accommodation'],
@@ -41,8 +40,7 @@ export function buildMapStructuredData(points: readonly Point[], locale: string)
             numberOfItems: publicPoints.length,
             itemListOrder: 'https://schema.org/ItemListUnordered',
             itemListElement: publicPoints.map((point, index) => {
-                const slug = getCanonicalTownSlug(point.townSlug ?? '');
-                const townName = atitlanTowns.find(t => t.slug === slug)?.title ?? (slug === 'santa-cruz' ? 'Santa Cruz La Laguna' : undefined);
+                const townName = getMapTownName(point.townSlug ?? '');
                 return {
                     '@type': 'ListItem',
                     position: index + 1,
