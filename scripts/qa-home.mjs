@@ -158,12 +158,12 @@ try {
       assert.equal(await directory.locator('[data-ghost-point]').filter({ hasText: /Isla de los Gatos|Playa La Finca/ }).count(), 0);
       const routeToggle = page.locator("[data-ghost-route-toggle]");
       await routeToggle.click();
-      await page.waitForFunction(() => document.querySelectorAll("path.nf-ghost-route-line").length === 5);
+      await page.waitForFunction(() => document.querySelectorAll(".leaflet-overlay-pane path[stroke-width='5']").length === 5);
       assert(await page.locator("[data-ghost-route-panel]").isVisible());
       assert((await page.locator("[data-ghost-route-panel]").textContent()).includes("Jaibalito"));
-      assert.equal(await page.locator("path.nf-ghost-route-line[stroke-dasharray]").count(), 3);
+      assert.equal(await page.locator(".leaflet-overlay-pane path[stroke-width='5'][stroke-dasharray]").count(), 3);
       await routeToggle.click();
-      await page.waitForFunction(() => document.querySelectorAll("path.nf-ghost-route-line").length === 0);
+      await page.waitForFunction(() => document.querySelectorAll(".leaflet-overlay-pane path[stroke-width='5']").length === 0);
       await ghost.click();
       await page.waitForFunction(() => document.querySelectorAll('#map-directory [data-ghost-point]').length === 0);
       for (const [slug, expected] of [["panajachel",4],["san-juan",2],["san-marcos",2],["santiago",2],["santa-cruz",2],["tzununa",1],["jaibalito",2]]) {

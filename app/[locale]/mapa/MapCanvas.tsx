@@ -345,8 +345,8 @@ export default function MapCanvas({
 
           {ghostRouteVisible && <>
             {ghostRoute.segments.map(segment => (
-              <Polyline key={segment.id} positions={segment.coordinates}
-                pathOptions={{ color: segment.kind === 'trail' ? '#a855f7' : '#0891b2', weight: 5, opacity: 0.95, dashArray: segment.kind === 'road' ? '8 7' : undefined, lineCap: 'round', lineJoin: 'round', className: 'nf-ghost-route-line' }}
+              <Polyline key={segment.id} className="nf-ghost-route-line" positions={segment.coordinates}
+                pathOptions={{ color: segment.kind === 'trail' ? '#a855f7' : '#0891b2', weight: 5, opacity: 0.95, dashArray: segment.kind === 'road' ? '8 7' : undefined, lineCap: 'round', lineJoin: 'round' }}
                 interactive={false} />
             ))}
             {[ghostRoute.segments[0].coordinates[0], ...ghostRoute.segments.map(segment => segment.coordinates.at(-1)!)].map((coordinate, index) => (
