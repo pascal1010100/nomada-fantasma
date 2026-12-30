@@ -8,7 +8,7 @@ import { cardSurface, cardAction } from '@/app/components/ui/cardStyles';
 import { Users, ArrowRight, Clock, CalendarClock, MapPin } from 'lucide-react';
 import { ShuttleRoute } from '@/types/shuttle';
 import { useLocale, useTranslations } from 'next-intl';
-import { getDestinationImage } from '../utils/destinationImages';
+import { getDestinationImage, getDestinationPhoto } from '../utils/destinationImages';
 import { localizeShuttleDescription, localizeShuttleSchedule } from '../utils/routeCopy';
 
 interface ShuttleCardProps {
@@ -40,7 +40,9 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
     // Usar imagen del destino específico
     const remote = (shuttle.image || '').trim();
     const isLocal = remote.startsWith('/');
-    const candidate = isLocal && remote ? remote : getDestinationImage(shuttle.destination);
+    const photo = getDestinationPhoto(shuttle.destination);
+    // The confirmed destination photo wins over legacy SVGs stored in the catalog.
+    const candidate = photo?.src || (isLocal && remote ? remote : getDestinationImage(shuttle.destination));
     const destinationImage = imageError ? '/images/shuttles/default-shuttle.svg' : candidate;
     const isEnglish = locale.startsWith('en');
     const priceKnown = Number.isFinite(shuttle.price) && shuttle.price > 0;
@@ -51,21 +53,28 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
     ].filter(Boolean);
 
     return (
-        <article data-shuttle-card className={`${cardSurface} border-border/80 transition-colors hover:border-primary/35 focus-within:border-primary/50 motion-reduce:transition-none`}>
+        <article data-shuttle-card className={`${cardSurface} nf-shuttle-card transition-[border-color,box-shadow] motion-reduce:transition-none`}>
             <div className="relative aspect-[16/10] overflow-hidden bg-muted">
                 <Image
                     src={destinationImage}
-                    alt=""
+                    alt={photo && !imageError ? photo.alt[isEnglish ? 'en' : 'es'] : ''}
                     fill
                     className="object-cover transition-transform duration-500 group-hover:scale-[1.025] motion-reduce:transform-none motion-reduce:transition-none"
                     onError={() => setImageError(true)}
                     sizes="(min-width:1280px) 33vw, (min-width:768px) 50vw, 100vw"
                 />
-                <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/30" />
+                <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/65" />
                 <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#101923]/85 px-3 py-1.5 text-xs font-medium text-white">
                     <Users aria-hidden="true" className="h-3.5 w-3.5 text-[#97e5ec]" />
                     {shuttle.type === 'shared' ? t('sharedType') : t('privateType')}
                 </div>
+                {shuttle.id === 'san-pedro-lanquin-night' && <span className="absolute right-4 top-4 rounded-full border border-[#9ee5ec]/70 bg-[#12313a]/95 px-3 py-1.5 text-xs font-semibold text-[#b7f6f7]">{isEnglish ? 'Featured' : 'Destacado'}</span>}
+                {photo && !imageError && <div className="absolute bottom-2 left-3 right-3 flex flex-wrap items-center gap-x-1 rounded-lg bg-black/55 px-2 py-1 text-[10px] leading-4 text-white/90">
+                    <a href={photo.source} className="underline underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" target="_blank" rel="noopener noreferrer" title={photo.title}>{isEnglish ? 'Photo' : 'Foto'}: {photo.author}</a>
+                    <span aria-hidden="true">·</span>
+                    <a href={photo.licenseUrl} className="underline underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" target="_blank" rel="noopener noreferrer">{photo.license}</a>
+                    <span className="sr-only">{isEnglish ? 'Resized and displayed cropped.' : 'Redimensionada y mostrada con recorte.'}</span>
+                </div>}
             </div>
             <div className="flex flex-1 flex-col gap-4 p-4 sm:gap-5 sm:p-6">
                 <header className="min-w-0">
@@ -100,7 +109,7 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                     <div>
                         {priceKnown ? <>
                             <p className="text-xs text-muted-foreground">{shuttle.finalPrice ? (isEnglish ? 'Final price' : 'Precio final') : (isEnglish ? 'Reference price' : 'Precio de referencia')}</p>
-                            <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">Q{shuttle.price.toLocaleString(locale)}</p>
+                            <p className="nf-shuttle-price mt-1 text-2xl font-semibold tracking-tight tabular-nums">Q{shuttle.price.toLocaleString(locale)}</p>
                             {shuttle.type === 'shared' && <p className="text-xs text-muted-foreground">{t('perPerson')}</p>}
                         </> : <p className="text-base font-semibold">{isEnglish ? 'Request a quote' : 'Consultar precio'}</p>}
                     </div>

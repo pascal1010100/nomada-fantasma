@@ -1,0 +1,146 @@
+{
+  "antigua-guatemala": {
+    "src": "/images/destinations/photos/antigua-guatemala.webp",
+    "alt": {
+      "es": "Arco de Santa Catalina en Antigua Guatemala",
+      "en": "Santa Catalina Arch in Antigua Guatemala"
+    },
+    "author": "Juan Francisco",
+    "title": "Antigua - Arco.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Antigua_-_Arco.jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "guatemala-city": {
+    "src": "/images/destinations/photos/guatemala-city.webp",
+    "alt": {
+      "es": "Vista urbana de Ciudad de Guatemala",
+      "en": "Cityscape of Guatemala City"
+    },
+    "author": "Rene Hernandez",
+    "title": "Ciudad de Guatemala, CA.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Ciudad_de_Guatemala,_CA.jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "paredon-beach": {
+    "src": "/images/destinations/photos/paredon-beach.webp",
+    "alt": {
+      "es": "Calle del pueblo de El Paredón, Guatemala",
+      "en": "Village street in El Paredón, Guatemala"
+    },
+    "author": "Tucker Sherman",
+    "title": "El Paradon.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:El_Paradon.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "chichi-market": {
+    "src": "/images/destinations/photos/chichi-market.webp",
+    "alt": {
+      "es": "Mercado de Chichicastenango y textiles coloridos",
+      "en": "Chichicastenango market and colorful textiles"
+    },
+    "author": "Toby Argüelles",
+    "title": "Chichicastenango market.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Chichicastenango_market.jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "flores": {
+    "src": "/images/destinations/photos/flores.webp",
+    "alt": {
+      "es": "Isla de Flores en el lago Petén Itzá",
+      "en": "Flores island on Lake Petén Itzá"
+    },
+    "author": "Juan Francisco",
+    "title": "Flores Island.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Flores_Island.jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "semuc-champey": {
+    "src": "/images/destinations/photos/semuc-champey.webp",
+    "alt": {
+      "es": "Pozas turquesas de Semuc Champey cerca de Lanquín",
+      "en": "Turquoise pools of Semuc Champey near Lanquín"
+    },
+    "author": "Christopher Crouzet",
+    "title": "Semuc Champey, Guatemala.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Semuc_Champey,_Guatemala.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "xela": {
+    "src": "/images/destinations/photos/xela.webp",
+    "alt": {
+      "es": "Parque central de Quetzaltenango",
+      "en": "Central park in Quetzaltenango"
+    },
+    "author": "Harry Diaz 93",
+    "title": "Parque Central de Quetzaltenango, Guatemala.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Parque_Central_de_Quetzaltenango,_Guatemala.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "rio-dulce": {
+    "src": "/images/destinations/photos/rio-dulce.webp",
+    "alt": {
+      "es": "Puente sobre el Río Dulce en Izabal",
+      "en": "Bridge over Río Dulce in Izabal"
+    },
+    "author": "Chapinlandia999",
+    "title": "Puente de Rio Dulce Guatemala.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Puente_de_Rio_Dulce_Guatemala.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "san-pedro-laguna": {
+    "src": "/images/destinations/photos/san-pedro-laguna.webp",
+    "alt": {
+      "es": "Vista nocturna desde San Pedro La Laguna",
+      "en": "Night view from San Pedro La Laguna"
+    },
+    "author": "Ran Berkovich (@berko)",
+    "title": "San Pedro La Laguna Night (Unsplash).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:San_Pedro_La_Laguna_Night_(Unsplash).jpg",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  "panajachel": {
+    "src": "/images/destinations/photos/panajachel.webp",
+    "alt": {
+      "es": "Embarcadero de Panajachel en el Lago de Atitlán",
+      "en": "Panajachel waterfront on Lake Atitlán"
+    },
+    "author": "chensiyuan",
+    "title": "Panajachel lake atitlan 2009r.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File:Panajachel_lake_atitlan_2009r.JPG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "monterrico": {
+    "src": "/images/destinations/photos/monterrico.webp",
+    "alt": {
+      "es": "Playa de arena oscura de Monterrico",
+      "en": "Dark-sand beach in Monterrico"
+    },
+    "author": "DrStockPhoto.com",
+    "title": "Black-sand-beach.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Black-sand-beach.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "huehuetenango": {
+    "src": "/images/destinations/photos/huehuetenango.webp",
+    "alt": {
+      "es": "Centro de Huehuetenango",
+      "en": "Downtown Huehuetenango"
+    },
+    "author": "Nasukarasuyama",
+    "title": "Ciudad de Huehuetenango.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File:Ciudad_de_Huehuetenango.JPG",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  }
+}

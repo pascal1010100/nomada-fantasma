@@ -1,3 +1,27 @@
+import photos from '@/data/shuttles/destination-photos.json';
+
+const photoKeys: Record<string, keyof typeof photos> = {
+  'Antigua Guatemala': 'antigua-guatemala',
+  'Ciudad de Guatemala / Aeropuerto': 'guatemala-city',
+  'Ciudad de Guatemala (zona 7)': 'guatemala-city',
+  'El Paredón (Playa)': 'paredon-beach',
+  'Chichicastenango (Market)': 'chichi-market',
+  'Flores': 'flores',
+  'Lanquín (Semuc Champey)': 'semuc-champey',
+  'Quetzaltenango (Xela)': 'xela',
+  'Río Dulce': 'rio-dulce',
+  'Río Dulce / Livingston': 'rio-dulce',
+  'San Pedro La Laguna': 'san-pedro-laguna',
+  'Panajachel (Atitlán)': 'panajachel',
+  'Monterrico': 'monterrico',
+  'Huehuetenango': 'huehuetenango',
+};
+
+export const getDestinationPhoto = (destination: string) => {
+  const key = photoKeys[destination];
+  return key ? photos[key] : null;
+};
+
 export const destinationImages: Record<string, string> = {
   'Antigua Guatemala': '/images/destinations/antigua-guatemala.svg',
   'Ciudad de Guatemala / Aeropuerto': '/images/destinations/guatemala-city.svg',
@@ -30,5 +54,5 @@ export const destinationImages: Record<string, string> = {
 };
 
 export const getDestinationImage = (destination: string): string => {
-  return destinationImages[destination] || '/images/shuttles/default-shuttle.svg';
+  return getDestinationPhoto(destination)?.src || destinationImages[destination] || '/images/shuttles/default-shuttle.svg';
 };

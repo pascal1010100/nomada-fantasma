@@ -1811,3 +1811,29 @@ html { scroll-padding-top: calc(var(--nf-page-top) + 12px); }
     to { transform: scale(1.65); opacity: 0; }
   }
 }
+
+/* Shuttle cards: raised, readable surfaces without changing the global identity. */
+.nf-shuttle-card {
+  background: #ffffff;
+  border-color: #b8c8d8;
+  box-shadow: 0 12px 32px -21px rgb(15 23 42 / .40), 0 2px 7px rgb(15 23 42 / .06);
+}
+.dark .nf-shuttle-card {
+  background: #26364b;
+  border-color: #435b75;
+  box-shadow: 0 16px 34px -22px rgb(0 0 0 / .8), 0 2px 9px rgb(0 0 0 / .22), inset 0 1px 0 rgb(255 255 255 / .06);
+}
+.nf-shuttle-card:focus-within {
+  border-color: hsl(var(--primary) / .78);
+}
+@media (hover: hover) and (pointer: fine) {
+  .nf-shuttle-card:hover {
+    border-color: hsl(var(--primary) / .55);
+    box-shadow: 0 16px 36px -18px rgb(15 23 42 / .36), 0 2px 10px rgb(15 23 42 / .10);
+  }
+  .dark .nf-shuttle-card:hover {
+    box-shadow: 0 18px 36px -17px rgb(0 0 0 / .75), 0 2px 10px rgb(0 0 0 / .29);
+  }
+}
+.nf-shuttle-price { color: #087486; }
+.dark .nf-shuttle-price { color: #a5eef1; }
