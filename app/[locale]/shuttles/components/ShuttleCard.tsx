@@ -53,7 +53,7 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
     ].filter(Boolean);
 
     return (
-        <article data-shuttle-card className={`${cardSurface} border-border/80 transition-colors hover:border-primary/35 focus-within:border-primary/50 motion-reduce:transition-none`}>
+        <article data-shuttle-card className={`${cardSurface} nf-shuttle-card transition-[border-color,box-shadow] motion-reduce:transition-none`}>
             <div className="relative aspect-[16/10] overflow-hidden bg-muted">
                 <Image
                     src={destinationImage}
@@ -68,6 +68,7 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                     <Users aria-hidden="true" className="h-3.5 w-3.5 text-[#97e5ec]" />
                     {shuttle.type === 'shared' ? t('sharedType') : t('privateType')}
                 </div>
+                {shuttle.id === 'san-pedro-lanquin-night' && <span className="absolute right-4 top-4 rounded-full border border-[#9ee5ec]/70 bg-[#12313a]/95 px-3 py-1.5 text-xs font-semibold text-[#b7f6f7]">{isEnglish ? 'Featured' : 'Destacado'}</span>}
                 {photo && !imageError && <div className="absolute bottom-2 left-3 right-3 flex flex-wrap items-center gap-x-1 rounded-lg bg-black/55 px-2 py-1 text-[10px] leading-4 text-white/90">
                     <a href={photo.source} className="underline underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" target="_blank" rel="noopener noreferrer" title={photo.title}>{isEnglish ? 'Photo' : 'Foto'}: {photo.author}</a>
                     <span aria-hidden="true">·</span>
@@ -108,7 +109,7 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                     <div>
                         {priceKnown ? <>
                             <p className="text-xs text-muted-foreground">{shuttle.finalPrice ? (isEnglish ? 'Final price' : 'Precio final') : (isEnglish ? 'Reference price' : 'Precio de referencia')}</p>
-                            <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">Q{shuttle.price.toLocaleString(locale)}</p>
+                            <p className="nf-shuttle-price mt-1 text-2xl font-semibold tracking-tight tabular-nums">Q{shuttle.price.toLocaleString(locale)}</p>
                             {shuttle.type === 'shared' && <p className="text-xs text-muted-foreground">{t('perPerson')}</p>}
                         </> : <p className="text-base font-semibold">{isEnglish ? 'Request a quote' : 'Consultar precio'}</p>}
                     </div>

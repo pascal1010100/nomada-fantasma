@@ -7,6 +7,7 @@ import ShuttleBookingModal from './components/ShuttleBookingModal';
 import { ArrowRight, Bus, Search, MapPin, Route, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { lakeDirection, type LakeDirection } from './lib/lake-directions';
+import { prioritizeShuttles } from './lib/shuttle-priority';
 
 type ShuttlesClientProps = {
     initialShuttles: ShuttleRoute[];
@@ -28,7 +29,8 @@ export default function ShuttlesClient({ initialShuttles }: ShuttlesClientProps)
     const [selectedShuttle, setSelectedShuttle] = useState<ShuttleRoute | null>(null);
     const searchRef = useRef<HTMLInputElement>(null);
 
-    const directionalShuttles = direction === 'all' ? initialShuttles : initialShuttles.filter(shuttle => lakeDirection(shuttle) === direction);
+    const prioritized = prioritizeShuttles(initialShuttles);
+    const directionalShuttles = direction === 'all' ? prioritized : prioritized.filter(shuttle => lakeDirection(shuttle) === direction);
     const origins = Array.from(new Set(directionalShuttles.map(s => s.origin))).sort((a, b) => a.localeCompare(b, locale));
     const destinations = Array.from(new Set(directionalShuttles.filter(s => !selectedOrigin || s.origin === selectedOrigin).map(s => s.destination))).sort((a, b) => a.localeCompare(b, locale));
     const query = normalize(searchTerm);
