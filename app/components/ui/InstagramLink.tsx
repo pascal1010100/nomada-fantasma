@@ -14,7 +14,9 @@ type InstagramLinkProps = {
 /** One official, accessible profile link used throughout the public site. */
 export default function InstagramLink({ locale, variant = "label", className, onClick }: InstagramLinkProps) {
   const es = locale === "es";
-  const label = es ? "Nómada Fantasma en Instagram (abre en otra pestaña)" : "Nómada Fantasma on Instagram (opens in a new tab)";
+  const text = es ? "Síguenos en Instagram" : "Follow us on Instagram";
+  const name = variant === "label" ? text : variant === "contact" ? `Instagram ${INSTAGRAM_HANDLE}` : es ? "Nómada Fantasma en Instagram" : "Nómada Fantasma on Instagram";
+  const label = `${name} (${es ? "abre en otra pestaña" : "opens in a new tab"})`;
   const focus = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
   const shared = "transition-colors motion-reduce:transition-none";
   const styles = {
@@ -26,7 +28,7 @@ export default function InstagramLink({ locale, variant = "label", className, on
   return (
     <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} onClick={onClick} className={cn(styles[variant], focus, shared, className)}>
       <Instagram aria-hidden="true" className={variant === "contact" ? "h-5 w-5 shrink-0 text-primary" : "h-[18px] w-[18px] shrink-0"} />
-      {variant === "label" && <span>{es ? "Síguenos en Instagram" : "Follow us on Instagram"}</span>}
+      {variant === "label" && <span>{text}</span>}
       {variant === "contact" && <>
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold">Instagram</h3>
