@@ -54,7 +54,7 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
 
     return (
         <article data-shuttle-card className={`${cardSurface} nf-shuttle-card ${showRouteLink ? 'cursor-pointer' : ''} transition-[border-color,box-shadow] motion-reduce:transition-none`}>
-            <div className="relative aspect-[16/7] overflow-hidden bg-muted sm:aspect-[16/10]">
+            <div className="relative aspect-[4/3] overflow-hidden bg-muted sm:aspect-[5/4]">
                 <Image
                     src={destinationImage}
                     alt={photo && !imageError ? photo.alt[isEnglish ? 'en' : 'es'] : ''}
@@ -63,12 +63,23 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                     onError={() => setImageError(true)}
                     sizes="(min-width:1280px) 33vw, (min-width:768px) 50vw, 100vw"
                 />
-                <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/65" />
-                <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#101923]/85 px-3 py-1.5 text-xs font-medium text-white">
-                    <Users aria-hidden="true" className="h-3.5 w-3.5 text-[#97e5ec]" />
-                    {shuttle.type === 'shared' ? t('sharedType') : t('privateType')}
+                <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/40" />
+                <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2 sm:inset-x-4 sm:top-4">
+                    <div className="flex min-w-0 flex-col items-start gap-1.5">
+                        <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/25 bg-[#101923]/90 px-2.5 py-1.5 text-xs font-medium text-white">
+                            <Users aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#97e5ec]" />
+                            {shuttle.type === 'shared' ? t('sharedType') : t('privateType')}
+                        </span>
+                        {shuttle.id === 'san-pedro-lanquin-night' && <span className="rounded-full border border-[#9ee5ec]/70 bg-[#12313a]/95 px-2.5 py-1 text-xs font-semibold text-[#b7f6f7]">{isEnglish ? 'Featured' : 'Destacado'}</span>}
+                    </div>
+                    <div className="shrink-0 rounded-2xl border border-[#9ee5ec]/45 bg-[#08121b]/95 px-3 py-2.5 text-right text-white shadow-lg sm:px-4" data-shuttle-price>
+                        {priceKnown ? <>
+                            <p className="text-[10px] font-medium leading-tight text-[#d6e6eb] sm:text-xs">{shuttle.finalPrice ? (isEnglish ? 'Final price' : 'Precio final') : (isEnglish ? 'Reference price' : 'Precio de referencia')}</p>
+                            <p className="mt-0.5 text-[28px] font-semibold leading-none tracking-tight tabular-nums text-[#a5eef1] sm:text-3xl">Q{shuttle.price.toLocaleString(locale)}</p>
+                            {shuttle.type === 'shared' && <p className="mt-1 text-[11px] leading-tight text-[#d6e6eb]">{t('perPerson')}</p>}
+                        </> : <p className="max-w-24 text-sm font-semibold leading-snug text-[#a5eef1]">{isEnglish ? 'Request a quote' : 'Consultar precio'}</p>}
+                    </div>
                 </div>
-                {shuttle.id === 'san-pedro-lanquin-night' && <span className="absolute right-4 top-4 rounded-full border border-[#9ee5ec]/70 bg-[#12313a]/95 px-3 py-1.5 text-xs font-semibold text-[#b7f6f7]">{isEnglish ? 'Featured' : 'Destacado'}</span>}
                 {photo && !imageError && <div className="absolute bottom-2 left-3 right-3 flex flex-wrap items-center gap-x-1 rounded-lg bg-black/55 px-2 py-1 text-[10px] leading-4 text-white/90">
                     <a href={photo.source} className="relative z-20 underline underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" target="_blank" rel="noopener noreferrer" title={photo.title}>{isEnglish ? 'Photo' : 'Foto'}: {photo.author}</a>
                     <span aria-hidden="true">·</span>
@@ -86,14 +97,7 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                     </h3>
                     {flags.length > 0 && <div className="mt-2 flex flex-wrap gap-2 sm:mt-3">{flags.map(flag => <span key={flag} className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">{flag}</span>)}</div>}
                 </header>
-                <div className="flex flex-wrap items-end justify-between gap-2 sm:order-last sm:mt-auto sm:gap-3">
-                    <div>
-                        {priceKnown ? <>
-                            <p className="text-xs text-muted-foreground">{shuttle.finalPrice ? (isEnglish ? 'Final price' : 'Precio final') : (isEnglish ? 'Reference price' : 'Precio de referencia')}</p>
-                            <p className="nf-shuttle-price mt-1 text-2xl font-semibold tracking-tight tabular-nums">Q{shuttle.price.toLocaleString(locale)}</p>
-                            {shuttle.type === 'shared' && <p className="text-xs text-muted-foreground">{t('perPerson')}</p>}
-                        </> : <p className="text-base font-semibold">{isEnglish ? 'Request a quote' : 'Consultar precio'}</p>}
-                    </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 sm:order-last sm:mt-auto sm:gap-3">
                     <button type="button" onClick={() => onBook(shuttle)}
                         className={`${cardAction} relative z-20 border-[#a9eaf0] bg-[#97e5ec] text-[#080f13] hover:bg-[#b4eef0]`}>
                         {isEnglish ? 'Request booking' : 'Solicitar reserva'}
