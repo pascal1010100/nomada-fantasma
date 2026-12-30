@@ -9,7 +9,7 @@ describe('map SEO and geographic directory markup', () => {
         for (const locale of ['es','en']) {
             const data = buildMapStructuredData([...points, ghost], locale);
             expect(data.url).toBe('https://nomadafantasma.com/' + locale + '/mapa');
-            expect(data.mainEntity.numberOfItems).toBe(12);
+            expect(data.mainEntity.numberOfItems).toBe(15);
             data.mainEntity.itemListElement.forEach(({ item }, i) => {
                 expect(item.name).toBe(locale === 'en' ? points[i].nameEn : points[i].name);
                 expect(item.geo).toMatchObject({ latitude: points[i].lat, longitude: points[i].lng });
@@ -18,6 +18,10 @@ describe('map SEO and geographic directory markup', () => {
                 expect(item.containedInPlace?.name).toBeTruthy();
             });
             expect(serializeMapStructuredData(data)).not.toContain('Hidden');
+            const casa = data.mainEntity.itemListElement.find(e => e.item.name.includes('La Casa del Mundo'));
+            expect(casa?.item.containedInPlace?.name).toBe('Jaibalito');
+            const muelle = data.mainEntity.itemListElement.find(e => e.item.name.includes('Tzununá'));
+            expect(muelle?.item.containedInPlace?.name).toBe('Tzununá');
         }
     });
     it('keeps filters separate from the canonical directory while allowing campaign tracking', () => {

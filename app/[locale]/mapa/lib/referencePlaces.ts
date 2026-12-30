@@ -7,12 +7,13 @@ import { getCanonicalTownSlug } from '../../rutas-magicas/lib/townSlugs';
 const referencePoints: readonly Point[] = records.map(record => ({
     id: record.id,
     townSlug: record.townSlug,
-    category: record.category === 'puerto' ? 'puerto' : 'banco',
+    category: record.category === 'puerto' ? 'puerto' : record.category === 'hospedaje' ? 'hospedaje' : 'banco',
     name: record.name,
     nameEn: record.nameEn,
     lat: record.lat,
     lng: record.lng,
     sourceUrl: record.sourceUrl,
+    accessNote: record.accessNote,
 }));
 
 const ghostPoints: readonly Point[] = ghostRecords.map(record => ({

@@ -1,4 +1,5 @@
 "use client";
+import { hasMapTownGuide } from './lib/mapTowns';
 
 import React, { useRef } from "react";
 import { MapContainer, TileLayer, Marker, Tooltip, Popup, CircleMarker, Circle, useMap } from "react-leaflet";
@@ -377,9 +378,10 @@ export default function MapCanvas({
                       <div className="font-semibold">{locale === 'es' ? 'Modo Fantasma · Referencia' : 'Ghost Mode · Reference'}</div>
                       {p.accessNote && <p>{locale === 'en' ? p.accessNote.en : p.accessNote.es}</p>}
                     </div>}
+                    {!p.isGhost && p.accessNote && <p className="text-xs leading-relaxed opacity-90">{locale === 'en' ? p.accessNote.en : p.accessNote.es}</p>}
                     {explorer && !p.referenceOnly && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-[#087c95] dark:text-sky-300 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{locale === 'es' ? 'Abrir ubicación' : 'Open location'} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></a>}
                     {explorer && p.sourceUrl && <a href={p.sourceUrl} target="_blank" rel="noopener noreferrer" className="block min-h-11 text-xs font-medium text-[#087c95] dark:text-sky-300 hover:underline">{p.isGhost ? (locale === 'es' ? 'Fuente de información' : 'Information source') : (locale === 'es' ? 'Fuente cartográfica' : 'Location source')}</a>}
-                    {p.townSlug && (
+                    {p.townSlug && hasMapTownGuide(p.townSlug) && (
                       <Link
                         href={`/${locale}/rutas-magicas/lago-atitlan/${p.townSlug}`}
                         className="mt-2 inline-flex min-h-[44px] items-center gap-1 font-semibold text-[#087c95] dark:text-sky-300 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"

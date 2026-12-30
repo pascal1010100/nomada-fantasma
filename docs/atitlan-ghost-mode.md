@@ -1,11 +1,12 @@
 # Modo Fantasma · editorial references (2026-12-30)
 
-Four optional exploration references, separate from the practical map. These are not secret routes, commercial offerings, or guaranteed public access. Default mode retains the same 19 real public map places, and JSON-LD excludes the optional locations. Each has bilingual caution and a public information source; none offers a directions link. Map markers are purple. No changes to Supabase, shuttles, booking, or payment flows.
+Three optional exploration references, separate from the practical map. Playa La Finca and Isla de los Gatos were removed at the owner's direction. Rey Tepepul is a municipal protected-area viewpoint in Santiago, not an advertised booking or guaranteed hiking route. Tzununá and Jaibalito have independent map-locality records.
 
-- Playa La Finca: exact published map pin from the travel report (Google place ID and matching plus code). Reports mention access concerns; no safe route or water quality is asserted. Confirm current conditions locally.
-- Las Piedras: local directory and matching Plus Code, converted to cell center. Public footpath access can be ambiguous, so no route assertion.
-- Isla de los Gatos: approximate geographic reference from GeoNames 3593063 / Mapcarta. Public tourism source reports private ownership. Do not offer landing, directions, or a visit.
-- Cascada de Tzununá: OSM node 14412978501, corroborated by published description of a waterfall near Atitlan Organics. Grouped under Santa Cruz municipality, named for Tzununá; not verified to be Cascada Caracol, no trailhead or route guarantee.
+- Las Piedras: local directory and matching Plus Code, converted to cell center; confirm access locally.
+- Mirador Rey Tepepul: OSM 6051087486 and CONAP official protected-area guide; consult local guide and administration.
+- Cascada de Tzununá: OSM node 14412978501, published waterfall reference near Atitlan Organics. Grouped only in Tzununá. Not a trailhead or verified Caracol waterfall.
+
+Three public practical references were added: Tzununá dock (OSM 5267035831), Jaibalito dock (OSM 1258865237), and La Casa del Mundo hotel in Jaibalito (official hotel booking coordinates). Notes are bilingual, no invented schedules or fees. Existing six town guides are linked only where published; no broken guide links for Tzununá or Jaibalito.
 
 Mobile UX: shorter header, responsive map height, map/list shortcuts, icon actions with accessible names, 44px minimum tap targets, and floating controls moved into two short horizontal groups on touch devices. Keep standard gestures and panoramic mode available. Retain canonical and language alternates.
 

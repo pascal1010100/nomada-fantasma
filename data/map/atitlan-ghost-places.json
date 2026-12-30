@@ -1,20 +1,5 @@
 [
   {
-    "id": "ghost-san-pedro-playa-la-finca",
-    "townSlug": "san-pedro",
-    "name": "Playa La Finca",
-    "nameEn": "Playa La Finca · black-sand beach",
-    "lat": 14.6756014,
-    "lng": -91.2449618,
-    "sourceUrl": "https://compassesandquests.com/playa-la-finca-kayaking-lago-de-atitlan/",
-    "coordinateSource": "Google Maps marker linked by the source; place ID ChIJlxQ56li1joURD_4eWKD2hsM, plus code MQG4+62V",
-    "accessNote": {
-      "es": "Playa volcánica aislada. Se han reportado incidentes en el acceso; confirma la situación con un guía local antes de ir y evita visitarla solo. Sin ruta de acceso validada.",
-      "en": "Secluded volcanic beach. Access incidents have been reported; check current conditions with a local guide and avoid visiting alone. No verified access route."
-    },
-    "reviewedDate": "2026-12-30"
-  },
-  {
     "id": "ghost-san-pedro-las-piedras",
     "townSlug": "san-pedro",
     "name": "Las Piedras",
@@ -24,29 +9,14 @@
     "sourceUrl": "https://atitlan.gt/pueblos/san-pedro-la-laguna/directorio/lugares-para-visitar/las-piedras/",
     "coordinateSource": "Google place ID ChIJG0emKMq1joUR0suKPNn6GC4; center of full Plus Code 766CMPWH+MCW corroborated by local directory",
     "accessNote": {
-      "es": "Mirador rocoso junto al lago. Hay señalización de propiedad privada en algunos accesos; confirma el paso permitido y respeta las restricciones. Sin ruta de acceso validada.",
-      "en": "Rocky lakeside viewpoint. Some approaches have private-property signs; confirm permitted access and respect restrictions. No verified access route."
+      "es": "Mirador rocoso junto al lago, ideal para contemplar el paisaje. Consulta el paso permitido con los vecinos y respeta la señalización.",
+      "en": "Rocky lakeside viewpoint for enjoying the scenery. Ask locally about permitted access and respect signs."
     },
     "reviewedDate": "2026-12-30"
   },
   {
-    "id": "ghost-santiago-isla-gatos",
-    "townSlug": "santiago",
-    "name": "Isla de los Gatos",
-    "nameEn": "Isla de los Gatos · scenic landmark",
-    "lat": 14.65898,
-    "lng": -91.2261,
-    "sourceUrl": "https://www.guatemala.com/web-stories/la-isla/",
-    "coordinateSource": "Approximate geographic reference: GeoNames 3593063 as reproduced at https://mapcarta.com/es/19531804; not a landing or a verified access location",
-    "accessNote": {
-      "es": "Referencia geográfica aproximada. Se reporta como propiedad privada: obsérvala desde una distancia prudente, sin desembarcar ni buscar acceso sin permiso.",
-      "en": "Approximate geographic reference. Reported private property: view it from a respectful distance; do not land or seek entry without permission."
-    },
-    "reviewedDate": "2026-12-30"
-  },
-  {
-    "id": "ghost-santa-cruz-cascada-tzununa",
-    "townSlug": "santa-cruz",
+    "id": "ghost-tzununa-waterfall",
+    "townSlug": "tzununa",
     "name": "Cascada de Tzununá",
     "nameEn": "Tzununá waterfall",
     "lat": 14.7429,
@@ -54,8 +24,23 @@
     "sourceUrl": "https://mapcarta.com/N14412978501",
     "coordinateSource": "OpenStreetMap node 14412978501 waterway=waterfall; independently documented waterfall near Atitlan Organics. Not confirmed to be the specific Caracol waterfall.",
     "accessNote": {
-      "es": "Tzununá, municipio de Santa Cruz La Laguna. Punto de referencia de una cascada, no entrada del sendero. Confirma el acceso y las condiciones del terreno con un guía local.",
-      "en": "Tzununá, in the municipality of Santa Cruz La Laguna. Reference point for a waterfall, not the trailhead. Check access and trail conditions with a local guide."
+      "es": "Cascada en Tzununá, no el inicio del sendero. Consulta el acceso y las condiciones del terreno con un guía local.",
+      "en": "Waterfall in Tzununá, not the trailhead. Check access and trail conditions with a local guide."
+    },
+    "reviewedDate": "2026-12-30"
+  },
+  {
+    "id": "ghost-santiago-rey-tepepul",
+    "townSlug": "santiago",
+    "name": "Mirador Rey Tepepul",
+    "nameEn": "Rey Tepepul viewpoint",
+    "lat": 14.59826,
+    "lng": -91.23053,
+    "sourceUrl": "https://turismo-sigap.conap.gob.gt/en/rutas-turisticas/ruta-de-volcanes-paisaje-y-cultura-altiplano/parque-regional-municipal-el-mirador-rey-tepepul/",
+    "coordinateSource": "OSM tourism=viewpoint node 6051087486, corroborated by Mapcarta and CONAP (municipal protected area, Santiago Atitlán)",
+    "accessNote": {
+      "es": "Bosque nuboso y miradores en un parque regional municipal de Santiago. Planifica la caminata con un guía local y consulta las condiciones con la administración del parque.",
+      "en": "Cloud forest and viewpoints in a municipal protected park in Santiago. Plan the hike with a local guide and check conditions with park management."
     },
     "reviewedDate": "2026-12-30"
   }

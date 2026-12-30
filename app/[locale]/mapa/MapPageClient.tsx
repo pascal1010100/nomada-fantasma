@@ -11,6 +11,7 @@ import { MapDirectory } from './components/MapDirectory';
 import { filterMapPoints, filterMapVisibility, selectMapPoints, type MapCatalog } from './lib/mapPoints';
 import { getCanonicalTownSlug } from '../rutas-magicas/lib/townSlugs';
 import { atitlanTowns } from '../rutas-magicas/lago-atitlan/data';
+import { getMapTownName, hasMapTownGuide } from './lib/mapTowns';
 
 function MapLoading() {
   const t = useTranslations('Map');
@@ -106,8 +107,8 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
   const ghostCount = basePoints.filter(point => point.isGhost).length;
   const visibleCount = points.length;
   const unavailable = catalog.status === 'unavailable' && totalCount === 0;
-  const selectedTown = selectedSlug && tRoutes.has(`${selectedSlug}.title`) ? tRoutes(`${selectedSlug}.title`) : atitlanTowns.find(town => town.slug === selectedSlug)?.title;
-  const townLabel = (slug: string) => tRoutes.has(`${slug}.title`) ? tRoutes(`${slug}.title`) : atitlanTowns.find(town => town.slug === slug)?.title ?? slug.replaceAll('-', ' ');
+  const selectedTown = selectedSlug && tRoutes.has(`${selectedSlug}.title`) ? tRoutes(`${selectedSlug}.title`) : getMapTownName(selectedSlug);
+  const townLabel = (slug: string) => tRoutes.has(`${slug}.title`) ? tRoutes(`${slug}.title`) : getMapTownName(slug) ?? slug.replaceAll('-', ' ');
 
   useEffect(() => {
     const legacyRoute = searchParams?.get('route');
@@ -200,9 +201,9 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
           </div>
           {selectedTown && <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-primary/5 px-4 py-2 sm:px-5">
             <div className="min-w-0"><p className="text-sm font-semibold">{selectedTown}</p>{routeTitle && <p className="text-xs text-muted-foreground">{en ? 'Walking route' : routeTitle}</p>}</div>
-            <div className="flex flex-wrap items-center gap-3">{microRoute && <button type="button" onClick={() => changeTown(selectedSlug)} className="min-h-11 text-sm text-muted-foreground hover:text-primary">{en ? 'All town places' : 'Todos los lugares del pueblo'}</button>}<Link href={`/${locale}/rutas-magicas/lago-atitlan/${selectedSlug}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+            <div className="flex flex-wrap items-center gap-3">{microRoute && <button type="button" onClick={() => changeTown(selectedSlug)} className="min-h-11 text-sm text-muted-foreground hover:text-primary">{en ? 'All town places' : 'Todos los lugares del pueblo'}</button>}{hasMapTownGuide(selectedSlug) && <Link href={`/${locale}/rutas-magicas/lago-atitlan/${selectedSlug}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline">
               {en ? 'Town and experiences' : 'Pueblo y experiencias'}<ArrowUpRight aria-hidden="true" className="h-4 w-4" />
-            </Link></div>
+            </Link>}</div>
           </div>}
           {catalog.status === 'unavailable' && catalog.points.length > 0 && <p role="status" className="border-b border-border/70 px-4 py-2 text-xs text-muted-foreground">{en ? 'Showing available reference locations; the live catalog is temporarily unavailable.' : 'Mostrando ubicaciones de referencia; el catálogo en vivo no está disponible temporalmente.'}</p>}
           <div className={`grid min-w-0 ${panoramic ? "grid-cols-1" : "lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]"}`}>

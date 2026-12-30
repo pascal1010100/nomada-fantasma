@@ -189,5 +189,65 @@
     ],
     "coordinateMethod": "published-coordinates-and-bank-directory",
     "reviewedDate": "2026-12-30"
+  },
+  {
+    "id": "ref-tzununa-muelle",
+    "townSlug": "tzununa",
+    "category": "puerto",
+    "name": "Muelle Tzununá",
+    "nameEn": "Tzununá dock",
+    "lat": 14.72831,
+    "lng": -91.24322,
+    "sourceUrl": "https://www.openstreetmap.org/node/5267035831",
+    "corroboratingSources": [
+      "https://mapcarta.com/es/N5267035831",
+      "https://www.guatemala.com/guias/pasatiempos/muelle-de-tzununa-un-espacio-con-ambiente-al-aire-libre-frente-al-lago-de-atitlan/"
+    ],
+    "coordinateMethod": "openstreetmap-ferry-terminal",
+    "reviewedDate": "2026-12-30",
+    "accessNote": {
+      "es": "Muelle del pueblo. Consulta el servicio de lanchas y sus horarios antes de viajar.",
+      "en": "Village dock. Check boat service and schedules before traveling."
+    }
+  },
+  {
+    "id": "ref-jaibalito-muelle",
+    "townSlug": "jaibalito",
+    "category": "puerto",
+    "name": "Muelle Jaibalito",
+    "nameEn": "Jaibalito dock",
+    "lat": 14.73623,
+    "lng": -91.21864,
+    "sourceUrl": "https://www.openstreetmap.org/node/1258865237",
+    "corroboratingSources": [
+      "https://mapcarta.com/es/N1258865237",
+      "https://bookatitlan.com/getting-around/"
+    ],
+    "coordinateMethod": "openstreetmap-ferry-terminal",
+    "reviewedDate": "2026-12-30",
+    "accessNote": {
+      "es": "Muelle de Jaibalito. Pregunta por la parada antes de abordar.",
+      "en": "Jaibalito village dock. Ask about the stop before boarding."
+    }
+  },
+  {
+    "id": "ref-jaibalito-casa-del-mundo",
+    "townSlug": "jaibalito",
+    "category": "hospedaje",
+    "name": "Hotel La Casa del Mundo",
+    "nameEn": "La Casa del Mundo hotel",
+    "lat": 14.73600483,
+    "lng": -91.21614838,
+    "sourceUrl": "https://lacasadelmundo.com/",
+    "corroboratingSources": [
+      "https://hotels.cloudbeds.com/en/reservation/EbWilf",
+      "https://www.guatemala.com/guias/noticias-turisticas/como-llegar-a-la-casa-del-mundo-en-el-lago-de-atitlan"
+    ],
+    "coordinateMethod": "hotel-official-booking-page-geocoordinates",
+    "reviewedDate": "2026-12-30",
+    "accessNote": {
+      "es": "Hotel en Jaibalito, accesible por lancha o a pie. Confirma con el hotel el acceso para visitantes.",
+      "en": "Hotel in Jaibalito, accessible by boat or on foot. Confirm visitor access with the hotel."
+    }
   }
 ]

@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { CATEGORIES } from '../constants';
 import type { Point } from '../points';
 import { groupMapPoints } from '../lib/mapPoints';
-import { atitlanTowns } from '../../rutas-magicas/lago-atitlan/data';
+import { getMapTownName, hasMapTownGuide } from '../lib/mapTowns';
 import { mapNavigationUrl } from '../lib/mapSeo';
 
 export function MapDirectory({ points, panoramic = false, selectedTown, selectedPointId, onSelectPoint, emptyMessage }: { points: Point[]; panoramic?: boolean; selectedTown: string; selectedPointId?: string; onSelectPoint?: (id: string) => void; emptyMessage?: string }) {
@@ -27,7 +27,7 @@ export function MapDirectory({ points, panoramic = false, selectedTown, selected
             {Array.from(groups, ([slug, categories]) => {
                 const title = slug && tRoutes.has(`${slug}.title`)
                     ? tRoutes(`${slug}.title`)
-                    : atitlanTowns.find(town => town.slug === slug)?.title
+                    : getMapTownName(slug)
                         ?? (slug ? slug.replace(/-/g, ' ') : (en ? 'Other places' : 'Otros lugares'));
                 const label = slug && slug !== selectedTown
                     ? (en ? `View map of ${title}` : `Ver mapa de ${title}`) : null;
@@ -40,7 +40,7 @@ export function MapDirectory({ points, panoramic = false, selectedTown, selected
                                 aria-label={label} className="hidden min-h-11 items-center gap-1 text-xs font-medium text-primary hover:underline sm:inline-flex sm:gap-2 sm:text-sm">
                                 <span className="sm:hidden">{en ? 'View map' : 'Ver mapa'}</span><span className="hidden sm:inline">{label}</span><ArrowUpRight aria-hidden="true" className="h-4 w-4" />
                             </Link>}
-                            {(tRoutes.has(`${slug}.title`) || atitlanTowns.some(town => town.slug === slug)) && <Link href={`/${locale}/rutas-magicas/lago-atitlan/${slug}`}
+                            {hasMapTownGuide(slug) && <Link href={`/${locale}/rutas-magicas/lago-atitlan/${slug}`}
                                 aria-label={en ? `Guide to ${title}` : `Guía de ${title}`} className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-primary hover:underline">
                                 <span className="sm:hidden">{en ? 'Guide' : 'Guía'}</span><span className="hidden sm:inline">{en ? `Guide to ${title}` : `Guía de ${title}`}</span><ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
                             </Link>}
@@ -62,6 +62,7 @@ export function MapDirectory({ points, panoramic = false, selectedTown, selected
                                                 <p className="font-semibold">{en ? 'Ghost Mode · Reference' : 'Modo Fantasma · Referencia'}</p>
                                                 {point.accessNote && <p className="mt-1">{en ? point.accessNote.en : point.accessNote.es}</p>}
                                             </div>}
+                                            {!point.isGhost && point.accessNote && <p className="col-span-2 order-3 px-2 pb-2 text-xs leading-relaxed text-muted-foreground">{en ? point.accessNote.en : point.accessNote.es}</p>}
                                             <div className="col-start-2 row-start-1 flex flex-wrap gap-x-0 text-xs text-muted-foreground sm:gap-x-4 sm:pl-3">
                                                 {!point.referenceOnly && <a href={mapNavigationUrl(point)} target="_blank" rel="noopener noreferrer" aria-label={en ? `Directions to ${point.nameEn || point.name}` : `Cómo llegar a ${point.name}`} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg font-medium hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:justify-start" title={en ? "Directions" : "Cómo llegar"}><MapPin aria-hidden="true" className="h-4 w-4 sm:hidden" /><span className="hidden sm:inline">{en ? 'Directions' : 'Cómo llegar'}</span><ArrowUpRight aria-hidden="true" className="hidden h-3 w-3 sm:block" /></a>}
                                                 {point.sourceUrl && <a href={point.sourceUrl} target="_blank" rel="noopener noreferrer" aria-label={en ? `Source for ${point.nameEn || point.name}` : `Fuente de ${point.name}`} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg font-medium hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:justify-start" title={en ? "Source" : "Fuente"}><Info aria-hidden="true" className="h-4 w-4 sm:hidden" /><span className="hidden sm:inline">{en ? 'Source' : 'Fuente'}</span><ArrowUpRight aria-hidden="true" className="hidden h-3 w-3 sm:block" /></a>}

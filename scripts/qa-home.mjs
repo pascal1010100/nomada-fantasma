@@ -145,29 +145,36 @@ try {
       const seo = await page.locator('script[type="application/ld+json"]').evaluateAll(scripts => scripts.map(s => JSON.parse(s.textContent)).find(s => s["@type"] === "CollectionPage"));
       assert(seo, "Map directory structured data missing");
       assert.equal(seo.mainEntity.numberOfItems, await directory.locator("li").count());
-      assert.equal(seo.mainEntity.itemListElement.filter(entry => entry.item.subjectOf).length, 12);
+      assert.equal(seo.mainEntity.itemListElement.filter(entry => entry.item.subjectOf).length, 15);
       assert.equal(await directory.locator('a[href^="https://www.google.com/maps/search/?api=1&query="]').count() >= 12, true);
       const ghost = page.locator("[data-explore-mode=ghost]");
       await ghost.waitFor();
       assert.equal(await directory.locator('[data-ghost-point]').count(), 0);
       await ghost.click();
-      await page.waitForFunction(() => document.querySelectorAll('#map-directory [data-ghost-point="true"]').length === 4);
+      await page.waitForFunction(() => document.querySelectorAll('#map-directory [data-ghost-point="true"]').length === 3);
       assert.equal(await directory.locator('[data-ghost-point] a[href^="https://www.google.com/maps"]').count(), 0, "Restricted references must not offer directions");
-      assert.equal(await directory.locator('[data-ghost-point] a').count(), 4, "Each reference needs its source");
-      assert.equal(await directory.locator('[data-ghost-point]').filter({ hasText: /Isla de los Gatos/ }).count(), 1);
+      assert.equal(await directory.locator('[data-ghost-point] a').count(), 3, "Each reference needs its source");
+      assert.equal(await directory.locator('[data-ghost-point]').filter({ hasText: /Rey Tepepul/ }).count(), 1);
+      assert.equal(await directory.locator('[data-ghost-point]').filter({ hasText: /Isla de los Gatos|Playa La Finca/ }).count(), 0);
       await ghost.click();
       await page.waitForFunction(() => document.querySelectorAll('#map-directory [data-ghost-point]').length === 0);
-      for (const [slug, expected] of [["panajachel",4],["san-juan",2],["san-marcos",2],["santiago",2],["santa-cruz",2]]) {
+      for (const [slug, expected] of [["panajachel",4],["san-juan",2],["san-marcos",2],["santiago",2],["santa-cruz",2],["tzununa",1],["jaibalito",2]]) {
         const response = await page.goto(new URL("/" + locale + "/mapa?town=" + slug, base).href, { waitUntil: "domcontentloaded" });
         assert(response?.ok(), "Map page failed for " + slug);
         const directory = page.locator("#map-directory");
         await directory.waitFor({ state: "attached" });
         assert.equal(await directory.locator("li").count(), expected, slug + " missing reference points");
         assert.equal(await page.locator("#map-town").inputValue(), slug);
-        assert.equal(await directory.locator("h4").count(), 2, slug + " must have dock and bank categories");
-        assert.equal(await directory.locator(`a[href="/${locale}/rutas-magicas/lago-atitlan/${slug}"]`).count(), 1);
+        assert.equal(await directory.locator("h4").count(), slug === "tzununa" ? 1 : 2, slug + " category count");
+        assert.equal(await directory.locator(`a[href="/${locale}/rutas-magicas/lago-atitlan/${slug}"]`).count(), ["tzununa","jaibalito"].includes(slug) ? 0 : 1);
         assert.equal(await page.locator('script[type="application/ld+json"]').count(), 0, "Filtered map must not list hidden places in schema");
         assert.equal(await page.locator('link[rel=canonical]').getAttribute("href"), "https://nomadafantasma.com/" + locale + "/mapa");
+        if (slug === "jaibalito") assert((await directory.textContent()).includes("La Casa del Mundo"));
+        if (slug === "tzununa") {
+          await page.locator("[data-explore-mode=ghost]").click();
+          await page.waitForFunction(() => document.querySelectorAll('#map-directory [data-ghost-point]').length === 1);
+          assert((await directory.textContent()).includes("Tzununá"));
+        }
       }
     });
     await context.close();
@@ -436,8 +443,8 @@ try {
           await waitMarkers(2);
           await ghost.click();
           assert.equal(await ghost.getAttribute("aria-pressed"), "true");
-          await waitMarkers(4);
-          assert.equal(await directory.locator('[data-ghost-point]').count(), 2);
+          await waitMarkers(3);
+          assert.equal(await directory.locator('[data-ghost-point]').count(), 1);
           assert.equal(await directory.locator('[data-ghost-point] a[href^="https://www.google.com/maps"]').count(), 0);
           await ghost.click();
           await waitMarkers(2);
