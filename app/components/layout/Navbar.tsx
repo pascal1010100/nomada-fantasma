@@ -2,10 +2,12 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
 import { Menu, X, Map, MessageCircle, Home, ChevronRight, Ghost, Compass, Info, Bus } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { createPortal } from "react-dom";
 import ThemeToggle from "../ui/ThemeToggle";
 import InstagramLink from "../ui/InstagramLink";
 import LanguageSwitcher from "../LanguageSwitcher";
@@ -25,6 +27,13 @@ const getLinks = (t: TranslationFn): LinkItem[] => [
   { href: "/contacto", label: t("contact"), icon: MessageCircle },
 ];
 
+// Render the drawer above the page shell *and* the contact button, which
+// is itself rendered into document.body. Keep the server and initial client
+// markup identical while hydrating.
+const subscribeHydration = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
 
@@ -34,6 +43,7 @@ export default function Navbar() {
   const pathname = usePathname() || "/";
   const prefersReduced = useReducedMotion();
   const [open, setOpen] = useState(false);
+  const mounted = useSyncExternalStore(subscribeHydration, getClientSnapshot, getServerSnapshot);
   const [scrolled, setScrolled] = useState(false);
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const rafId = useRef<number | null>(null);
@@ -176,7 +186,8 @@ export default function Navbar() {
         </nav>
       </div>
 
-      <AnimatePresence>
+      {mounted && createPortal(
+        <AnimatePresence>
         {open && (
           <>
             <motion.button
@@ -185,10 +196,10 @@ export default function Navbar() {
               tabIndex={-1}
               onClick={() => setOpen(false)}
               initial={{ opacity: 0 }}
-              animate={{ opacity: 0.5 }}
+              animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: prefersReduced ? 0 : 0.18 }}
-              className="xl:hidden fixed inset-0 z-[95] bg-black/60 backdrop-blur-sm"
+              className="xl:hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-sm"
             />
             <motion.div
               key="drawer"
@@ -198,54 +209,93 @@ export default function Navbar() {
               aria-modal="true"
               aria-labelledby="mobile-menu-title"
               tabIndex={-1}
-              initial={{ x: "100%" }}
+              initial={prefersReduced ? false : { x: "100%" }}
               animate={{ x: 0 }}
-              exit={{ x: "100%" }}
+              exit={{ x: prefersReduced ? 0 : "100%" }}
               transition={{ type: "tween", duration: prefersReduced ? 0 : 0.22 }}
-              className="xl:hidden fixed right-0 top-0 z-[100] h-dvh w-[min(88vw,420px)] overflow-hidden bg-background border-l border-border/70 shadow-2xl"
+              className="fixed right-0 top-0 z-[100] flex h-dvh w-[min(92vw,420px)] flex-col overflow-hidden border-l border-border bg-card text-foreground shadow-2xl xl:hidden"
             >
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0 nf-grid opacity-[0.12]" /><nav className="relative flex h-full flex-col">
-                <div className="flex items-center justify-between border-b border-border px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
-                  <div><span className="block text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Atitlán · Guatemala</span><span id="mobile-menu-title" className="text-lg font-semibold tracking-tight">{t("menu")}</span></div>
+              {/* A restrained, static exploration motif in the brand header.
+                  Avoid a full-screen grid so the navigation remains the focus. */}
+              <div className="relative shrink-0 overflow-hidden border-b border-border/80 bg-gradient-to-br from-primary/[0.09] via-card to-card pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-5 pt-[max(0.875rem,env(safe-area-inset-top))]">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-28 -top-40 h-96 w-96 rounded-full [mask-image:radial-gradient(circle,black_20%,transparent_72%)]"
+                  style={{ backgroundImage: "repeating-radial-gradient(circle, transparent 0px, transparent 29px, hsl(var(--primary) / 0.13) 30px, transparent 31px)" }}
+                />
+                <div className="relative mb-2 flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">
+                    <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                    Atitlán · Guatemala
+                  </span>
                   <button
+                    type="button"
                     onClick={() => setOpen(false)}
                     aria-label={t("closeMenu")}
-                    className={cn(buttonClassNames("ghost", "sm"), "h-11 w-11 rounded-xl p-0")}
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-card/80 text-foreground transition-colors hover:border-primary/60 hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
                   >
-                    <X className="h-5 w-5" />
+                    <X aria-hidden="true" className="h-[19px] w-[19px]" strokeWidth={1.7} />
                   </button>
                 </div>
-                <ul className="grid min-h-0 gap-1 overflow-y-auto overscroll-contain p-3">
-                  {getLinks(t).map(({ href, label, icon: Icon }) => {
-                    const active = isActive(href);
-                    const localizedHref = href === "/" ? `/${locale}` : `/${locale}${href}`;
-                    return (
-                      <li key={href}>
-                        <Link
-                          href={localizedHref}
-                          aria-current={active ? "page" : undefined}
-                          onClick={() => setOpen(false)}
-                          className={`flex min-h-[48px] items-center justify-between rounded-xl border border-transparent p-4 transition-colors motion-reduce:transition-none ${active ? "border-border bg-muted" : "hover:bg-muted/60"}`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <Icon className={`h-5 w-5 ${active ? 'text-primary' : 'opacity-70'}`} />
-                            <span className={`text-sm font-medium ${active ? 'text-primary' : ''}`}>{label}</span>
-                          </div>
-                          <ChevronRight className={`h-4 w-4 transition-transform ${active ? 'text-primary translate-x-1' : 'opacity-50'}`} />
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <div className="mt-auto flex shrink-0 flex-col gap-3 border-t border-border/70 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-xs text-muted-foreground" data-mobile-menu-footer>
-                  <InstagramLink locale={locale} className="w-full justify-start rounded-xl" onClick={() => setOpen(false)} />
-                  <span>© {new Date().getFullYear()} {t("brandName")}</span>
+                <div className="relative flex items-center gap-3">
+                  <Image src="/brand/favicon-source.png" alt="" width={256} height={256}
+                    className="h-[58px] w-[58px] shrink-0 sm:h-[68px] sm:w-[68px]" unoptimized />
+                  <div className="min-w-0">
+                    <h2 id="mobile-menu-title" className="text-[clamp(1.4rem,5.6vw,1.8rem)] font-semibold leading-[1.07] tracking-[-0.05em]">
+                      Nómada Fantasma
+                    </h2>
+                    <p className="mt-1.5 text-sm font-medium leading-tight tracking-tight text-muted-foreground">{t("slogan")}</p>
+                  </div>
                 </div>
-              </nav>
+              </div>
+
+              <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+                <nav aria-label={t("menu")} className="pb-5 pt-5">
+                  {[
+                    { title: t("explore"), links: getLinks(t).slice(0, 3) },
+                    { title: t("planTrip"), links: getLinks(t).slice(3) },
+                  ].map(({ title, links }, sectionIndex) => (
+                    <div key={title} className={sectionIndex > 0 ? "mt-5 border-t border-border/80 pt-5" : ""}>
+                      <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{title}</p>
+                      <ul className="space-y-1">
+                        {links.map(({ href, label, icon: Icon }) => {
+                          const active = isActive(href);
+                          const localizedHref = href === "/" ? `/${locale}` : `/${locale}${href}`;
+                          return (
+                            <li key={href}>
+                              <Link
+                                href={localizedHref}
+                                aria-current={active ? "page" : undefined}
+                                onClick={() => setOpen(false)}
+                                className={cn(
+                                  "group relative flex min-h-[50px] items-center gap-3 rounded-xl border border-transparent px-3 py-2 text-[15px] font-medium tracking-tight text-foreground transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none",
+                                  active ? "border-primary/20 bg-primary/[0.09] font-semibold" : "hover:bg-muted/70"
+                                )}
+                              >
+                                {active && <span aria-hidden="true" className="absolute left-0 top-3 bottom-3 w-[3px] rounded-full bg-primary" />}
+                                <Icon aria-hidden="true" className={cn("h-[19px] w-[19px] shrink-0", active ? "text-primary" : "text-muted-foreground")} />
+                                <span className="min-w-0 flex-1">{label}</span>
+                                <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0", active ? "text-primary" : "text-muted-foreground/70 group-hover:text-foreground")} />
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </nav>
+
+                <div className="mt-auto shrink-0 border-t border-border/80 pt-4 pb-[max(1.125rem,env(safe-area-inset-bottom))]" data-mobile-menu-footer>
+                  <InstagramLink locale={locale} className="w-full justify-start rounded-xl bg-background/50" onClick={() => setOpen(false)} />
+                  <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">© {new Date().getFullYear()} Nómada Fantasma</p>
+                </div>
+              </div>
             </motion.div>
           </>
         )}
-      </AnimatePresence>
+        </AnimatePresence>,
+        document.body
+      )}
     </header>
   );
 }
