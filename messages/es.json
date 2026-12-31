@@ -1359,6 +1359,40 @@
             "positionHelp": "Usa las flechas para mover el botón, Inicio para devolverlo a su posición original, o pulsa Intro para abrir la guía.",
             "reset": "Restablecer posición",
             "chatTeam": "Hablar por WhatsApp",
+            "fact": {
+                "schedule": "Horario publicado: {value}",
+                "pickup": "Salida: {value}",
+                "departures": "{count, plural, one {# opción de horario publicada} other {# opciones de horario publicadas}}",
+                "minimum": "Mínimo {count} pasajeros",
+                "requirement": "{value}",
+                "bring": "Llevá: {value}",
+                "meeting": "Encuentro: {value}",
+                "duration": "Duración: {value}",
+                "included": "{value}",
+                "connection": "{value}",
+                "activity": "Idea local: {value}"
+            },
+            "adaptive": {
+                "homeTitle": "¿A dónde nos vamos hoy?",
+                "homeCount": "¿Exploramos? {tours} experiencias · {routes} trayectos.",
+                "homeFallback": "¿Qué exploramos hoy? Elegí una idea.",
+                "shuttlesTitle": "¿Hacia dónde vas?",
+                "shuttleCount": "{count, plural, one {# trayecto publicado} other {# trayectos publicados}}. Buscá origen o destino.",
+                "shuttleFallback": "Buscá una ruta en el catálogo publicado de shuttles.",
+                "destinationsTitle": "Descubrí a tu ritmo",
+                "destinationCount": "Explorá {guides} guías y {tours} experiencias locales.",
+                "destinationFallback": "Encontrá una guía de pueblo o una experiencia publicada.",
+                "tourFallback": "Elegí una experiencia para ver requisitos y punto de encuentro.",
+                "mapPlaces": "{count, plural, one {# lugar visible.} other {# lugares visibles.}}",
+                "mapFallback": "Elegí un lugar o categoría en el mapa.",
+                "mapFocus": {
+                    "all": "Elegí un filtro práctico.",
+                    "banks": "Confirmá que el cajero esté operativo.",
+                    "docks": "Confirmá la última lancha antes de salir.",
+                    "both": "Ubicá tu muelle y cajero.",
+                    "other": "Limpiá filtros para ver todos los lugares."
+                }
+            },
             "detail": {
                 "footerRoute": "Horarios y cupo",
                 "footerTour": "Solicitar cupo",

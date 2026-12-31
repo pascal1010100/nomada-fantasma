@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Bus, ChevronRight, Compass, MapPin, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import GhostFactText from './GhostFactText';
 import type { GhostSearchEntry } from '@/app/lib/ghost-search';
 
 const icons={shuttle:Bus,town:MapPin,experience:Sparkles,guide:Compass};
@@ -36,7 +37,7 @@ export default function GhostFeaturedRecommendation({items,selectedHref,onSelect
            <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-[#0a1727]/90 px-2 py-1 text-[10px] font-semibold text-white"><Icon aria-hidden="true" className="h-3.5 w-3.5 text-[#80eefd]"/>{t('kind.'+item.kind)}</span>
          </div>
          <div className="flex min-h-[58px] items-center gap-2 px-3 py-2">
-           <div className="min-w-0 flex-1"><p className="line-clamp-2 text-sm font-semibold leading-tight">{item.title}</p><p className="mt-0.5 text-[11px] font-medium text-primary">{t(item.kind==='shuttle'?'viewRoute':'viewExperience')}</p></div><ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 text-primary"/>
+           <div className="min-w-0 flex-1"><p className="line-clamp-2 text-sm font-semibold leading-tight">{item.title}</p>{item.fact&&<GhostFactText fact={item.fact} className="mt-0.5 block text-[11px] leading-snug text-muted-foreground"/>}<p className="mt-0.5 text-[11px] font-medium text-primary">{t(item.kind==='shuttle'?'viewRoute':'viewExperience')}</p></div><ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 text-primary"/>
          </div>
        </Link>
        {reserveCredit&&<div className="min-h-5 px-3 pb-1.5 text-[10px] leading-tight text-muted-foreground">

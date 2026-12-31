@@ -1359,6 +1359,40 @@
             "positionHelp": "Use the arrow keys to move the button, Home to reset its position, or press Enter to open the guide.",
             "reset": "Reset position",
             "chatTeam": "Chat on WhatsApp",
+            "fact": {
+                "schedule": "Published time: {value}",
+                "pickup": "Departure point: {value}",
+                "departures": "{count, plural, one {# published schedule option} other {# published schedule options}}",
+                "minimum": "Minimum {count} passengers",
+                "requirement": "{value}",
+                "bring": "Bring: {value}",
+                "meeting": "Meet at: {value}",
+                "duration": "Duration: {value}",
+                "included": "{value}",
+                "connection": "{value}",
+                "activity": "Local idea: {value}"
+            },
+            "adaptive": {
+                "homeTitle": "Where shall we go today?",
+                "homeCount": "Shall we explore? {tours} experiences · {routes} routes.",
+                "homeFallback": "Where shall we explore today? Pick an idea.",
+                "shuttlesTitle": "Where are you heading?",
+                "shuttleCount": "{count, plural, one {# published route} other {# published routes}}. Search by origin or destination.",
+                "shuttleFallback": "Find a route in the published shuttle catalog.",
+                "destinationsTitle": "Explore at your own pace",
+                "destinationCount": "Explore {guides} guides and {tours} local experiences.",
+                "destinationFallback": "Find a village guide or a published experience.",
+                "tourFallback": "Choose an experience to view its requirements and meeting details.",
+                "mapPlaces": "{count, plural, one {# visible place.} other {# visible places.}}",
+                "mapFallback": "Choose a place or category on the map.",
+                "mapFocus": {
+                    "all": "Choose a practical filter.",
+                    "banks": "Confirm the ATM is in service.",
+                    "docks": "Check the last boat before leaving.",
+                    "both": "Locate your dock and ATM.",
+                    "other": "Clear filters to see all places."
+                }
+            },
             "detail": {
                 "footerRoute": "Times & seats",
                 "footerTour": "Request a spot",

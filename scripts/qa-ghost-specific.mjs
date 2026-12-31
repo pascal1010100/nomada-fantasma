@@ -24,7 +24,7 @@ try {
    let panel=await open();
    await panel.getByText('San Pedro La Laguna → Lanquín (Semuc Champey)',{exact:true}).waitFor();
    const published=locale==='es'?'20:00 → 06:30 (día siguiente)':'20:00 → 06:30 (next day)';
-   assert((await panel.innerText()).includes(published));
+   assert((await panel.innerText()).includes(published));assert.match(await panel.locator('[data-ghost-fact="pickup"]').innerText(),/Talanquera/);
    assert((await page.locator('[data-shuttle-card]').innerText()).includes(published));
    assert((await panel.locator('a[href^="https://wa.me"]').getAttribute('href')).includes(encodeURIComponent('San Pedro La Laguna → Lanquín (Semuc Champey)')));
    await assertBounds(panel);await page.screenshot({path:`${output}/${width}-${locale}-lanquin.png`});
@@ -34,7 +34,7 @@ try {
    await page.goto(new URL(flores,base).href,{waitUntil:'domcontentloaded'});
    panel=await open();await panel.getByText('Panajachel (Atitlán) → Flores',{exact:true}).waitFor();
    assert.equal(await page.locator('[data-shuttle-card]').count(),2);
-   assert.match(await panel.innerText(),locale==='es'?/varias opciones publicadas/:/Several options are published/);
+   assert.match(await panel.innerText(),locale==='es'?/opciones de horario publicadas/:/published schedule options/);
    assert(!/06:00|07:00/.test(await panel.innerText()));
    await assertBounds(panel);await page.screenshot({path:`${output}/${width}-${locale}-flores.png`});
    await page.keyboard.press('Escape');await panel.waitFor({state:'hidden'});
