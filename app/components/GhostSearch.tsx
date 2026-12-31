@@ -32,8 +32,8 @@ export default function GhostSearch({ children, onNavigate, onEngagementChange, 
   const resetScroll=()=>{const body=input.current?.closest<HTMLElement>('[data-ghost-panel-body]');if(body)body.scrollTop=0;};
   function change(value:string) {setQuery(value);setInterest(null);setLimit(5);onEngagementChange(Boolean(value.trim()));resetScroll();}
   function choose(value:GhostInterest) {setInterest(value);setQuery('');setLimit(5);onEngagementChange(true);resetScroll();}
-  function clear() {
-    const typed=Boolean(query.trim());
+  function clear(backToIdeas=false) {
+    const typed=Boolean(query.trim())&&!backToIdeas;
     setInterest(null);setQuery('');setLimit(5);resetScroll();
     if(typed) {input.current?.focus({preventScroll:true});onEngagementChange(false);}
     else {onEngagementChange(false);document.querySelector<HTMLElement>('[data-ghost-panel-heading]')?.focus({preventScroll:true});}
@@ -59,11 +59,12 @@ export default function GhostSearch({ children, onNavigate, onEngagementChange, 
       <label className="sr-only" htmlFor="nf-ghost-search">{t('label')}</label>
       <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary"/>
       <input ref={input} id="nf-ghost-search" data-ghost-search type="search" autoComplete="off" enterKeyHint="search" maxLength={100} value={query} placeholder={t('placeholder')} onFocus={()=>onEngagementChange(true)} onChange={event=>change(event.target.value)} className="min-h-11 w-full rounded-xl border border-border bg-background/70 py-2 pl-9 pr-10 text-base leading-tight text-foreground placeholder:text-sm placeholder:text-muted-foreground focus:border-primary focus:outline focus:outline-2 focus:outline-primary/40 [&::-webkit-search-cancel-button]:appearance-none"/>
-      {active&&<button type="button" data-ghost-search-clear aria-label={t('clear')} onClick={clear} className="absolute right-0 top-0 grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X aria-hidden="true" className="h-4 w-4"/></button>}
+      {active&&<button type="button" data-ghost-search-clear aria-label={t('clear')} onClick={()=>clear()} className="absolute right-0 top-0 grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X aria-hidden="true" className="h-4 w-4"/></button>}
     </div></div>
     {active?<motion.div data-ghost-search-results initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.15,ease:"easeOut"}} className="min-w-0">
-      {interest&&<p data-ghost-selected-interest className="mb-1 text-sm font-semibold text-primary">{t('interest.'+interest)}</p>}
+      {interest&&<motion.p key={interest} data-ghost-selected-interest initial={reduced?false:{opacity:0,y:3}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.18,ease:'easeOut'}} className="mb-1 text-sm font-semibold text-primary">{t('intent.'+interest)}</motion.p>}
       <p role="status" className="mb-2 text-xs leading-snug text-muted-foreground">{index===null?t('loading'):results.length?t('matches',{count:results.length}):matchesHere?t('alreadyHere'):t('empty')}</p>
+      {index!==null&&results.length===0&&<button type="button" data-ghost-browse-again onClick={()=>clear(true)} className="mb-2 min-h-11 w-full rounded-xl border border-primary/30 bg-primary/5 px-2 text-sm font-medium text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{t('browseAgain')}</button>}
       {matchesHere&&results.length>0&&<p className="mb-2 text-[11px] text-muted-foreground">{t('alreadyHere')}</p>}
       {results.length>0&&<div className="space-y-2">{resultGroups.map(([group,items])=><section key={group} data-ghost-result-group={group} aria-label={t('resultGroup.'+group)}><p className="mb-1 text-[11px] font-semibold text-primary">{t('resultGroup.'+group)}</p><div className="space-y-1.5">{items.map(item=>result(item))}</div></section>)}{results.length>limit&&<button type="button" data-ghost-search-more onClick={()=>setLimit(current=>current+5)} className="min-h-11 w-full rounded-xl border border-primary/25 text-sm font-medium text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{t('more')}</button>}</div>}
       {index?.shuttlesUnavailable&&<p className="mt-2 text-xs text-muted-foreground">{t('routesUnavailable')}</p>}

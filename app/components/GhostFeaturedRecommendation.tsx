@@ -24,10 +24,10 @@ export default function GhostFeaturedRecommendation({items,selectedHref,onSelect
  const reserveCredit=items.some(entry=>entry.featuredPhoto||entry.illustrative);
  return <section data-ghost-related-section aria-label={t('featured')} className="space-y-1.5">
    <div className="flex min-h-9 items-center justify-between gap-2">
-     <p className="text-[11px] font-semibold text-primary">{t('featured')}</p>
-     {items.length>1&&<button type="button" data-ghost-feature-next onClick={()=>onSelect(items[(position+1)%items.length].href)} aria-label={t('nextSuggestion')} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-1.5 text-xs font-medium text-foreground hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary motion-safe:transition-colors">
+     <motion.p key={selectedHref??"initial"} data-ghost-feature-reaction initial={reduced?false:{opacity:0,y:2}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.16,ease:"easeOut"}} className="text-[11px] font-semibold text-primary">{t(selectedHref?"featuredNext."+item.kind:"featured")}</motion.p>
+     {items.length>1&&<motion.button whileTap={reduced?undefined:{scale:.97}} type="button" data-ghost-feature-next onClick={()=>onSelect(items[(position+1)%items.length].href)} aria-label={t('nextSuggestion')} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-1.5 text-xs font-medium text-foreground hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary motion-safe:transition-colors">
        <span className="text-[10px] tabular-nums text-muted-foreground">{position+1}/{items.length}</span>{t('nextSuggestion')}<ChevronRight aria-hidden="true" className="h-4 w-4 text-primary"/>
-     </button>}
+     </motion.button>}
    </div>
    <div className="overflow-hidden rounded-2xl border border-primary/20 bg-background/50">
      <motion.div key={item.href} initial={reduced?false:{opacity:0,y:3}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.17,ease:'easeOut'}} data-ghost-featured-card>
