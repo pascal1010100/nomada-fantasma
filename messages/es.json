@@ -1419,7 +1419,7 @@
                 "alreadyHere": "Ya estás aquí. Si querés, explorá algo distinto o seguí con la acción de abajo.",
                 "related": "Otras opciones publicadas",
                 "featured": "¿Y si explorás esto?",
-                "nextSuggestion": "Otra idea",
+                "nextSuggestion": "Otra pista",
                 "viewExperience": "Ver experiencia",
                 "viewRoute": "Ver ruta de shuttle",
                 "suggestionPosition": "Sugerencia {position} de {total}: {title}",
@@ -1448,8 +1448,8 @@
                 },
                 "illustrative": "Imagen ilustrativa",
                 "loading": "Buscando ideas para tu viaje…",
-                "matches": "{count, plural, one {Encontré # opción para vos.} other {Encontré # opciones para vos.}}",
-                "empty": "Sin coincidencias. Probá con otro lugar o actividad.",
+                "matches": "{count, plural, one {¡Encontré # opción! Mirá sus detalles.} other {¡Encontré # opciones! Elegí la que te llame.}}",
+                "empty": "Sin coincidencias por aquí. Probá otro lugar o actividad, o cambiemos de rumbo.",
                 "more": "Ver más",
                 "routesUnavailable": "El catálogo de shuttles no está disponible por el momento. Probá más tarde.",
                 "kind": {
@@ -1457,6 +1457,26 @@
                     "town": "Guía de pueblo",
                     "experience": "Tour / experiencia",
                     "guide": "Guía de viaje"
+                },
+                "browseAgain": "Explorar otras ideas",
+                "featuredNext": {
+                    "shuttle": "Mirá esta salida",
+                    "experience": "¿Te llama esta aventura?",
+                    "town": "Descubramos otro rincón",
+                    "guide": "Otra pista para tu viaje"
+                },
+                "intent": {
+                    "sunrise": "¡Persigamos el sol!",
+                    "horseback": "¡A descubrir a caballo!",
+                    "diving": "¡Vamos bajo el agua!",
+                    "nature": "¡Respiremos naturaleza!",
+                    "culture": "Descubramos historias locales",
+                    "food": "¡Probemos sabores locales!",
+                    "wellness": "Un respiro para vos",
+                    "other": "¡La curiosidad manda!",
+                    "experiences": "¿Qué aventura te llama?",
+                    "shuttles": "¡Sigamos el camino!",
+                    "villages": "¡Descubramos otros rincones!"
                 }
             },
             "explore": {
@@ -1520,10 +1540,10 @@
                 }
             },
             "dialogue": {
-                "route": "¿Viajás por esta ruta?",
-                "town": "¿Exploramos {name}?",
-                "tour": "¿Te animás a esta aventura?",
-                "map": "¿Buscás un cajero o un muelle?",
+                "route": "¿Listo para seguir camino?",
+                "town": "¡Exploremos {name}!",
+                "tour": "¿Te llama la aventura?",
+                "map": "¿Te ayudo a ubicar un cajero o muelle?",
                 "mapPlace": "{name} · {count, plural, one {# lugar en el mapa} other {# lugares en el mapa}}.",
                 "fact": {
                     "schedule": "Tu horario publicado: {value}",
@@ -1537,7 +1557,17 @@
                     "included": "Esto incluye tu experiencia: {value}",
                     "connection": "Para moverte: {value}",
                     "activity": "Una idea para vos: {value}"
-                }
+                },
+                "routeSingle": "¿Te encaja esta salida?",
+                "routeChoices": "¿Qué salida te conviene?",
+                "tourRequirement": "¿Cumplís este requisito?",
+                "tourBring": "¿Ya preparaste lo necesario?",
+                "tourMeeting": "¿Nos ubicamos antes de salir?",
+                "tourDuration": "¿Tenés tiempo para esta aventura?",
+                "townConnection": "¿Cómo te movés por {name}?",
+                "mapBanks": "¿Vamos por efectivo?",
+                "mapDocks": "¿Buscás la lancha?",
+                "mapBoth": "¿Preparamos el camino?"
             }
         },
         "title": "Concierge Nómada",

@@ -80,6 +80,10 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     : pageData?.kind === 'town'
       ? { href: `/${locale}/mapa?town=${encodeURIComponent(pageData.townSlug)}`, label: t('guide.detail.footerTown') }
       : pageData?.kind === 'tour' ? { href: pageData.pathname+'#tour-reservation', label: t('guide.detail.footerTour') } : null;
+  const primaryFact = pageData?.facts?.[0]?.kind;
+  const dialogueKey = pageData?.kind === "route" ? (primaryFact === "schedule" ? "routeSingle" : primaryFact === "departures" ? "routeChoices" : "route")
+    : pageData?.kind === "tour" ? (primaryFact === "requirement" ? "tourRequirement" : primaryFact === "bring" ? "tourBring" : primaryFact === "meeting" ? "tourMeeting" : primaryFact === "duration" ? "tourDuration" : "tour")
+    : pageData?.kind === "town" ? (primaryFact === "connection" ? "townConnection" : "town") : "route";
   const contextualMessage = pageData?.kind === 'route' ? t('guide.detail.routeMessage', { name: pageData.name })
     : pageData?.kind === 'town' ? t('guide.detail.townMessage', { name: pageData.name }) : pageData?.kind === 'tour' ? t('guide.detail.tourMessage',{name:pageData.name}) : t(`guide.help.${guide.context}.message`);
   const message = contextualMessage;
@@ -407,13 +411,13 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
             <div data-ghost-panel-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-2">
               <GhostSearch onNavigate={() => close(false)} onEngagementChange={setSearchEngaged} reduced={reduce} choicesFirst={guide.context==="home"} pathname={pathname} catalogContext={!pageData&&['home','shuttles','destinations'].includes(guide.context)?guide.context as 'home'|'shuttles'|'destinations':undefined}>
               {pageData && <div data-ghost-context-tip className="px-0.5 pb-1">
-                <p className="text-xs font-medium leading-snug text-primary">{t("guide.dialogue."+pageData.kind,{name:title})}</p>
+                <p className="text-xs font-medium leading-snug text-primary">{t("guide.dialogue."+dialogueKey,{name:title})}</p>
                 {pageData.kind!=="town"&&<p className="mt-0.5 text-sm font-semibold leading-snug text-foreground">{title}</p>}
                 {pageData.facts?.length?<div className="mt-0.5 space-y-0.5 text-xs leading-snug text-muted-foreground">{pageData.facts.map((fact,i)=><GhostFactText key={fact.kind+i} fact={fact} conversational className="block"/>)}</div>:<p className="mt-0.5 text-xs leading-snug text-muted-foreground">{tip}</p>}
               </div>}
               {guide.action.kind === "mapFilters" ? <>
                 <div data-ghost-map-context className="px-0.5 pb-1">
-                  <p className="text-sm font-semibold text-foreground">{t("guide.dialogue.map")}</p>
+                  <p className="text-sm font-semibold text-foreground">{t("guide.dialogue."+(mapData?.focus==="banks"?"mapBanks":mapData?.focus==="docks"?"mapDocks":mapData?.focus==="both"?"mapBoth":"map"))}</p>
                   <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{mapData?t("guide.dialogue.mapPlace",{name:mapData.name,count:mapData.visiblePlaces}):t("guide.adaptive.mapFallback")}{mapData&&" "+t("guide.adaptive.mapFocus."+mapData.focus)}</p>
                 </div>
                 <MapQuickFilters surface="ghost" />

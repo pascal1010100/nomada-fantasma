@@ -1419,7 +1419,7 @@
                 "alreadyHere": "You’re already here. Explore something different or take the next step below.",
                 "related": "Related published options",
                 "featured": "How about exploring this?",
-                "nextSuggestion": "Another idea",
+                "nextSuggestion": "Another lead",
                 "viewExperience": "View experience",
                 "viewRoute": "View shuttle route",
                 "suggestionPosition": "Suggestion {position} of {total}: {title}",
@@ -1448,8 +1448,8 @@
                 },
                 "illustrative": "Illustrative image",
                 "loading": "Finding ideas for your trip…",
-                "matches": "{count, plural, one {I found # option for you.} other {I found # options for you.}}",
-                "empty": "No matches. Try another place or activity.",
+                "matches": "{count, plural, one {I found # option! Take a closer look.} other {I found # options! Pick what calls to you.}}",
+                "empty": "No matches here. Try another place or activity, or let’s change course.",
                 "more": "Show more",
                 "routesUnavailable": "Shuttle catalog is temporarily unavailable. Try again later.",
                 "kind": {
@@ -1457,6 +1457,26 @@
                     "town": "Village guide",
                     "experience": "Tour / experience",
                     "guide": "Travel guide"
+                },
+                "browseAgain": "Explore other ideas",
+                "featuredNext": {
+                    "shuttle": "Take a look at this departure",
+                    "experience": "Does this adventure call?",
+                    "town": "Discover another corner",
+                    "guide": "Another lead for your trip"
+                },
+                "intent": {
+                    "sunrise": "Let’s chase the sunrise!",
+                    "horseback": "Let’s explore on horseback!",
+                    "diving": "Let’s dive beneath the surface!",
+                    "nature": "A breath of wild places",
+                    "culture": "Let’s discover local stories",
+                    "food": "Let’s taste local flavors!",
+                    "wellness": "A moment to breathe",
+                    "other": "Follow your curiosity!",
+                    "experiences": "Which adventure calls to you?",
+                    "shuttles": "Let’s hit the road!",
+                    "villages": "Let’s discover new corners!"
                 }
             },
             "explore": {
@@ -1520,10 +1540,10 @@
                 }
             },
             "dialogue": {
-                "route": "Taking this route?",
-                "town": "Shall we explore {name}?",
-                "tour": "Fancy this adventure?",
-                "map": "Looking for an ATM or a dock?",
+                "route": "Ready to hit the road?",
+                "town": "Let’s explore {name}!",
+                "tour": "Does adventure call?",
+                "map": "Need help finding an ATM or dock?",
                 "mapPlace": "{name} · {count, plural, one {# place on the map} other {# places on the map}}.",
                 "fact": {
                     "schedule": "Your published schedule: {value}",
@@ -1537,7 +1557,17 @@
                     "included": "Your experience includes: {value}",
                     "connection": "Getting around: {value}",
                     "activity": "An idea for you: {value}"
-                }
+                },
+                "routeSingle": "Does this departure suit you?",
+                "routeChoices": "Which departure suits you?",
+                "tourRequirement": "Do you meet this requirement?",
+                "tourBring": "Have you packed what you need?",
+                "tourMeeting": "Shall we find your meeting point?",
+                "tourDuration": "Got time for this adventure?",
+                "townConnection": "Getting around {name}?",
+                "mapBanks": "Need some cash?",
+                "mapDocks": "Looking for a boat?",
+                "mapBoth": "Let’s get ready to go"
             }
         },
         "title": "Nomada Concierge",

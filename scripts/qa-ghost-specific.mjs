@@ -34,7 +34,7 @@ try {
    await page.goto(new URL(flores,base).href,{waitUntil:'domcontentloaded'});
    panel=await open();await panel.getByText('Panajachel (Atitlán) → Flores',{exact:true}).waitFor();
    assert.equal(await page.locator('[data-shuttle-card]').count(),2);
-   assert.match(await panel.innerText(),locale==='es'?/opciones de horario publicadas/:/published schedule options/);
+   assert.match(await panel.innerText(),locale==='es'?/opciones de horario publicadas/:/published schedule options/);assert.match(await panel.innerText(),locale==='es'?/¿Qué salida te conviene\?/:/Which departure suits you\?/);
    assert(!/06:00|07:00/.test(await panel.innerText()));
    await assertBounds(panel);await page.screenshot({path:`${output}/${width}-${locale}-flores.png`});
    await page.keyboard.press('Escape');await panel.waitFor({state:'hidden'});
@@ -44,7 +44,7 @@ try {
    assert.equal(await panel.locator('a[href$="#route-options"]').count(),0);assert(!/06:00|07:00/.test(await panel.innerText()));
    await page.goto(new URL(town,base).href,{waitUntil:'domcontentloaded'});
    panel=await open();
-   await panel.getByText(locale==='es'?'¿Exploramos San Pedro La Laguna?':'Shall we explore San Pedro La Laguna?',{exact:true}).waitFor();
+   await panel.getByText(locale==='es'?'¿Cómo te movés por San Pedro La Laguna?':'Getting around San Pedro La Laguna?',{exact:true}).waitFor();
    const townText=await panel.innerText();
    assert.match(townText,locale==='es'?/Lanchas a Panajachel/:/Boats to Panajachel/);
    assert.equal(await panel.locator(`a[href="/${locale}/mapa?town=san-pedro"]`).count(),1);
