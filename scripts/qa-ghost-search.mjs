@@ -23,6 +23,10 @@ try{
     assert(footer&&footer.y>=box.y&&footer.y+footer.height<=box.y+box.height,"Contact footer clipped");};
    await p.goto(route(''),{waitUntil:'domcontentloaded'});
    await openSearch(); await checkPanel();
+   await p.waitForFunction(()=>document.querySelector('[data-ghost-catalog-prompt]')?.textContent?.match(/experiencias · .*trayectos|experiences · .*routes/));
+   assert.match(await panel.locator('[data-ghost-catalog-prompt]').innerText(),locale==='es'?/experiencias · .*trayectos/:/experiences · .*routes/);
+   assert.equal(await panel.locator('summary').count(),0);
+
    await p.locator('[data-ghost-interest="horseback"]').waitFor();
    await p.locator('[data-ghost-interest="sunrise"]').waitFor();
    assert.equal(await p.locator('[data-ghost-interest]').count(),7);
@@ -41,11 +45,11 @@ try{
    await input.fill(locale==='es'?'San Pedro a Lanquin':'San Pedro to Lanquin');
    await p.waitForFunction(()=>document.querySelector('[data-ghost-search-result="shuttle"]'));
    assert.equal(await items.count(),1);
-   const shuttle=items.first(); assert.match(await shuttle.getAttribute('href'),/\/shuttles\/san-pedro-la-laguna-to-lanquin-semuc-champey$/);
+   const shuttle=items.first(); assert.match(await shuttle.getAttribute('href'),/\/shuttles\/san-pedro-la-laguna-to-lanquin-semuc-champey$/);assert.match(await shuttle.locator('[data-ghost-fact="schedule"]').innerText(),/20:00/);
    if(width===390){await input.focus();await p.setViewportSize({width,height:450});await p.waitForTimeout(150);const compact=await panel.boundingBox();assert(compact&&compact.y>=64&&compact.y+compact.height<=440,'Keyboard-like viewport overflow');assert.equal(await input.evaluate(el=>document.activeElement===el),true);await p.setViewportSize({width,height});await p.waitForTimeout(150);}
    await p.screenshot({path:`${output}/${width}-${locale}-route.png`});
    await shuttle.click();await p.waitForURL('**/shuttles/san-pedro-la-laguna-to-lanquin-semuc-champey');await panel.waitFor({state:'hidden'});
-   await trigger.click();await panel.waitFor();await p.waitForFunction(()=>document.querySelector('#quick-contact-panel a[href$="#route-options"]'));assert.match(await panel.innerText(),/Lanquín/);
+   await trigger.click();await panel.waitFor();await p.waitForFunction(()=>document.querySelector('#quick-contact-panel a[href$="#route-options"]'));assert.match(await panel.innerText(),/Lanquín/);assert.match(await panel.locator('[data-ghost-context-tip] [data-ghost-fact="pickup"]').innerText(),/Talanquera/);
    assert.equal(await panel.locator('[data-ghost-primary-action]').getAttribute('href'),'/'+locale+'/shuttles/san-pedro-la-laguna-to-lanquin-semuc-champey#route-options');
    await p.locator('[data-ghost-related="shuttle"]').waitFor();assert.match(await p.locator('[data-ghost-related="shuttle"]').first().getAttribute('href'),/\/shuttles\/san-pedro-la-laguna-to-antigua-guatemala$/);
    await p.locator('[data-ghost-related="shuttle"]').first().click();await p.waitForURL('**/shuttles/san-pedro-la-laguna-to-antigua-guatemala');await panel.waitFor({state:'hidden'});
@@ -58,10 +62,10 @@ try{
    await input.fill('scuba');await p.waitForFunction(()=>document.querySelectorAll('[data-ghost-search-result="experience"]').length===2);await checkPanel();
    const dive=items.filter({hasText:/Altitude Diver/});await dive.click();await p.waitForURL('**/tours/altitude-diver');await panel.waitFor({state:'hidden'});
    await trigger.click();await panel.waitFor();await p.waitForFunction(()=>document.querySelector('#quick-contact-panel a[href$="#tour-reservation"]'));
-   assert.match(await panel.innerText(),/Altitude Diver/);
+   assert.match(await panel.innerText(),/Altitude Diver/);assert.match(await panel.locator('[data-ghost-context-tip] [data-ghost-fact="requirement"]').innerText(),/PADI/);
    const currentTour='/'+locale+'/rutas-magicas/lago-atitlan/san-pedro/tours/altitude-diver';
    assert.equal(await panel.locator('[data-ghost-primary-action]').getAttribute('href'),currentTour+'#tour-reservation');
-   await p.locator('[data-ghost-related="experience"]').first().waitFor();assert.equal(await p.locator('[data-ghost-related="experience"]').first().getAttribute('href'),'/'+locale+'/rutas-magicas/lago-atitlan/san-pedro/tours/learn-to-dive');
+   await p.locator('[data-ghost-related="experience"]').first().waitFor();assert.match(await p.locator('[data-ghost-featured-card] [data-ghost-fact="duration"]').innerText(),locale==='es'?/2 días/:/2 days/);assert.equal(await p.locator('[data-ghost-related="experience"]').first().getAttribute('href'),'/'+locale+'/rutas-magicas/lago-atitlan/san-pedro/tours/learn-to-dive');
    assert.equal(await p.locator('[data-ghost-related]').count(),1);await p.locator('[data-ghost-featured-card] img').evaluate(img=>img.decode());
    const stableWidth=(await panel.boundingBox()).width;const travelNext=p.locator('[data-ghost-feature-next]');await travelNext.click();
    await p.locator('[data-ghost-related="shuttle"]').waitFor();assert.equal(await p.locator('[data-ghost-related]').count(),1);await p.locator('[data-ghost-featured-card] img').evaluate(img=>img.decode());
@@ -85,13 +89,13 @@ try{
    await openSearch();await input.fill('San Pedro La Laguna');await p.waitForFunction(()=>document.querySelector('[data-ghost-search-result="town"]'));
    await p.locator('[data-ghost-search-result="town"]').first().click();await p.waitForURL('**/lago-atitlan/san-pedro');await panel.waitFor({state:'hidden'});
    await trigger.click();await panel.waitFor();await p.waitForFunction(()=>document.querySelector('#quick-contact-panel a[href*="/mapa?town=san-pedro"]'));
-   assert.equal(await panel.locator('[data-ghost-primary-action]').getAttribute('href'),'/'+locale+'/mapa?town=san-pedro');
+   assert.equal(await panel.locator('[data-ghost-primary-action]').getAttribute('href'),'/'+locale+'/mapa?town=san-pedro');assert.match(await panel.locator('[data-ghost-context-tip] [data-ghost-fact="connection"]').innerText(),/Panajachel/);
    await p.locator('[data-ghost-related="experience"]').waitFor();assert.match(await p.locator('[data-ghost-related="experience"]').first().getAttribute('href'),/\/tours\//);
    await p.locator('[data-ghost-feature-next]').click();await p.locator('[data-ghost-related="shuttle"]').waitFor();assert.match(await p.locator('[data-ghost-related="shuttle"]').first().getAttribute('href'),/\/shuttles\//);
    assert.equal(await p.locator('[data-ghost-related="town"]').count(),0);
    const nextShuttle=p.locator('[data-ghost-related="shuttle"]').first(),nextHref=await nextShuttle.getAttribute('href');await nextShuttle.click();await p.waitForURL(new URL(nextHref,base).href);await panel.waitFor({state:'hidden'});
    await p.goto(route('/mapa?town=panajachel&campaign=qa'),{waitUntil:'domcontentloaded'});await trigger.click();await panel.waitFor();const quick=panel.locator('[data-map-quick-filters="ghost"]');
-   await quick.locator('[data-quick-cat="banco"]').click();await p.waitForFunction(()=>new URLSearchParams(location.search).get('cats')==='banco');
+   await quick.locator('[data-quick-cat="banco"]').click();await p.waitForFunction(()=>new URLSearchParams(location.search).get('cats')==='banco');await p.waitForFunction(()=>document.querySelector('[data-ghost-map-context]')?.textContent?.match(/cajero esté operativo|ATM is in service/));assert.match(await panel.locator('[data-ghost-map-context]').innerText(),/Panajachel/);
    await input.fill('Flores');await p.waitForFunction(()=>document.querySelector('[data-ghost-search-result="shuttle"]'));
    await p.locator('[data-ghost-search-clear]').click();await quick.waitFor();assert.equal(await quick.locator('[data-quick-cat="banco"]').getAttribute('aria-pressed'),'true');
    await quick.locator('[data-quick-cat="banco"]').click();await p.waitForFunction(()=>!new URLSearchParams(location.search).has('cats'));

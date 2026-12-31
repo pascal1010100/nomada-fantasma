@@ -1,3 +1,4 @@
+import type { PublicGuideFact } from './ghost-public-facts';
 import type { GuideRecommendation } from './ghost-recommendations';
 export type GuidePosition = { x: number; y: number };
 export type GuideBounds = { left: number; top: number; right: number; bottom: number };
@@ -112,7 +113,8 @@ export type GhostGuidePageData = (
   | { kind: 'town'; pathname: string; name: string; townSlug: string; connection: string | null }
   | { kind: 'tour'; pathname: string; name: string; duration: string }
   | { kind: 'catalog'; pathname: string }
-) & { recommendations?: GuideRecommendation[] };
+  | { kind: 'map'; pathname: string; name: string; visiblePlaces: number; focus: 'banks'|'docks'|'both'|'other'|'all' }
+) & { recommendations?: GuideRecommendation[]; facts?: PublicGuideFact[] };
 
 /** Compact facts already rendered by the page. Do not abbreviate a schedule in a way that loses limitations. */
 export function routeGuideData(pathname: string, name: string, schedules: string[][]): GhostGuidePageData {
