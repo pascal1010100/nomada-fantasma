@@ -4,7 +4,7 @@ import { getDestinationPhoto } from '@/app/[locale]/shuttles/utils/destinationIm
 import { localizeShuttlePlace, shuttleRouteSlug } from '@/app/[locale]/shuttles/utils/routeSlugs';
 import { prioritizeShuttles } from '@/app/[locale]/shuttles/lib/shuttle-priority';
 import type { ShuttleRoute } from '@/types/shuttle';
-import type { GhostGuidePageData } from './ghost-guide';
+import type { GhostGuidePageData, GuideContext } from './ghost-guide';
 
 export type GuideInterest = 'water' | 'culture' | 'villages' | 'shuttles';
 export const GUIDE_INTERESTS: GuideInterest[] = ['water', 'culture', 'villages', 'shuttles'];
@@ -75,4 +75,14 @@ export function ghostRecommendations(interest: GuideInterest, locale: string, pa
     href:`/${lang}/shuttles`,image:null,
   }];
   return [];
+}
+
+/** One direct public suggestion. Detailed service actions already provide the
+ * useful next step; never show an unrelated or duplicate link there. */
+export function quickGhostSuggestion(context: GuideContext, locale: string, page: GhostGuidePageData | null): GuideRecommendation | null {
+  if (context==='map'||context==='contact'||page?.kind==='route'||page?.kind==='tour') return null;
+  const scoped=page?.recommendations?.find(item=>item.href.split('#')[0]!==page.pathname);
+  if(scoped)return scoped;
+  if(context==='home'||context==='destinations')return ghostRecommendations('villages',locale,null)[0]??null;
+  return null;
 }

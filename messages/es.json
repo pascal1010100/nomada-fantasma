@@ -1360,6 +1360,13 @@
             "reset": "Restablecer posición",
             "chatTeam": "Hablar por WhatsApp",
             "detail": {
+                "footerRoute": "Horarios y cupo",
+                "footerTour": "Solicitar cupo",
+                "footerTown": "Mapa del pueblo",
+                "thisPage": "Esta ficha",
+                "tourTip": "Duración publicada: {duration}. Confirmá los detalles y disponibilidad antes de pagar.",
+                "tourAction": "Ver experiencia y solicitar cupo",
+                "tourMessage": "Hola Nómada Fantasma, quisiera consultar sobre {name}.",
                 "routeSchedule": "Horario publicado: {schedule}. Confirmá el cupo para tu fecha.",
                 "routeMultiple": "Hay varias opciones publicadas. Elegí el servicio y horario que te convengan antes de solicitar disponibilidad.",
                 "routeCheck": "Revisá los horarios publicados y confirmá la disponibilidad antes de pagar.",
@@ -1370,8 +1377,56 @@
                 "townAction": "Ubicar este pueblo en el mapa",
                 "townMessage": "Hola Nómada Fantasma, ¿me ayudan a organizar una visita a {name}?"
             },
+            "search": {
+                "label": "Buscar viajes y lugares publicados",
+                "placeholder": "Buscar viaje o lugar…",
+                "clear": "Limpiar búsqueda",
+                "suggested": "Para explorar",
+                "alreadyHere": "Ya estás en esa ficha. Explorá otra opción o usá la acción de abajo.",
+                "related": "Otras opciones publicadas",
+                "featured": "Una idea para tu viaje",
+                "nextSuggestion": "Otra opción",
+                "viewExperience": "Ver experiencia",
+                "viewRoute": "Ver ruta de shuttle",
+                "suggestionPosition": "Sugerencia {position} de {total}: {title}",
+                "resultGroup": {
+                    "shuttles": "Rutas de shuttle publicadas",
+                    "experiences": "Tours y experiencias",
+                    "guides": "Guías de viaje y pueblos"
+                },
+                "group": {
+                    "adventure": "Aventura y naturaleza",
+                    "activities": "Cultura y actividades",
+                    "journeys": "Traslados y destinos"
+                },
+                "interest": {
+                    "sunrise": "Amanecer",
+                    "horseback": "Cabalgatas",
+                    "diving": "Buceo",
+                    "nature": "Naturaleza",
+                    "culture": "Cultura",
+                    "food": "Gastronomía",
+                    "wellness": "Bienestar",
+                    "other": "Otras experiencias",
+                    "experiences": "Todos los tours",
+                    "shuttles": "Traslados",
+                    "villages": "Pueblos"
+                },
+                "illustrative": "Imagen ilustrativa",
+                "loading": "Cargando opciones publicadas…",
+                "matches": "{count, plural, one {# opción encontrada} other {# opciones encontradas}}",
+                "empty": "Sin coincidencias. Probá otro lugar o actividad.",
+                "more": "Ver más",
+                "routesUnavailable": "El catálogo de shuttles no está disponible por el momento. Probá más tarde.",
+                "kind": {
+                    "shuttle": "Ruta de shuttle",
+                    "town": "Guía de pueblo",
+                    "experience": "Tour / experiencia",
+                    "guide": "Guía de viaje"
+                }
+            },
             "explore": {
-                "start": "¿Qué aventura buscás?",
+                "start": "Más ideas de viaje",
                 "question": "¿Qué te gustaría explorar?",
                 "chooseHint": "Elegí una idea y te muestro opciones reales.",
                 "interest": {

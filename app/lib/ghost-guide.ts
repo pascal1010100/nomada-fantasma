@@ -38,26 +38,37 @@ export function hasDragged(startX: number, startY: number, x: number, y: number)
 }
 
 export type GuidePanelPlacement = { left: number; width: number; maxHeight: number; top?: number; bottom?: number };
-export function guidePanelPlacement(point: GuidePoint, bounds: GuideBounds, viewportHeight: number): GuidePanelPlacement {
-    const gap = 10;
-    const width = Math.min(300, Math.max(0, bounds.right - bounds.left));
-    const availableHeight = Math.max(0, bounds.bottom - bounds.top);
-    const roomLeft = point.left - bounds.left - gap;
-    const roomRight = bounds.right - (point.left + GHOST_SIZE) - gap;
-    if (roomLeft >= width || roomRight >= width) {
-        return {
-            left: roomLeft > roomRight ? point.left - gap - width : point.left + GHOST_SIZE + gap,
-            top: clamp(point.top + GHOST_SIZE / 2 - 125, bounds.top, bounds.bottom - Math.min(330, availableHeight)),
-            width,
-            maxHeight: Math.min(330, availableHeight),
-        };
+export type GuidePanelMode = 'help' | 'map' | 'search' | 'browse' | 'discovery' | 'detail' | 'mapSearch';
+const panelSizes: Record<GuidePanelMode,{width:number;height:number}> = {
+  help:{width:320,height:400}, map:{width:320,height:350}, discovery:{width:340,height:480}, detail:{width:340,height:480}, mapSearch:{width:320,height:480},
+  search:{width:320,height:480}, browse:{width:340,height:440},
+};
+/** Fit the content state to the real visual viewport, never the launcher's
+ * hitbox. A dragged launcher can use either adjacent side or above/below. */
+export function guidePanelPlacement(point: GuidePoint, bounds: GuideBounds, viewportHeight: number, mode: GuidePanelMode='help'): GuidePanelPlacement {
+    const gap=10;
+    const target=panelSizes[mode];
+    const width=Math.min(target.width,Math.max(0,bounds.right-bounds.left));
+    const availableHeight=Math.max(0,bounds.bottom-bounds.top);
+    const roomLeft=point.left-bounds.left-gap;
+    const roomRight=bounds.right-(point.left+GHOST_SIZE)-gap;
+    const above=Math.max(0,point.top-bounds.top-gap);
+    const below=Math.max(0,bounds.bottom-point.top-GHOST_SIZE-gap);
+    const sideRoom=Math.max(roomLeft,roomRight);
+    // Prefer the full comfortable width. In shallow landscape, a narrower
+    // adjacent side is more useful than a very short strip above the ghost.
+    const useSide=sideRoom>=width || (sideRoom>=240 && Math.max(above,below)<230);
+    if(useSide) {
+      const sideWidth=Math.min(width,sideRoom);
+      const height=Math.min(target.height,availableHeight);
+      return {left:roomLeft>roomRight?point.left-gap-sideWidth:point.left+GHOST_SIZE+gap,
+        top:clamp(point.top+GHOST_SIZE/2-height/2,bounds.top,bounds.bottom-height),
+        width:sideWidth,maxHeight:height};
     }
-    const above = Math.max(0, point.top - bounds.top - gap);
-    const below = Math.max(0, bounds.bottom - point.top - GHOST_SIZE - gap);
-    const left = clamp(point.left + GHOST_SIZE / 2 - width / 2, bounds.left, bounds.right - width);
-    return above >= below
-        ? { left, width, bottom: viewportHeight - point.top + gap, maxHeight: Math.min(330, above) }
-        : { left, width, top: point.top + GHOST_SIZE + gap, maxHeight: Math.min(330, below) };
+    const left=clamp(point.left+GHOST_SIZE/2-width/2,bounds.left,bounds.right-width);
+    return above>=below
+      ? {left,width,bottom:viewportHeight-point.top+gap,maxHeight:Math.min(target.height,above)}
+      : {left,width,top:point.top+GHOST_SIZE+gap,maxHeight:Math.min(target.height,below)};
 }
 
 /** Small, non-interactive greeting avoids the launcher and the safe-area edges. */
@@ -99,6 +110,7 @@ export function guideHelp(pathname: string, locale: string): GuideHelp {
 export type GhostGuidePageData = (
   | { kind: 'route'; pathname: string; name: string; schedule: string | null; variants: number; departures: number }
   | { kind: 'town'; pathname: string; name: string; townSlug: string; connection: string | null }
+  | { kind: 'tour'; pathname: string; name: string; duration: string }
   | { kind: 'catalog'; pathname: string }
 ) & { recommendations?: GuideRecommendation[] };
 
