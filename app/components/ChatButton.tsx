@@ -20,8 +20,8 @@ import GhostFactText from "./GhostFactText";
 import styles from "./ChatButton.motion.module.css";
 
 type ChatButtonProps = { variant?: "ghost" | "ship"; label?: string };
-type Drag = { pointerId: number; startX: number; startY: number; origin: GuidePoint; moved: boolean };
-type Layout = { bounds: GuideBounds; viewportHeight: number };
+type Drag = { pointerId: number; startX: number; startY: number; origin: GuidePoint; target: GuidePoint; moved: boolean };
+type Layout = { bounds: GuideBounds; viewportHeight: number; anchor: GuidePoint };
 
 const subscribeHydration = () => () => {};
 const getClientSnapshot = () => true;
@@ -43,6 +43,9 @@ function currentLayout(probe: HTMLElement | null): Layout {
   const width = viewport?.width ?? window.innerWidth;
   const height = viewport?.height ?? window.innerHeight;
   const safeArea = probe ? getComputedStyle(probe) : null;
+  // Measure the actual fixed containing block. Mobile visual viewport bounds
+  // may shrink without changing the CSS fixed bottom/right containing block.
+  const fixedRect=probe?.getBoundingClientRect();
   const safe = (value?: string) => Math.max(16, parseFloat(value ?? "0") || 0);
   const nav = document.querySelector("header nav");
   const navBottom = nav?.getBoundingClientRect().bottom ?? offsetY;
@@ -51,13 +54,14 @@ function currentLayout(probe: HTMLElement | null): Layout {
   const right = Math.max(left + GHOST_SIZE, offsetX + width - safe(safeArea?.paddingRight));
   const bottomLimit = offsetY + height - safe(safeArea?.paddingBottom);
   return {
-    viewportHeight: window.innerHeight,
+    viewportHeight: fixedRect?.bottom ?? window.innerHeight,
+    anchor: { left:(fixedRect?.right??window.innerWidth)-safe(safeArea?.paddingRight)-GHOST_SIZE, top:(fixedRect?.bottom??window.innerHeight)-safe(safeArea?.paddingBottom)-GHOST_SIZE },
     bounds: { left, top, right, bottom: Math.max(top + GHOST_SIZE, bottomLimit) },
   };
 }
 
 function sameLayout(a: Layout | null, b: Layout) {
-  return a?.viewportHeight === b.viewportHeight && a?.bounds.left === b.bounds.left && a?.bounds.right === b.bounds.right && a?.bounds.top === b.bounds.top && a?.bounds.bottom === b.bounds.bottom;
+  return a?.anchor.left === b.anchor.left && a?.anchor.top === b.anchor.top && a?.viewportHeight === b.viewportHeight && a?.bounds.left === b.bounds.left && a?.bounds.right === b.bounds.right && a?.bounds.top === b.bounds.top && a?.bounds.bottom === b.bounds.bottom;
 }
 
 export default function ChatButton({ variant = "ghost", label }: ChatButtonProps) {
@@ -88,6 +92,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     : pageData?.kind === 'town' ? t('guide.detail.townMessage', { name: pageData.name }) : pageData?.kind === 'tour' ? t('guide.detail.tourMessage',{name:pageData.name}) : t(`guide.help.${guide.context}.message`);
   const message = contextualMessage;
   const [openedPath, setOpenedPath] = useState<string | null>(null);
+  const [panelNaturalHeight,setPanelNaturalHeight]=useState<number|null>(null);
   const [position, setPosition] = useState<GuidePosition>(DEFAULT_GHOST_POSITION);
   const moved = position.x !== 1 || position.y !== 1;
   const [layout, setLayout] = useState<Layout | null>(null);
@@ -109,7 +114,8 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const greetingHideRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const open = openedPath === pathname;
   const point = layout ? pointFromPosition(position, layout.bounds) : null;
-  const defaultPoint = layout ? pointFromPosition(DEFAULT_GHOST_POSITION, layout.bounds) : null;
+  const anchor=layout?.anchor;
+  const pointLeft=point?.left,pointTop=point?.top;
   const panelMode = pageData ? "detail" : guide.context==="home" ? "discovery" : guide.context==="map" ? (searchEngaged?"mapSearch":"map") : searchEngaged?"search":"help";
   const placement = point && layout ? guidePanelPlacement(point, layout.bounds, layout.viewportHeight, panelMode) : null;
   const greetingPlacement = point && layout ? guideNudgePlacement(point, layout.bounds) : null;
@@ -122,13 +128,40 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     try { sessionStorage.setItem(NUDGE_KEY, "1"); } catch { /* session preference only */ }
   };
 
-  // Relative motion values update the transform directly while dragging.
-  // Default offset is zero: preserve the exact production inset on first paint.
-  useLayoutEffect(() => {
-    if (point?.left === undefined || point?.top === undefined || defaultPoint?.left === undefined || defaultPoint?.top === undefined || dragging) return;
-    liveX.set(point.left - defaultPoint.left);
-    liveY.set(point.top - defaultPoint.top);
-  }, [point?.left, point?.top, defaultPoint?.left, defaultPoint?.top, dragging, liveX, liveY]);
+  // The translation is relative to the measured CSS fixed anchor, not the
+  // visual viewport default. During a resize/capture keep the intended pointer
+  // target and clamp it immediately instead of jumping on release.
+  useLayoutEffect(()=>{
+    if(!layout||pointLeft===undefined||pointTop===undefined)return;
+    const drag=dragRef.current;
+    const target=drag?.moved?pointFromPosition(positionFromPoint(drag.target,layout.bounds),layout.bounds):{left:pointLeft,top:pointTop};
+    if(drag?.moved)previousPosition.current=positionFromPoint(target,layout.bounds);
+    liveX.set(target.left-layout.anchor.left);
+    liveY.set(target.top-layout.anchor.top);
+  },[layout,pointLeft,pointTop,dragging,liveX,liveY]);
+
+  // Keep one stable outer height while inner steps change. ResizeObserver
+  // measures natural content (not the scroll viewport) so it can also shrink.
+  // No polling, scale distortion, or animation of the draggable launcher.
+  useLayoutEffect(()=>{
+    if(!open)return;
+    const panel=panelRef.current;
+    const header=panel?.querySelector<HTMLElement>('[data-ghost-panel-header]');
+    const body=panel?.querySelector<HTMLElement>('[data-ghost-panel-body]');
+    const inner=body?.querySelector<HTMLElement>('[data-ghost-panel-inner]');
+    const footer=panel?.querySelector<HTMLElement>('[data-ghost-action-footer]');
+    if(!panel||!header||!body||!inner||!footer)return;
+    const measure=()=>{
+      const bs=getComputedStyle(body),ps=getComputedStyle(panel);
+      const px=(value:string)=>parseFloat(value)||0;
+      const natural=Math.ceil(header.offsetHeight+inner.offsetHeight+footer.offsetHeight+px(bs.paddingTop)+px(bs.paddingBottom)+px(ps.borderTopWidth)+px(ps.borderBottomWidth));
+      setPanelNaturalHeight(old=>old===natural?old:natural);
+    };
+    const observer=new ResizeObserver(measure);
+    observer.observe(header);observer.observe(inner);observer.observe(footer);
+    const frame=requestAnimationFrame(measure);
+    return()=>{observer.disconnect();cancelAnimationFrame(frame);};
+  },[open]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -259,18 +292,20 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   };
 
   const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (!event.isPrimary || event.button !== 0 || !layout || !defaultPoint) return;
+    if (!event.isPrimary || event.button !== 0 || !layout || !anchor) return;
     suppressClick.current = false;
     setPressed(true);
     liveX.stop();
     liveY.stop();
-    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, origin: { left: defaultPoint.left + liveX.get(), top: defaultPoint.top + liveY.get() }, moved: false };
+    const rect=event.currentTarget.getBoundingClientRect();
+    const origin={left:rect.left,top:rect.top};
+    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, origin, target:origin, moved: false };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const drag = dragRef.current;
-    if (!layout || !defaultPoint || !drag || drag.pointerId !== event.pointerId) return;
+    if (!layout || !anchor || !drag || drag.pointerId !== event.pointerId) return;
     if (!drag.moved && !hasDragged(drag.startX, drag.startY, event.clientX, event.clientY)) return;
     if (!drag.moved) {
       drag.moved = true;
@@ -280,11 +315,12 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
       setOpenedPath(null);
     }
     const next = { left: drag.origin.left + event.clientX - drag.startX, top: drag.origin.top + event.clientY - drag.startY };
+    drag.target=next;
     const nextPosition = positionFromPoint(next, layout.bounds);
     previousPosition.current = nextPosition;
     const clamped = pointFromPosition(nextPosition, layout.bounds);
-    liveX.set(clamped.left - defaultPoint.left);
-    liveY.set(clamped.top - defaultPoint.top);
+    liveX.set(clamped.left - anchor.left);
+    liveY.set(clamped.top - anchor.top);
   };
 
   const finishDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -343,7 +379,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
         onClick={event => {
           if (suppressClick.current && event.detail !== 0) { suppressClick.current = false; return; }
           dismissGreeting();
-          if (!open) setSearchEngaged(false);
+          if (!open) {setSearchEngaged(false);setPanelNaturalHeight(null);}
           setOpenedPath(open ? null : pathname);
         }}
         className={`
@@ -399,17 +435,17 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
             animate={{ opacity: 1, scale: 1 }}
             exit={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.98 }}
             transition={{ duration: reduce ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
-            style={{ ...placement, transformOrigin: point && placement.left < point.left ? "right center" : "left center" }}
-            className="fixed z-40 flex flex-col overflow-hidden overscroll-contain rounded-2xl border border-border bg-card text-card-foreground shadow-[0_18px_48px_-16px_rgba(0,0,0,0.48)]"
+            style={{ ...placement, height:panelNaturalHeight===null?undefined:Math.min(panelNaturalHeight,placement.maxHeight), transformOrigin: point && placement.left < point.left ? "right center" : "left center" }}
+            className={`fixed z-40 flex flex-col overflow-hidden overscroll-contain rounded-2xl border border-border bg-card text-card-foreground shadow-[0_18px_48px_-16px_rgba(0,0,0,0.48)] ${styles.panel}`}
           >
-            <div className="flex shrink-0 items-center gap-2 px-3.5 pt-2.5">
+            <div data-ghost-panel-header className="flex shrink-0 items-center gap-2 px-3.5 pt-2.5">
               <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-primary" />
               <h2 data-ghost-panel-heading tabIndex={-1} className="min-w-0 flex-1 text-sm font-semibold outline-none tracking-tight text-foreground">{t("guide.title")}</h2>
               {moved && <button type="button" aria-label={t("guide.reset")} title={t("guide.reset")} onClick={() => applyPosition(DEFAULT_GHOST_POSITION)} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><RotateCcw aria-hidden className="h-4 w-4" /></button>}
               <button type="button" onClick={() => close()} aria-label={t("guide.close")} className="-mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X aria-hidden className="h-4 w-4" /></button>
             </div>
             <div data-ghost-panel-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-2">
-              <GhostSearch onNavigate={() => close(false)} onEngagementChange={setSearchEngaged} reduced={reduce} choicesFirst={guide.context==="home"} pathname={pathname} catalogContext={!pageData&&['home','shuttles','destinations'].includes(guide.context)?guide.context as 'home'|'shuttles'|'destinations':undefined}>
+              <div data-ghost-panel-inner><GhostSearch onNavigate={() => close(false)} onEngagementChange={setSearchEngaged} reduced={reduce} choicesFirst={guide.context==="home"} pathname={pathname} catalogContext={!pageData&&['home','shuttles','destinations'].includes(guide.context)?guide.context as 'home'|'shuttles'|'destinations':undefined}>
               {pageData && <div data-ghost-context-tip className="px-0.5 pb-1">
                 <p className="text-xs font-medium leading-snug text-primary">{t("guide.dialogue."+dialogueKey,{name:title})}</p>
                 {pageData.kind!=="town"&&<p className="mt-0.5 text-sm font-semibold leading-snug text-foreground">{title}</p>}
@@ -429,7 +465,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
                   <p className="px-1 pb-3 text-xs leading-relaxed text-muted-foreground">{t("guide.help.contact.answer")}</p>
                 </details>
               ) : !pageData&&guide.context==="tour" ? <p className="px-1 text-xs text-muted-foreground">{t("guide.adaptive.tourFallback")}</p> : null}
-              </GhostSearch>
+              </GhostSearch></div>
             </div>
               <div data-ghost-action-footer className="flex shrink-0 items-center gap-2 border-t border-border/50 bg-card px-3.5 pb-3 pt-2">
                 {detailAction && <Link href={detailAction.href} onClick={() => close(false)} data-ghost-primary-action aria-label={detailAction.label+": "+title} className="group flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 py-1.5 text-center text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
