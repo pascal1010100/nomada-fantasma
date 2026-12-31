@@ -37,6 +37,8 @@ export interface MapCanvasProps {
   selectedPointId?: string;
   focusRequest?: { id: string } | null;
   onSelectPoint?: (id: string) => void;
+  onClearSelection?: () => void;
+  onNearbyPoints?: (ids: string[]) => void;
   modes?: { ghost: boolean; nomad: boolean };
   onToggleMode?: (mode: "ghost" | "nomad") => void;
 }
@@ -118,38 +120,66 @@ function MapGestures({ allow }: { allow: boolean }) {
 }
 
 /** Runs inside the map context, after Leaflet creates its actual instance. */
-function MapViewport({ explorer, fit, focusRequest, markerRefs }: {
+function MapViewport({ explorer, fit, focusRequest, markerRefs, onClearSelection }: {
   explorer: boolean;
   fit: (map: L.Map) => void;
   focusRequest?: { id: string } | null;
   markerRefs: React.RefObject<Map<string, L.Marker>>;
+  onClearSelection?: () => void;
 }) {
   const map = useMap();
-  React.useEffect(() => { if (explorer) fit(map); }, [map, explorer, fit]);
+  const lastFit = React.useRef<typeof fit | null>(null);
+  const lastFocus = React.useRef<typeof focusRequest>(null);
   React.useEffect(() => {
-    if (!explorer || !focusRequest) return;
-    const marker = markerRefs.current.get(focusRequest.id);
-    if (!marker) return;
-    const target = marker.getLatLng();
-    const targetZoom = Math.max(15, map.getZoom());
-    map.stop();
-    map.invalidateSize({ pan: false, animate: false });
-    if (!allowMapMotion() || (map.getCenter().equals(target) && map.getZoom() === targetZoom)) {
-      map.setView(target, targetZoom, { animate: false });
-      marker.openPopup();
-      return;
-    }
-    const open = () => marker.openPopup();
-    map.once("moveend", open);
-    map.flyTo(target, targetZoom, { duration: 0.65 });
-    return () => { map.off("moveend", open); map.stop(); };
-  }, [map, explorer, focusRequest, markerRefs]);
-  React.useEffect(() => {
+    if (!explorer) return;
+    // The Places tab hides the canvas on small screens. Never fit or fly
+    // against a zero-size map: defer until its ResizeObserver sees real size.
+    const syncViewport = () => {
+      const container = map.getContainer();
+      if (!container.clientWidth || !container.clientHeight) return;
+      map.invalidateSize({ pan: true, animate: false, debounceMoveend: true });
+      if (lastFit.current !== fit) {
+        fit(map);
+        lastFit.current = fit;
+      }
+      if (!focusRequest) {
+        if (lastFocus.current) map.stop();
+        lastFocus.current = null;
+        return;
+      }
+      if (lastFocus.current === focusRequest) return;
+      const marker = markerRefs.current.get(focusRequest.id);
+      if (!marker) return;
+      lastFocus.current = focusRequest;
+      const target = marker.getLatLng();
+      const targetZoom = Math.max(15, map.getZoom());
+      map.stop();
+      if (!allowMapMotion() || (map.getCenter().equals(target) && map.getZoom() === targetZoom)) {
+        map.setView(target, targetZoom, { animate: false });
+      } else {
+        map.flyTo(target, targetZoom, { duration: 0.65 });
+      }
+    };
+    syncViewport();
     if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(syncViewport);
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map, explorer, fit, focusRequest, markerRefs]);
+
+  React.useEffect(() => {
+    if (!explorer || !onClearSelection) return;
+    map.on("click", onClearSelection);
+    return () => { map.off("click", onClearSelection); };
+  }, [map, explorer, onClearSelection]);
+
+  // Compact town maps retain their original resize treatment.
+  React.useEffect(() => {
+    if (explorer || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => map.invalidateSize({ pan: true, animate: false, debounceMoveend: true }));
     observer.observe(map.getContainer());
     return () => observer.disconnect();
-  }, [map]);
+  }, [map, explorer]);
   return null;
 }
 
@@ -177,6 +207,8 @@ export default function MapCanvas({
   selectedPointId,
   focusRequest,
   onSelectPoint,
+  onClearSelection,
+  onNearbyPoints,
   modes,
   onToggleMode,
 }: MapCanvasProps) {
@@ -226,6 +258,7 @@ export default function MapCanvas({
 
   const locate = () => {
     setLocationError(null);
+    if (explorer) onClearSelection?.();
     if (!navigator.geolocation) {
       setLocationError(t('locationError.notSupported'));
       return;
@@ -255,8 +288,8 @@ export default function MapCanvas({
   }, [onToggleMode]);
 
   const filteredPoints = React.useMemo(
-    () => filterMapVisibility(points, activeCats, isGhostMode, isNomadMode),
-    [points, activeCats, isGhostMode, isNomadMode]
+    () => explorer ? points : filterMapVisibility(points, activeCats, isGhostMode, isNomadMode),
+    [explorer, points, activeCats, isGhostMode, isNomadMode]
   );
 
   const fitVisiblePoints = React.useCallback((mapOverride?: L.Map) => {
@@ -273,15 +306,39 @@ export default function MapCanvas({
       map.setView([point.lat, point.lng], 15, { animate: false });
       return;
     }
+    const narrow = map.getContainer().clientWidth < 640;
     map.fitBounds(L.latLngBounds(filteredPoints.map(point => L.latLng(point.lat, point.lng))), {
-      maxZoom: 15, paddingTopLeft: [78, 68], paddingBottomRight: [42, 74], animate: false,
+      maxZoom: 15,
+      paddingTopLeft: narrow ? [20, 24] : [78, 36],
+      paddingBottomRight: narrow ? [20, 140] : [32, 42],
+      animate: false,
     });
   }, [filteredPoints, initialCenter, zoom]);
 
   const recenter = React.useCallback(() => {
-    if (explorer) fitVisiblePoints();
+    if (explorer) { onClearSelection?.(); fitVisiblePoints(); }
     else mapRef.current?.setView(initialCenter || HOME_CENTER, zoom || HOME_ZOOM, { animate: allowMapMotion() });
-  }, [explorer, fitVisiblePoints, initialCenter, zoom]);
+  }, [explorer, fitVisiblePoints, initialCenter, zoom, onClearSelection]);
+
+  const chooseMarker = (point: Point) => {
+    if (selectedPointId === point.id) { onSelectPoint?.(point.id); return; }
+    const map = mapRef.current;
+    if (explorer && map && onNearbyPoints) {
+      // Use the real projected hit targets, not shifted or invented coordinates.
+      // When pins overlap, offer the corresponding places for an exact choice.
+      const target = map.latLngToContainerPoint([point.lat, point.lng]);
+      const size = touch ? 44 : 30;
+      const nearby = filteredPoints.filter(candidate => {
+        const position = map.latLngToContainerPoint([candidate.lat, candidate.lng]);
+        return Math.abs(position.x - target.x) < size && Math.abs(position.y - target.y) < size;
+      });
+      if (nearby.length > 1) {
+        onNearbyPoints(nearby.map(candidate => candidate.id));
+        return;
+      }
+    }
+    onSelectPoint?.(point.id);
+  };
 
   const categoryCounts = React.useMemo(() => {
     return points.reduce<Partial<Record<CategoryKey, number>>>((acc, point) => {
@@ -360,7 +417,8 @@ export default function MapCanvas({
                 icon={getMarkerIcon(color, isDark, touch, selectedPointId === p.id)}
                 zIndexOffset={selectedPointId === p.id ? 1000 : 0}
                 ref={marker => { if (marker) markerRefs.current.set(p.id, marker); else markerRefs.current.delete(p.id); }}
-                eventHandlers={{ click: () => onSelectPoint?.(p.id) }}
+                bubblingMouseEvents={false}
+                eventHandlers={explorer ? { click: () => chooseMarker(p) } : undefined}
                 title={getPointName(p)}
                 alt={getPointName(p)}
                 keyboard
@@ -368,7 +426,7 @@ export default function MapCanvas({
                 <Tooltip direction="top" offset={[0, -6]} opacity={0.95}>
                   {getPointName(p)}
                 </Tooltip>
-                <Popup className="nf-place-popup" maxHeight={p.isGhost ? (touch ? 195 : 270) : undefined} maxWidth={touch ? 200 : 240} autoPanPaddingTopLeft={[68, 12]} autoPanPaddingBottomRight={[12, touch ? 76 : 36]}>
+                {!explorer && <Popup className="nf-place-popup" maxHeight={p.isGhost ? (touch ? 195 : 270) : undefined} maxWidth={touch ? 200 : 240} autoPanPaddingTopLeft={[68, 12]} autoPanPaddingBottomRight={[12, touch ? 76 : 36]}>
                   <div className="min-w-[140px] space-y-2 py-1 pr-2">
                     <div className="text-base font-semibold leading-tight">{getPointName(p)}</div>
                     <div className="text-xs opacity-80">
@@ -390,11 +448,11 @@ export default function MapCanvas({
                       </Link>
                     )}
                   </div>
-                </Popup>
+                </Popup>}
               </Marker>
             );
           })}
-          <MapViewport explorer={explorer} fit={fitVisiblePoints} focusRequest={focusRequest} markerRefs={markerRefs} />
+          <MapViewport explorer={explorer} fit={fitVisiblePoints} focusRequest={focusRequest} markerRefs={markerRefs} onClearSelection={onClearSelection} />
         </MapContainer>
       </div>
 

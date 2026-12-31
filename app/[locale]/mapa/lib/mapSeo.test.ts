@@ -9,7 +9,7 @@ describe('map SEO and geographic directory markup', () => {
         for (const locale of ['es','en']) {
             const data = buildMapStructuredData([...points, ghost], locale);
             expect(data.url).toBe('https://nomadafantasma.com/' + locale + '/mapa');
-            expect(data.mainEntity.numberOfItems).toBe(15);
+            expect(data.mainEntity.numberOfItems).toBe(16);
             data.mainEntity.itemListElement.forEach(({ item }, i) => {
                 expect(item.name).toBe(locale === 'en' ? points[i].nameEn : points[i].name);
                 expect(item.geo).toMatchObject({ latitude: points[i].lat, longitude: points[i].lng });

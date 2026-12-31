@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { CategoryKey, CATEGORIES } from "../constants";
 
 const ALL_CATS = CATEGORIES.map((c) => c.key);
@@ -18,8 +18,6 @@ const parseCatsFromParams = (sp: SearchParamsLike) => {
 const setToSortedArray = (s: Set<CategoryKey>) => ALL_CATS.filter((k) => s.has(k));
 
 export const useMapControls = () => {
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const activeCats = useMemo(
@@ -27,22 +25,27 @@ export const useMapControls = () => {
     [searchParams]
   );
 
+  // Read the current URL for every action, not the previous React render.
+  // The native history API is integrated with Next's useSearchParams; no
+  // server catalog fetch is needed for a purely client-side filter.
+  const setCats = useCallback((categories: ReadonlySet<CategoryKey>) => {
+    const url = new URL(window.location.href);
+    const arr = setToSortedArray(new Set(categories));
+    if (arr.length === ALL_CATS.length) url.searchParams.delete("cats");
+    else url.searchParams.set("cats", arr.join(","));
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }, []);
+
   const toggleCat = useCallback((key: CategoryKey) => {
-    const next = new Set(activeCats);
+    const next = parseCatsFromParams(new URLSearchParams(window.location.search));
     if (next.has(key)) next.delete(key);
     else next.add(key);
-
-    const params = new URLSearchParams(searchParams.toString());
-    const arr = setToSortedArray(next);
-    if (arr.length === ALL_CATS.length) params.delete("cats");
-    else params.set("cats", arr.join(","));
-
-    const qs = params.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  }, [activeCats, pathname, router, searchParams]);
+    setCats(next);
+  }, [setCats]);
 
   return {
     activeCats,
     toggleCat,
+    setCats,
   };
 };

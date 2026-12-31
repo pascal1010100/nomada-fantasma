@@ -6,9 +6,9 @@ import { filterMapPoints, selectMapPoints } from './mapPoints';
 const towns = ['panajachel', 'san-juan', 'san-marcos', 'santiago', 'santa-cruz'];
 
 describe('Atitlán practical place references', () => {
-    it('adds fifteen distinct sourced reference locations with both essential categories for each new town', () => {
+    it('adds sixteen distinct sourced reference locations with both essential categories for each new town', () => {
         const points = mergeReferencePlaces([]);
-        expect(points).toHaveLength(15);
+        expect(points).toHaveLength(16);
         expect(new Set(points.map(p => p.id)).size).toBe(points.length);
         for (const town of towns) {
             const townPoints = selectMapPoints(points, town, null);
@@ -22,7 +22,7 @@ describe('Atitlán practical place references', () => {
             expect(record.lng).toBeLessThan(-91.14);
             expect(record.sourceUrl).toMatch(/^https:\/\//);
             expect(record.corroboratingSources.length).toBeGreaterThan(0);
-            expect(record.reviewedDate).toBe('2026-12-30');
+            expect(record.reviewedDate).toMatch(/^2026-12-3[01]$/);
             expect(record.nameEn).not.toBe('');
         }
     });
@@ -30,7 +30,7 @@ describe('Atitlán practical place references', () => {
         const dock = mergeReferencePlaces([]).find(p => p.id === 'ref-san-juan-muelle')!;
         const db = { ...dock, id: 'db-dock', name: 'Muelle principal', townSlug: 'san-juan-la-laguna', lat: dock.lat + 0.00005 };
         const result = mergeReferencePlaces([db]);
-        expect(result).toHaveLength(15);
+        expect(result).toHaveLength(16);
         expect(result[0]).toEqual(db);
         expect(result.some(p => p.id === dock.id)).toBe(false);
     });
@@ -39,11 +39,11 @@ describe('Atitlán practical place references', () => {
         expect(pana.filter(p => p.category === 'puerto')).toHaveLength(2);
         expect(pana.filter(p => p.category === 'banco')).toHaveLength(2);
     });
-    it('supports English and Spanish search terms and preserves empty San Pedro filter when primary data is unavailable', () => {
+    it('supports English and Spanish search terms and retains the sourced San Pedro dock when primary data is unavailable', () => {
         const points = mergeReferencePlaces([]);
         expect(filterMapPoints(points, 'ATM')).toHaveLength(6);
         expect(filterMapPoints(points, 'Cajero')).toHaveLength(6);
-        expect(selectMapPoints(points, 'san-pedro', null)).toEqual([]);
+        expect(selectMapPoints(points, 'san-pedro', null)).toEqual([expect.objectContaining({ id: 'ref-san-pedro-muelle-santiago', category: 'puerto', lat: 14.69246, lng: -91.26722 })]);
         expect(selectMapPoints(points, 'santa-cruz-la-laguna', null)).toHaveLength(2);
         expect(selectMapPoints(points, 'tzununa', null)).toHaveLength(1);
         const jaibalito = selectMapPoints(points, 'jaibalito', null);
