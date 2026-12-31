@@ -106,7 +106,7 @@ try {
       await page.goto(new URL('/' + locale,base).href,{waitUntil:'domcontentloaded'});
       const greeting = page.locator('[data-ghost-guide-greeting]');
       await greeting.waitFor({state:'visible',timeout:10000});
-      assert.match(await greeting.innerText(), locale === 'es' ? /¡Bú!/ : /Boo!/);
+      assert.match(await greeting.innerText(), locale === 'es' ? /¡Boo!/ : /Boo!/);
       const vector = page.locator('[data-ghost-guide-trigger] svg');
       const mark = await vector.boundingBox();
       assert(mark && Math.abs(mark.width-24)<1 && Math.abs(mark.height-24)<1,'Original vector size changed');

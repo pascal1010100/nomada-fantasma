@@ -1351,8 +1351,8 @@
     },
     "Chat": {
         "guide": {
-            "greeting": "¡Bú! ¿Necesitás ayuda?",
-            "title": "¡Bú! Tu guía Fantasma",
+            "greeting": "¡Boo! ¿Necesitás ayuda?",
+            "title": "¡Boo! Tu guía Fantasma",
             "menuLabel": "Guía rápida de Nómada Fantasma",
             "close": "Cerrar guía",
             "triggerTitle": "Tu guía Fantasma · arrastra para mover",
