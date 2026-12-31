@@ -4,13 +4,15 @@ import { createServer } from "node:http";
 import { mapPlaces, inactiveMapPlace } from "./fixtures/map-places.mjs";
 
 const guideFixture = process.env.NF_QA_GHOST_DETAIL === '1';
+const bookingFixture = process.env.NF_QA_GHOST_BOOKING === '1';
+const guidedFixture = process.env.NF_QA_GHOST_GUIDED === '1';
 const relationFixture = process.env.NF_QA_GHOST_RELATIONS === '1';
 // Synthetic test data only; prices and schedules are not live commercial quotes.
 const town = { id:'qa-town-sp', slug:'san-pedro', title:'San Pedro La Laguna', summary:'QA only', cover_image:'/images/placeholder.svg', wifi_rating:0, rating:0, vibe:'', highlights:[], full_description:'QA only', weather:{}, activities:[], transport_schedule:[], services:{atms:[],essentials:[]}, guides:[], is_active:true, sort_order:1 };
 const variantFixtures = [
   {id:'san-pedro-antigua',origin:'San Pedro La Laguna',destination:'Antigua Guatemala',price:245,schedule:['05:00 → 08:30 [QA]'],duration:'QA',image:'',type:'shared'},
-  {id:'catalog-pana-flores-first',origin:'Panajachel (Atitlán)',destination:'Flores',price:950,schedule:['06:00 → 19:00 [QA]'],duration:'QA',image:'',type:'shared'},
-  {id:'catalog-pana-flores-luxury',origin:'Panajachel (Atitlán)',destination:'Flores',price:1050,schedule:['07:00 → 20:00 [QA]'],duration:'QA',image:'',type:'shared'}
+  {id:'catalog-pana-flores-first',description:'Primera clase · Diario. Salida Socialtel; llegada estación FDN; bus alterno 22:00→07:00.',origin:'Panajachel (Atitlán)',destination:'Flores',price:950,schedule:bookingFixture?['16:00 → 06:00 (día siguiente) [QA]']:['06:00 → 19:00 [QA]'],duration:'QA',image:'',type:'shared'},
+  {id:'catalog-pana-flores-luxury',description:'Lujo · Diario. Salida Socialtel; llegada estación FDN; bus alterno 22:00→07:00.',origin:'Panajachel (Atitlán)',destination:'Flores',price:1050,schedule:bookingFixture?['16:00 → 06:00 (día siguiente) [QA]']:['07:00 → 20:00 [QA]'],duration:'QA',image:'',type:'shared'}
 ];
 const directionalFixtures = [
   {id:'catalog-antigua-guatemala',origin:'Antigua Guatemala',destination:'Ciudad de Guatemala / Aeropuerto',price:245,schedule:['08:00 → 10:30 [QA]'],duration:'QA',image:'',type:'shared'},
@@ -36,7 +38,7 @@ const server = createServer((request, response) => {
     id: "san-pedro-lanquin-night", origin: "San Pedro La Laguna", destination: "Lanquín (Semuc Champey)",
     price: 545, schedule: ["20:00 → 06:30 (día siguiente)"], duration: "10.5 horas", image: "", type: "shared",
     description: "Diario. Salida Talanquera, sin recogida de hotel. Paso por Antigua sin cambio de unidad; llegada al estacionamiento de buses."
-  }, ...(guideFixture ? variantFixtures : []), ...(relationFixture?directionalFixtures:[])]);
+  }, ...(guideFixture ? variantFixtures : []), ...(relationFixture?directionalFixtures:[]),...(guidedFixture?[{id:'san-pedro-chichi-market',origin:'San Pedro La Laguna',destination:'Chichicastenango (Market)',price:245,schedule:['Solo jueves y domingos: 07:30 → 09:45 | regreso 14:00 → 16:00'],duration:'Día completo',image:'',type:'shared',description:'4 h en mercado. Solo transporte, no incluye guía. Regreso desde el punto de llegada. Punto de encuentro confirmado con la reserva.'}]:[])]);
   if (guideFixture && url.pathname === '/rest/v1/towns') {
     const towns=relationFixture?[town,sparseTown]:[town];
     return send(200,towns.filter(row=>!url.searchParams.has('slug')||url.searchParams.get('slug')==='eq.'+row.slug));

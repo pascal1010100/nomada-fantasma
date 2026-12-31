@@ -11,13 +11,16 @@ import { trackEvent } from '../../../lib/analytics';
 import { recordShuttleLead } from '@/app/lib/public-analytics';
 import { getPickupPresentation, minimumShuttlePassengers, pickupForRequest, shuttlePriceSummary } from '../utils/bookingPresentation';
 
+import { minimumShuttleDate, isPublishedOperatingDate, validShuttleTripSelection, type ShuttleTripSelection } from '../utils/tripEligibility';
+
 interface ShuttleBookingModalProps {
     isOpen: boolean;
     onClose: () => void;
     shuttle: ShuttleRoute | null;
+    initialTrip?: ShuttleTripSelection;
 }
 
-export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: ShuttleBookingModalProps) {
+export default function ShuttleBookingModal({ isOpen, onClose, shuttle, initialTrip }: ShuttleBookingModalProps) {
     const t = useTranslations('Shuttles.modal');
     const locale = useLocale();
     const fieldId = useId();
@@ -28,12 +31,13 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [whatsapp, setWhatsapp] = useState('');
-    const [date, setDate] = useState('');
-    const [selectedTime, setTime] = useState('');
+    const trip = shuttle && initialTrip && validShuttleTripSelection(shuttle,initialTrip) ? initialTrip : undefined;
+    const [date, setDate] = useState(trip?.date ?? '');
+    const [selectedTime, setTime] = useState(trip?.time ?? '');
     const defaultTime = shuttle?.id !== 'custom-private' && shuttle?.schedule.length === 1 && /\b\d{1,2}:\d{2}\b/.test(shuttle.schedule[0]) ? shuttle.schedule[0] : '';
     const time = selectedTime || defaultTime;
     const minimumPassengers = minimumShuttlePassengers(shuttle?.id ?? '');
-    const [passengers, setPassengers] = useState(minimumPassengers);
+    const [passengers, setPassengers] = useState(trip?.passengers ?? minimumPassengers);
     const [pickup, setPickup] = useState('');
     const [customOrigin, setCustomOrigin] = useState('');
     const [customDestination, setCustomDestination] = useState('');
@@ -41,9 +45,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
     const [isSuccess, setIsSuccess] = useState(false);
     const [error, setError] = useState('');
     const [emailStatus, setEmailStatus] = useState<'sent' | 'failed' | 'not_requested' | 'unknown'>('unknown');
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const minDate = tomorrow.toISOString().split('T')[0];
+    const minDate = minimumShuttleDate();
 
     useEffect(() => { closeRef.current = onClose; }, [onClose]);
     useEffect(() => { submittingRef.current = isSubmitting; }, [isSubmitting]);
@@ -134,6 +136,7 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle }: Shuttl
         const selected = new Date(date);
         const boundary = new Date(minDate);
         if (selected < boundary) return t('validationErrors.dateFuture');
+        if (!isPublishedOperatingDate(shuttle.id,date)) return t('validationErrors.operatingDate');
         if (!time) return t('validationErrors.timeRequired');
         if (requestedPickup.length < 5) return t('validationErrors.pickupRequired');
         if (passengers < minimumPassengers) return t('validationErrors.passengersMin');
