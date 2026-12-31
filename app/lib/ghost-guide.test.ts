@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_GHOST_POSITION, GHOST_SIZE, guideActions, guidePanelPlacement, hasDragged, normalizeGhostPosition, pointFromPosition, positionFromPoint } from './ghost-guide';
+import { DEFAULT_GHOST_POSITION, GHOST_SIZE, guideActions, guideNudgePlacement, guidePanelPlacement, hasDragged, normalizeGhostPosition, pointFromPosition, positionFromPoint } from './ghost-guide';
 
 describe('Ghost guide position', () => {
   const bounds = { left: 12, top: 76, right: 378, bottom: 832 };
@@ -14,11 +14,22 @@ describe('Ghost guide position', () => {
     expect(positionFromPoint({ left: 600, top: -400 }, bounds)).toEqual({ x: 1, y: 0 });
     expect(positionFromPoint({ left: -50, top: 945 }, bounds)).toEqual({ x: 0, y: 1 });
   });
-  it('snaps only near an edge and preserves deliberate interior placement', () => {
-    expect(positionFromPoint({ left: 25, top: 200 }, bounds, true).x).toBe(0);
-    expect(positionFromPoint({ left: 312, top: 200 }, bounds, true).x).toBe(1);
+  it('preserves intentional interior release without snapping to edges', () => {
+    const nearEdge = { left: 25, top: 200 };
     const middle = { left: 160, top: 420 };
-    expect(pointFromPosition(positionFromPoint(middle, bounds, true), bounds)).toEqual(middle);
+    expect(pointFromPosition(positionFromPoint(nearEdge, bounds), bounds)).toEqual(nearEdge);
+    expect(pointFromPosition(positionFromPoint(middle, bounds), bounds)).toEqual(middle);
+  });
+  it('places the greeting inside the viewport without covering the trigger', () => {
+    for (const position of [{x:0,y:0},{x:.5,y:.5},{x:1,y:1}]) {
+      const point = pointFromPosition(position,bounds);
+      const nudge = guideNudgePlacement(point,bounds);
+      expect(nudge.left).toBeGreaterThanOrEqual(bounds.left);
+      expect(nudge.left+nudge.width).toBeLessThanOrEqual(bounds.right);
+      expect(nudge.top).toBeGreaterThanOrEqual(bounds.top);
+      expect(nudge.top+48).toBeLessThanOrEqual(bounds.bottom);
+      expect(nudge.left+nudge.width<=point.left || nudge.left>=point.left+56 || nudge.top+48<=point.top || nudge.top>=point.top+56).toBe(true);
+    }
   });
   it('separates tap and drag', () => {
     expect(hasDragged(0, 0, 3, 3)).toBe(false);

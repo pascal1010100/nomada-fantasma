@@ -2,7 +2,6 @@ export type GuidePosition = { x: number; y: number };
 export type GuideBounds = { left: number; top: number; right: number; bottom: number };
 export type GuidePoint = { left: number; top: number };
 export const GHOST_SIZE = 56;
-export const GHOST_POSITION_KEY = 'nf-ghost-guide-position-v1';
 export const DEFAULT_GHOST_POSITION: GuidePosition = { x: 1, y: 1 };
 export const DRAG_THRESHOLD = 7;
 
@@ -25,15 +24,12 @@ export function pointFromPosition(position: GuidePosition, bounds: GuideBounds):
     };
 }
 
-export function positionFromPoint(point: GuidePoint, bounds: GuideBounds, snap = false): GuidePosition {
+export function positionFromPoint(point: GuidePoint, bounds: GuideBounds): GuidePosition {
     const width = Math.max(0, bounds.right - bounds.left - GHOST_SIZE);
     const height = Math.max(0, bounds.bottom - bounds.top - GHOST_SIZE);
     const x = clamp(point.left - bounds.left, 0, width);
     const y = clamp(point.top - bounds.top, 0, height);
-    // Only snap near either horizontal edge. An intentional interior release
-    // remains exactly where the traveler left it.
-    const snappedX = snap && x <= 28 ? 0 : snap && width - x <= 28 ? width : x;
-    return { x: width ? snappedX / width : 0, y: height ? y / height : 0 };
+    return { x: width ? x / width : 0, y: height ? y / height : 0 };
 }
 
 export function hasDragged(startX: number, startY: number, x: number, y: number) {
@@ -61,6 +57,27 @@ export function guidePanelPlacement(point: GuidePoint, bounds: GuideBounds, view
     return above >= below
         ? { left, width, bottom: viewportHeight - point.top + gap, maxHeight: Math.min(404, above) }
         : { left, width, top: point.top + GHOST_SIZE + gap, maxHeight: Math.min(404, below) };
+}
+
+/** Small, non-interactive greeting avoids the launcher and the safe-area edges. */
+export function guideNudgePlacement(point: GuidePoint, bounds: GuideBounds) {
+    const gap = 10;
+    const width = Math.min(172, Math.max(0, bounds.right - bounds.left));
+    const height = 48;
+    const leftRoom = point.left - bounds.left - gap;
+    const rightRoom = bounds.right - point.left - GHOST_SIZE - gap;
+    if (leftRoom >= width || rightRoom >= width) {
+        return {
+            left: leftRoom > rightRoom ? point.left - width - gap : point.left + GHOST_SIZE + gap,
+            top: clamp(point.top + 4, bounds.top, bounds.bottom - height),
+            width,
+        };
+    }
+    return {
+        left: clamp(point.left + GHOST_SIZE / 2 - width / 2, bounds.left, bounds.right - width),
+        top: clamp(point.top - bounds.top >= height + gap ? point.top - height - gap : point.top + GHOST_SIZE + gap, bounds.top, bounds.bottom - height),
+        width,
+    };
 }
 
 export type GuideActionId = 'shuttles' | 'schedule' | 'destinations' | 'map' | 'howItWorks' | 'contact' | 'tour';

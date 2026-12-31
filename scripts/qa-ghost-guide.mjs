@@ -9,7 +9,6 @@ assert(['127.0.0.1','localhost'].includes(base.hostname), 'QA must be loopback-o
 const output = process.env.NF_QA_GHOST_OUTPUT || 'test-results/ghost-guide';
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, ...(process.env.NF_CHROMIUM_PATH ? { executablePath: process.env.NF_CHROMIUM_PATH } : {}) });
-const key = 'nf-ghost-guide-position-v1';
 const close = async (page, trigger) => {
   await page.keyboard.press('Escape');
   await page.locator('#quick-contact-panel').waitFor({ state: 'hidden' });
@@ -44,7 +43,10 @@ try {
           assert.equal(await panel.locator('a').count(), 5);
           assert.equal(await panel.locator('a[href="/' + locale + '/shuttles#nf-shuttle-search"]').count(), 1);
           assert.match(await panel.innerText(), locale === 'es' ? /Habla con nuestro equipo/ : /Talk to our team/);
-          if ((width === 390 || width === 1440) && locale === 'es') await page.screenshot({path:output+'/' + width + '-' + theme + '.png'});
+          if ((width === 390 || width === 430 || width === 1440) && locale === 'es') {
+            await page.screenshot({path:output+'/' + width + '-' + theme + '.png'});
+            await trigger.screenshot({path:output+'/launcher-' + width + '-' + theme + '.png'});
+          }
           await close(page, trigger);
           // Touch pointer sequence on phones; real mouse drag on desktop.
           const finishX = width < 500 ? 43 : 160;
@@ -60,35 +62,59 @@ try {
             await page.mouse.move(finishX,finishY,{steps:8});
             await page.mouse.up();
           }
-          await page.waitForFunction(() => {
-            const saved = JSON.parse(localStorage.getItem('nf-ghost-guide-position-v1') || '{}');
-            return saved.x < 0.5 && saved.y < 0.5;
-          });
+          await page.waitForFunction(({ x, y }) => {
+            const box = document.querySelector('[data-ghost-guide-trigger]').getBoundingClientRect();
+            return box.x < x - 20 && box.y < y - 20;
+          }, initial);
           assert.equal(await panel.count(), 0, 'Dragging must not open the panel');
           const moved = await inBounds(trigger, width, height);
           assert(moved.x < initial.x - 20 && moved.y < initial.y - 20);
+          assert(Math.abs((moved.x+28)-finishX)<5 && Math.abs((moved.y+28)-finishY)<5, 'Launcher snapped away from the release point');
           await trigger.focus();
           await page.keyboard.press('ArrowDown');
+          await page.waitForFunction(y => document.querySelector('[data-ghost-guide-trigger]').getBoundingClientRect().y > y + 15, moved.y);
           const keyboardMoved = await inBounds(trigger, width, height);
           assert(keyboardMoved.y > moved.y + 15, 'Keyboard move did not work');
           await page.keyboard.press('Enter');
           await panel.waitFor();
           await inBounds(panel,width,height);
           await close(page,trigger);
-          const saved = await page.evaluate(k => localStorage.getItem(k), key);
-          assert(saved);
-          await page.reload({waitUntil:'domcontentloaded'});
-          await trigger.waitFor();
-          assert.equal(await page.evaluate(k => localStorage.getItem(k), key), saved);
           await trigger.focus();
           await page.keyboard.press('Home');
-          await page.waitForFunction(k => JSON.parse(localStorage.getItem(k) || '{}').x === 1 && JSON.parse(localStorage.getItem(k) || '{}').y === 1, key);
+          await page.waitForFunction(({ x,y }) => {
+            const box = document.querySelector('[data-ghost-guide-trigger]').getBoundingClientRect();
+            return Math.abs(box.x-x)<3 && Math.abs(box.y-y)<3;
+          }, initial);
+          await page.reload({waitUntil:'domcontentloaded'});
+          await trigger.waitFor();
           const reset = await inBounds(trigger,width,height);
-          assert(reset.x > moved.x + 20 && reset.y > moved.y + 20);
+          assert(Math.abs(reset.x-(width-16-56))<3 && Math.abs(reset.y-(height-16-56))<3, 'Default position changed');
           console.log('PASS', width, locale, theme);
         } finally { await context.close(); }
       }
     }
+  }
+  for (const locale of ['es','en']) {
+    const context = await browser.newContext({ viewport:{width:390,height:812}, reducedMotion:'no-preference', hasTouch:true,isMobile:true });
+    try {
+      await context.route('**/*', route => new URL(route.request().url()).origin === base.origin && ['GET','HEAD'].includes(route.request().method()) ? route.continue() : route.abort());
+      const page = await context.newPage();
+      await page.goto(new URL('/' + locale,base).href,{waitUntil:'domcontentloaded'});
+      const greeting = page.locator('[data-ghost-guide-greeting]');
+      await greeting.waitFor({state:'visible',timeout:10000});
+      assert.match(await greeting.innerText(), locale === 'es' ? /¡Bú!/ : /Boo!/);
+      const vector = page.locator('[data-ghost-guide-trigger] svg');
+      const mark = await vector.boundingBox();
+      assert(mark && Math.abs(mark.width-24)<1 && Math.abs(mark.height-24)<1,'Original vector size changed');
+      await inBounds(greeting,390,812);
+      await page.screenshot({path:output+'/greeting-' + locale + '.png'});
+      await page.evaluate(() => window.scrollBy(0,200));
+      await greeting.waitFor({state:'hidden'});
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.waitForTimeout(2600);
+      assert.equal(await greeting.count(),0,'Greeting should appear once per session');
+      console.log('PASS greeting',locale);
+    } finally {await context.close();}
   }
   const context = await browser.newContext({ viewport: { width: 390, height: 812 }, reducedMotion:'reduce' });
   try {
@@ -100,6 +126,20 @@ try {
     await page.locator('#quick-contact-panel').waitFor();
     assert.equal(await page.locator('#quick-contact-panel a[href="/es/rutas-magicas"]').count(),1);
     await close(page,trigger);
+    await page.getByRole('button',{name:'Abrir menú',exact:true}).click();
+    const drawer=page.getByRole('dialog');
+    await drawer.waitFor();
+    assert.equal(await trigger.evaluate(el=>{const r=el.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('[data-ghost-guide-trigger]')===el;}),false,'Launcher obstructs the navigation drawer');
+    await page.keyboard.press('Escape');
+    await drawer.waitFor({state:'hidden'});
+    await page.goto(new URL('/es/shuttles',base).href,{waitUntil:'domcontentloaded'});
+    const book=page.getByRole('button',{name:'Solicitar reserva',exact:true}).first();
+    await book.click();
+    const booking=page.getByRole('dialog');
+    await booking.waitFor();
+    assert.equal(await trigger.evaluate(el=>{const r=el.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('[data-ghost-guide-trigger]')===el;}),false,'Launcher obstructs the booking dialog');
+    await page.keyboard.press('Escape');
+    await booking.waitFor({state:'hidden'});
     await page.goto(new URL('/es/internal/login',base).href,{waitUntil:'domcontentloaded'});
     assert.equal(await trigger.count(),0);
     console.log('PASS contextual map and admin exclusion');

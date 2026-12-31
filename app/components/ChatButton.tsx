@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowUpRight, Bus, Compass, Info, Mail, Map, MessageCircle, Move, RotateCcw, Ship, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion } from "framer-motion";
+import { ArrowUpRight, Bus, Compass, Ghost, Info, Mail, Map, MessageCircle, Move, RotateCcw, Ship, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { CONTACT_INFO } from "@/app/lib/constants";
 import {
-  DEFAULT_GHOST_POSITION, GHOST_POSITION_KEY, GHOST_SIZE,
-  guideActions, guidePanelPlacement, hasDragged, normalizeGhostPosition, pointFromPosition, positionFromPoint,
+  DEFAULT_GHOST_POSITION, GHOST_SIZE,
+  guideActions, guideNudgePlacement, guidePanelPlacement, hasDragged, pointFromPosition, positionFromPoint,
   type GuideActionId, type GuideBounds, type GuidePoint, type GuidePosition
 } from "@/app/lib/ghost-guide";
 
@@ -22,17 +22,8 @@ const subscribeHydration = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
 const icons = { shuttles: Bus, schedule: Bus, destinations: Compass, map: Map, howItWorks: Info, contact: MessageCircle, tour: Compass };
+const NUDGE_KEY = "nf-ghost-greeting-seen-v1";
 const CONSENT_SELECTOR = 'aside[aria-label="Preferencias de medición"],aside[aria-label="Analytics preferences"]';
-
-function readPosition(): GuidePosition {
-  try {
-    return typeof window === "undefined" ? DEFAULT_GHOST_POSITION : normalizeGhostPosition(JSON.parse(localStorage.getItem(GHOST_POSITION_KEY) ?? 'null'));
-  } catch { return DEFAULT_GHOST_POSITION; }
-}
-
-function savePosition(position: GuidePosition) {
-  try { localStorage.setItem(GHOST_POSITION_KEY, JSON.stringify(position)); } catch { /* privacy mode can disallow storage */ }
-}
 
 function currentLayout(probe: HTMLElement | null): Layout {
   const viewport = window.visualViewport;
@@ -41,19 +32,16 @@ function currentLayout(probe: HTMLElement | null): Layout {
   const width = viewport?.width ?? window.innerWidth;
   const height = viewport?.height ?? window.innerHeight;
   const safeArea = probe ? getComputedStyle(probe) : null;
-  const safe = (value?: string) => Math.max(12, parseFloat(value ?? "0") || 0);
+  const safe = (value?: string) => Math.max(16, parseFloat(value ?? "0") || 0);
   const nav = document.querySelector("header nav");
   const navBottom = nav?.getBoundingClientRect().bottom ?? offsetY;
-  const consent = document.querySelector(CONSENT_SELECTOR)?.getBoundingClientRect();
   const left = offsetX + safe(safeArea?.paddingLeft);
-  const top = Math.max(offsetY + safe(safeArea?.paddingTop), navBottom + 12);
+  const top = Math.max(offsetY + safe(safeArea?.paddingTop), navBottom + 16);
   const right = Math.max(left + GHOST_SIZE, offsetX + width - safe(safeArea?.paddingRight));
   const bottomLimit = offsetY + height - safe(safeArea?.paddingBottom);
-  // Do not cover the choice about analytics consent, including on narrow phones.
-  const consentLimit = consent && consent.height > 0 && consent.top > top + GHOST_SIZE && consent.bottom > offsetY ? consent.top - 12 : bottomLimit;
   return {
     viewportHeight: window.innerHeight,
-    bounds: { left, top, right, bottom: Math.max(top + GHOST_SIZE, Math.min(bottomLimit, consentLimit)) },
+    bounds: { left, top, right, bottom: Math.max(top + GHOST_SIZE, bottomLimit) },
   };
 }
 
@@ -67,20 +55,44 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const pathname = usePathname() ?? '';
   const guide = guideActions(pathname, locale);
   const [openedPath, setOpenedPath] = useState<string | null>(null);
-  const [position, setPosition] = useState<GuidePosition>(readPosition);
+  const [position, setPosition] = useState<GuidePosition>(DEFAULT_GHOST_POSITION);
   const [layout, setLayout] = useState<Layout | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [greeting, setGreeting] = useState(false);
   const mounted = useSyncExternalStore(subscribeHydration, getClientSnapshot, getServerSnapshot);
   const reduce = useReducedMotion();
+  const liveX = useMotionValue(0);
+  const liveY = useMotionValue(0);
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const safeRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
   const previousPosition = useRef(position);
+  const greeted = useRef(false);
+  const greetingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const greetingHideRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const open = openedPath === pathname;
   const point = layout ? pointFromPosition(position, layout.bounds) : null;
+  const defaultPoint = layout ? pointFromPosition(DEFAULT_GHOST_POSITION, layout.bounds) : null;
   const placement = point && layout ? guidePanelPlacement(point, layout.bounds, layout.viewportHeight) : null;
+  const greetingPlacement = point && layout ? guideNudgePlacement(point, layout.bounds) : null;
+
+  const dismissGreeting = () => {
+    greeted.current = true;
+    setGreeting(false);
+    if (greetingTimerRef.current) clearTimeout(greetingTimerRef.current);
+    if (greetingHideRef.current) clearTimeout(greetingHideRef.current);
+    try { sessionStorage.setItem(NUDGE_KEY, "1"); } catch { /* session preference only */ }
+  };
+
+  // Relative motion values update the transform directly while dragging.
+  // Default offset is zero: preserve the exact production inset on first paint.
+  useLayoutEffect(() => {
+    if (point?.left === undefined || point?.top === undefined || defaultPoint?.left === undefined || defaultPoint?.top === undefined || dragging) return;
+    liveX.set(point.left - defaultPoint.left);
+    liveY.set(point.top - defaultPoint.top);
+  }, [point?.left, point?.top, defaultPoint?.left, defaultPoint?.top, dragging, liveX, liveY]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -97,20 +109,62 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     window.addEventListener("orientationchange", measure, { passive: true });
     window.visualViewport?.addEventListener("resize", measure);
     window.visualViewport?.addEventListener("scroll", measure);
-    // Consent UI is mounted asynchronously; measure only when it appears/disappears.
-    const observer = new MutationObserver(records => {
-      if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(node => node instanceof HTMLElement && (node.matches(CONSENT_SELECTOR) || node.querySelector(CONSENT_SELECTOR))))) measure();
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
     return () => {
       cancelAnimationFrame(frame);
-      observer.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("orientationchange", measure);
       window.visualViewport?.removeEventListener("resize", measure);
       window.visualViewport?.removeEventListener("scroll", measure);
     };
   }, [mounted, pathname]);
+
+  useEffect(() => {
+    if (!mounted || reduce || greeted.current || pathname.endsWith('/mapa')) return;
+    try { if (sessionStorage.getItem(NUDGE_KEY) === "1") return; } catch { /* private browsing */ }
+    const hide = () => {
+      greeted.current = true;
+      setGreeting(false);
+      if (greetingTimerRef.current) clearTimeout(greetingTimerRef.current);
+      if (greetingHideRef.current) clearTimeout(greetingHideRef.current);
+      try { sessionStorage.setItem(NUDGE_KEY, "1"); } catch { /* session preference only */ }
+    };
+    const schedule = () => {
+      if (greeted.current || document.querySelector(CONSENT_SELECTOR)) return;
+      if (greetingTimerRef.current) clearTimeout(greetingTimerRef.current);
+      greetingTimerRef.current = setTimeout(() => {
+        const focused = document.activeElement;
+        if (document.querySelector(CONSENT_SELECTOR)) return;
+        if (document.querySelector('[aria-modal="true"]') || focused?.matches('input,textarea,select,[contenteditable="true"]')) {
+          hide();
+          return;
+        }
+        greeted.current = true;
+        try { sessionStorage.setItem(NUDGE_KEY, "1"); } catch { /* session preference only */ }
+        setGreeting(true);
+        greetingHideRef.current = setTimeout(() => setGreeting(false), 4200);
+      }, 2200);
+    };
+    const dismissOnInteraction = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest(CONSENT_SELECTOR)) return;
+      hide();
+    };
+    schedule();
+    const observer = new MutationObserver(records => {
+      if (records.some(record => [...record.removedNodes].some(node => node instanceof HTMLElement && (node.matches(CONSENT_SELECTOR) || node.querySelector(CONSENT_SELECTOR))))) schedule();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("scroll", hide, { passive: true, once: true });
+    document.addEventListener("pointerdown", dismissOnInteraction, { passive: true });
+    document.addEventListener("focusin", dismissOnInteraction);
+    return () => {
+      observer.disconnect();
+      if (greetingTimerRef.current) clearTimeout(greetingTimerRef.current);
+      if (greetingHideRef.current) clearTimeout(greetingHideRef.current);
+      window.removeEventListener("scroll", hide);
+      document.removeEventListener("pointerdown", dismissOnInteraction);
+      document.removeEventListener("focusin", dismissOnInteraction);
+    };
+  }, [mounted, reduce, pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -145,25 +199,29 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
 
   const emailHref = useMemo(() => {
     const subject = locale === "en" ? "Trip planning help" : "Ayuda para planificar mi viaje";
-    return `mailto:${CONTACT_INFO.email}?subject=${encodeURIComponent(subject)}`;
+    const body = locale === "en"
+      ? "Hi Nomada Fantasma,\n\nI need help planning or booking my trip.\n\n"
+      : "Hola Nómada Fantasma,\n\nNecesito ayuda para planificar o reservar mi viaje.\n\n";
+    return `mailto:${CONTACT_INFO.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }, [locale]);
 
-  const applyPosition = (next: GuidePosition, persist = false) => {
+  const applyPosition = (next: GuidePosition) => {
     previousPosition.current = next;
     setPosition(next);
-    if (persist) savePosition(next);
   };
 
   const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (!event.isPrimary || event.button !== 0 || !layout || !point) return;
+    if (!event.isPrimary || event.button !== 0 || !layout || !defaultPoint) return;
     suppressClick.current = false;
-    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, origin: point, moved: false };
+    liveX.stop();
+    liveY.stop();
+    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, origin: { left: defaultPoint.left + liveX.get(), top: defaultPoint.top + liveY.get() }, moved: false };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const drag = dragRef.current;
-    if (!layout || !drag || drag.pointerId !== event.pointerId) return;
+    if (!layout || !defaultPoint || !drag || drag.pointerId !== event.pointerId) return;
     if (!drag.moved && !hasDragged(drag.startX, drag.startY, event.clientX, event.clientY)) return;
     if (!drag.moved) {
       drag.moved = true;
@@ -172,10 +230,14 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
       setOpenedPath(null);
     }
     const next = { left: drag.origin.left + event.clientX - drag.startX, top: drag.origin.top + event.clientY - drag.startY };
-    applyPosition(positionFromPoint(next, layout.bounds));
+    const nextPosition = positionFromPoint(next, layout.bounds);
+    previousPosition.current = nextPosition;
+    const clamped = pointFromPosition(nextPosition, layout.bounds);
+    liveX.set(clamped.left - defaultPoint.left);
+    liveY.set(clamped.top - defaultPoint.top);
   };
 
-  const finishDrag = (event: ReactPointerEvent<HTMLButtonElement>, cancelled = false) => {
+  const finishDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
@@ -184,7 +246,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     setDragging(false);
     suppressClick.current = true;
     const next = pointFromPosition(previousPosition.current, layout.bounds);
-    applyPosition(positionFromPoint(next, layout.bounds, !cancelled), true);
+    applyPosition(positionFromPoint(next, layout.bounds));
   };
 
   const onButtonKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -193,11 +255,11 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     const offsets: Record<string, [number, number]> = { ArrowUp: [0, -step], ArrowDown: [0, step], ArrowLeft: [-step, 0], ArrowRight: [step, 0] };
     if (event.key === 'Home') {
       event.preventDefault();
-      applyPosition(DEFAULT_GHOST_POSITION, true);
+      applyPosition(DEFAULT_GHOST_POSITION);
     } else if (offsets[event.key]) {
       event.preventDefault();
       const [x, y] = offsets[event.key];
-      applyPosition(positionFromPoint({ left: point.left + x, top: point.top + y }, layout.bounds), true);
+      applyPosition(positionFromPoint({ left: point.left + x, top: point.top + y }, layout.bounds));
     }
   };
 
@@ -229,26 +291,54 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
         aria-describedby="ghost-guide-position-help"
         aria-controls={open ? "quick-contact-panel" : undefined}
         aria-expanded={open}
-        title={t("guide.triggerTitle")}
+        title={t("tooltip")}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={event => finishDrag(event)}
-        onPointerCancel={event => finishDrag(event, true)}
-        onLostPointerCapture={event => finishDrag(event, true)}
+        onPointerCancel={finishDrag}
+        onLostPointerCapture={finishDrag}
         onKeyDown={onButtonKeyDown}
         onClick={event => {
           if (suppressClick.current && event.detail !== 0) { suppressClick.current = false; return; }
+          dismissGreeting();
           setOpenedPath(open ? null : pathname);
         }}
-        className={`fixed z-30 grid h-14 w-14 touch-none select-none place-items-center rounded-full border border-primary/45 bg-card text-primary shadow-[0_10px_24px_-8px_hsl(var(--background)/0.8)] outline-none transition-shadow hover:shadow-[0_12px_26px_-8px_hsl(var(--primary)/0.35)] focus-visible:ring-4 focus-visible:ring-primary/50 motion-reduce:transition-none ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
-        style={point ? { left: point.left, top: point.top } : { right: "max(16px, env(safe-area-inset-right))", bottom: "max(16px, env(safe-area-inset-bottom))" }}
-        whileTap={reduce ? {} : { scale: 0.98 }}
+        className={`
+            fixed z-30 h-14 w-14
+            rounded-full border border-primary/30 shadow-[0_8px_24px_-12px_hsl(var(--primary)/0.45)]
+            flex items-center justify-center
+            text-primary bg-card
+            outline-none transition-colors hover:border-primary/60 hover:bg-muted
+            focus-visible:ring-4 focus-visible:ring-[hsl(var(--primary)/0.35)] motion-reduce:transition-none
+            touch-none select-none ${dragging ? 'cursor-grabbing' : 'cursor-grab'}
+          `}
+        style={{
+            position: "fixed",
+            inset: `auto max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) auto`,
+            x: liveX,
+            y: liveY,
+          }}
+        whileTap={reduce || dragging ? {} : { scale: 0.98 }}
       >
-        {variant === "ship" ? <Ship aria-hidden="true" className="h-6 w-6" strokeWidth={1.8} /> :
-          // Use the existing mark, not a new generic ghost symbol.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src="/brand/favicon-source.png" alt="" width={48} height={48} draggable={false} className="pointer-events-none h-12 w-12 object-contain" />}
+        <span aria-hidden="true" className="pointer-events-none absolute inset-1 rounded-full border border-primary/15" />
+        {variant === "ship" ? <Ship aria-hidden="true" className="relative h-6 w-6" strokeWidth={1.8} /> : <Ghost aria-hidden="true" className="relative h-6 w-6" strokeWidth={1.8} />}
       </motion.button>
+      <AnimatePresence>
+        {greeting && !open && !dragging && !reduce && greetingPlacement && (
+          <motion.div
+            data-ghost-guide-greeting
+            aria-hidden="true"
+            style={greetingPlacement}
+            initial={{ opacity: 0, y: 4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 3 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            className="pointer-events-none fixed z-30 rounded-xl border border-primary/35 bg-card px-3 py-2 text-sm font-medium leading-tight text-foreground shadow-[0_8px_20px_-8px_rgba(0,0,0,0.34)]"
+          >
+            {t("guide.greeting")}
+          </motion.div>
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {open && placement && (
           <motion.div
@@ -289,7 +379,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
             <div className="flex items-center gap-2 border-t border-border/75 bg-muted/30 pl-3 pr-2">
               <Move aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
               <p className="min-w-0 flex-1 text-[11px] leading-snug text-muted-foreground">{t("guide.dragHint")}</p>
-              <button type="button" aria-label={t("guide.reset")} title={t("guide.reset")} onClick={() => applyPosition(DEFAULT_GHOST_POSITION, true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+              <button type="button" aria-label={t("guide.reset")} title={t("guide.reset")} onClick={() => applyPosition(DEFAULT_GHOST_POSITION)} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <RotateCcw aria-hidden className="h-4 w-4" />
               </button>
             </div>
