@@ -104,7 +104,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const open = openedPath === pathname;
   const point = layout ? pointFromPosition(position, layout.bounds) : null;
   const defaultPoint = layout ? pointFromPosition(DEFAULT_GHOST_POSITION, layout.bounds) : null;
-  const panelMode = searchEngaged ? "search" : guide.context === "map" ? "map" : guide.context==="home" ? "discovery" : pageData ? "detail" : "help";
+  const panelMode = pageData ? "detail" : guide.context==="home" ? "discovery" : guide.context==="map" ? (searchEngaged?"mapSearch":"map") : searchEngaged?"search":"help";
   const placement = point && layout ? guidePanelPlacement(point, layout.bounds, layout.viewportHeight, panelMode) : null;
   const greetingPlacement = point && layout ? guideNudgePlacement(point, layout.bounds) : null;
 

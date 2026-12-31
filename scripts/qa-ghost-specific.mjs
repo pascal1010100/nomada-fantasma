@@ -16,7 +16,7 @@ try {
    await ctx.route('**/*',r=>new URL(r.request().url()).origin===base.origin && ['GET','HEAD'].includes(r.request().method()) ? r.continue():r.abort());
    const page=await ctx.newPage();
    const open=async()=>{await page.locator('[data-ghost-guide-trigger]').click();const p=page.locator('#quick-contact-panel');await p.waitFor();return p;};
-   const assertBounds=async p=>{const b=await p.boundingBox();assert(b.width<=340 && b.height<=460 && b.x>=10 && b.y>=64 && b.x+b.width<=width-10);};
+   const assertBounds=async p=>{const b=await p.boundingBox();assert(b.width<=340 && b.height<=480 && b.x>=10 && b.y>=64 && b.x+b.width<=width-10);};
    const lanquin=`/${locale}/shuttles/san-pedro-la-laguna-to-lanquin-semuc-champey`;
    const flores=`/${locale}/shuttles/panajachel-atitlan-to-flores`;
    const town=`/${locale}/rutas-magicas/lago-atitlan/san-pedro`;

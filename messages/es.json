@@ -1384,6 +1384,11 @@
                 "suggested": "Para explorar",
                 "alreadyHere": "Ya estás en esa ficha. Explorá otra opción o usá la acción de abajo.",
                 "related": "Otras opciones publicadas",
+                "featured": "Una idea para tu viaje",
+                "nextSuggestion": "Otra opción",
+                "viewExperience": "Ver experiencia",
+                "viewRoute": "Ver ruta de shuttle",
+                "suggestionPosition": "Sugerencia {position} de {total}: {title}",
                 "resultGroup": {
                     "shuttles": "Rutas de shuttle publicadas",
                     "experiences": "Tours y experiencias",

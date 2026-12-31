@@ -1384,6 +1384,11 @@
                 "suggested": "Explore next",
                 "alreadyHere": "You are already on that page. Explore another option or use the action below.",
                 "related": "Related published options",
+                "featured": "A suggestion for your journey",
+                "nextSuggestion": "Another option",
+                "viewExperience": "View experience",
+                "viewRoute": "View shuttle route",
+                "suggestionPosition": "Suggestion {position} of {total}: {title}",
                 "resultGroup": {
                     "shuttles": "Published shuttle routes",
                     "experiences": "Tours and experiences",
