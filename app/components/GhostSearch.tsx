@@ -50,10 +50,10 @@ export default function GhostSearch({ children, onNavigate, onEngagementChange, 
   const shuttleCount=entries.filter(entry=>entry.kind==='shuttle').length;
   const tourCount=entries.filter(entry=>entry.kind==='experience').length;
   const guideCount=entries.filter(entry=>entry.kind==='town'||entry.kind==='guide').length;
-  const catalogTip=catalogContext==='home'?(shuttleCount&&tourCount?adaptive('homeCount',{routes:shuttleCount,tours:tourCount}):adaptive('homeFallback'))
+  const catalogTip=catalogContext==='home'?adaptive('homeTitle')
     :catalogContext==='shuttles'?(shuttleCount?adaptive('shuttleCount',{count:shuttleCount}):adaptive('shuttleFallback'))
     :catalogContext==='destinations'?(guideCount&&tourCount?adaptive('destinationCount',{guides:guideCount,tours:tourCount}):adaptive('destinationFallback')):null;
-  const prompt=catalogContext&&<div data-ghost-catalog-prompt className="px-0.5">{catalogContext==="home"?<p className="text-xs font-medium leading-snug text-foreground">{catalogTip}</p>:<><p className="text-sm font-semibold leading-snug text-foreground">{adaptive(catalogContext+'Title')}</p>{catalogTip&&<p className="mt-0.5 text-xs leading-snug text-muted-foreground">{catalogTip}</p>}</>}</div>;
+  const prompt=catalogContext&&<div data-ghost-catalog-prompt className="px-0.5">{catalogContext==="home"?<p className="text-xs font-semibold leading-snug text-foreground">{catalogTip}</p>:<><p className="text-sm font-semibold leading-snug text-foreground">{adaptive(catalogContext+'Title')}</p>{catalogTip&&<p className="mt-0.5 text-xs leading-snug text-muted-foreground">{catalogTip}</p>}</>}</div>;
   return <>
     <div className="sticky top-0 z-10 bg-card pb-2"><div className="relative">
       <label className="sr-only" htmlFor="nf-ghost-search">{t('label')}</label>

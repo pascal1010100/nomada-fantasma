@@ -407,13 +407,14 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
             <div data-ghost-panel-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-2">
               <GhostSearch onNavigate={() => close(false)} onEngagementChange={setSearchEngaged} reduced={reduce} choicesFirst={guide.context==="home"} pathname={pathname} catalogContext={!pageData&&['home','shuttles','destinations'].includes(guide.context)?guide.context as 'home'|'shuttles'|'destinations':undefined}>
               {pageData && <div data-ghost-context-tip className="px-0.5 pb-1">
-                <p className="text-sm font-semibold leading-snug text-foreground">{title}</p>
-                {pageData.facts?.length?<div className="mt-0.5 space-y-0.5 text-xs leading-snug text-muted-foreground">{pageData.facts.map((fact,i)=><GhostFactText key={fact.kind+i} fact={fact} className="block"/>)}</div>:<p className="mt-0.5 text-xs leading-snug text-muted-foreground">{tip}</p>}
+                <p className="text-xs font-medium leading-snug text-primary">{t("guide.dialogue."+pageData.kind,{name:title})}</p>
+                {pageData.kind!=="town"&&<p className="mt-0.5 text-sm font-semibold leading-snug text-foreground">{title}</p>}
+                {pageData.facts?.length?<div className="mt-0.5 space-y-0.5 text-xs leading-snug text-muted-foreground">{pageData.facts.map((fact,i)=><GhostFactText key={fact.kind+i} fact={fact} conversational className="block"/>)}</div>:<p className="mt-0.5 text-xs leading-snug text-muted-foreground">{tip}</p>}
               </div>}
               {guide.action.kind === "mapFilters" ? <>
                 <div data-ghost-map-context className="px-0.5 pb-1">
-                  <p className="text-sm font-semibold text-foreground">{mapData?.name??t("guide.help.map.title")}</p>
-                  <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{mapData?t("guide.adaptive.mapPlaces",{count:mapData.visiblePlaces}):t("guide.adaptive.mapFallback")}{mapData&&" "+t("guide.adaptive.mapFocus."+mapData.focus)}</p>
+                  <p className="text-sm font-semibold text-foreground">{t("guide.dialogue.map")}</p>
+                  <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{mapData?t("guide.dialogue.mapPlace",{name:mapData.name,count:mapData.visiblePlaces}):t("guide.adaptive.mapFallback")}{mapData&&" "+t("guide.adaptive.mapFocus."+mapData.focus)}</p>
                 </div>
                 <MapQuickFilters surface="ghost" />
               </> : !pageData&&guide.context==="contact" ? (
