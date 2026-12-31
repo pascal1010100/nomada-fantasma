@@ -52,29 +52,86 @@ export function excludeCurrentGhostEntry(entries:readonly GhostSearchEntry[],pat
  return entries.filter(entry=>ghostPath(entry.href)!==ghostPath(pathname));
 }
 const townFromPlace=(value:string|undefined)=>getCanonicalTownSlug(normalize((value??'').replace(/\s*\(atitl[aá]n\)\s*/i,'')).replace(/ /g,'-'));
-/** Other published experiences or transport connections only. Exact known
- * town identity, never proximity guesses, prices, availability or redirects. */
-export function relatedGhostEntries(entries:readonly GhostSearchEntry[],pathname:string):GhostSearchEntry[] {
+export type GhostRecommendationRelation = 'sameInterest'|'sameTownActivity'|'departTown'|'arriveTown'|'arrivalGuide'|'arrivalActivity'|'onward';
+export type GhostRelatedRecommendation = {entry:GhostSearchEntry;relation:GhostRecommendationRelation};
+const stable=(a:GhostSearchEntry,b:GhostSearchEntry)=>ghostPath(a.href).localeCompare(ghostPath(b.href))||a.href.localeCompare(b.href)||a.title.localeCompare(b.title)||a.terms.localeCompare(b.terms);
+function uniqueEntries(entries:readonly GhostSearchEntry[]){
+ const seen=new Map<string,GhostSearchEntry>();
+ for(const entry of [...entries].sort(stable)){const path=ghostPath(entry.href);if(!seen.has(path))seen.set(path,entry);}
+ return [...seen.values()];
+}
+function localInterests(entry:GhostSearchEntry){return entryInterests(entry).filter(value=>value!=='experiences'&&value!=='other');}
+function overlap(a:GhostSearchEntry,b:GhostSearchEntry){return localInterests(a).filter(value=>localInterests(b).includes(value)).length;}
+/** Place equivalence is exact spelling or an established published town alias,
+ * never fuzzy proximity or a fabricated connection. */
+function samePlace(a:string|undefined,b:string|undefined,knownTowns:Set<string>){
+ const from=normalize(a??''),to=normalize(b??'');
+ if(!from||!to)return false;
+ if(from===to)return true;
+ const townA=townFromPlace(a),townB=townFromPlace(b);
+ return townA===townB&&knownTowns.has(townA);
+}
+/** Deterministic, transparent relevance. A shuttle after a shuttle starts at
+ * the actual arrival, not the original departure; no reverse or speculative
+ * transfer. Exact local activities come first; sparse places stay sparse. */
+export function relatedGhostRecommendations(entries:readonly GhostSearchEntry[],pathname:string):GhostRelatedRecommendation[] {
  const current=entries.find(entry=>ghostPath(entry.href)===ghostPath(pathname));
  if(!current)return [];
- const others=excludeCurrentGhostEntry(entries,pathname);
- if(current.kind==='town'||current.kind==='experience') {
-   const town=current.townSlug;
-   if(!town)return [];
-   const localExperiences=others.filter(entry=>entry.kind==='experience'&&entry.townSlug===town);
-   const interests:GhostInterest[]=current.kind==='experience'?entryInterests(current).filter(value=>value!=='experiences'):[];
-   const experience=localExperiences.find(entry=>entryInterests(entry).some(value=>interests.includes(value)))??localExperiences[0];
-   const shuttle=others.find(entry=>entry.kind==='shuttle'&&townFromPlace(entry.origin)===town)
-      ?? others.find(entry=>entry.kind==='shuttle'&&townFromPlace(entry.destination)===town);
-   return [experience,shuttle].filter((entry):entry is GhostSearchEntry=>Boolean(entry));
+ const others=uniqueEntries(excludeCurrentGhostEntry(entries,pathname));
+ const knownTowns=new Set(entries.flatMap(entry=>entry.townSlug?[getCanonicalTownSlug(entry.townSlug)]:[]));
+ const isTown=(place:string|undefined,town:string)=>townFromPlace(place)===getCanonicalTownSlug(town);
+ const local=(town:string)=>others.filter(entry=>entry.kind==='experience'&&entry.townSlug&&getCanonicalTownSlug(entry.townSlug)===getCanonicalTownSlug(town));
+ const shuttle=others.filter(entry=>entry.kind==='shuttle');
+ const result:GhostRelatedRecommendation[]=[];
+ const add=(entry:GhostSearchEntry|undefined,relation:GhostRecommendationRelation)=>{
+  if(entry&&!result.some(item=>ghostPath(item.entry.href)===ghostPath(entry.href)))result.push({entry,relation});
+ };
+ if(current.kind==='town'||current.kind==='experience'){
+  if(!current.townSlug)return [];
+  const town=current.townSlug;
+  const activities=local(town).sort((a,b)=>overlap(current,b)-overlap(current,a)||stable(a,b));
+  if(current.kind==='experience'){
+   // Give same-interest alternatives priority, then an actual local activity.
+   for(const entry of activities.slice(0,2))add(entry,overlap(current,entry)>0?'sameInterest':'sameTownActivity');
+   // Without another local activity, a single exact transport option is an
+   // honest useful lead. Multiple unspecified destinations belong in the chooser.
+   if(!result.length){
+    const exact=shuttle.filter(entry=>isTown(entry.origin,town)||isTown(entry.destination,town));
+    if(exact.length===1)add(exact[0],isTown(exact[0].origin,town)?'departTown':'arriveTown');
+   }
+  }else{
+   add(activities[0],'sameTownActivity');
+   const departures=shuttle.filter(entry=>isTown(entry.origin,town));
+   const arrivals=shuttle.filter(entry=>isTown(entry.destination,town));
+   // An exact departure or arrival is visibly labelled, never a generic
+   // transportation recommendation from another village.
+   // A town with several outgoing options has no single most relevant
+   // destination before the traveler gives intent; leave that to the guided chooser.
+   if(departures.length===1)add(departures[0],'departTown');
+   if(arrivals.length===1)add(arrivals[0],'arriveTown');
+   if(result.length<2)add(activities[1],'sameTownActivity');
+  }
+  return result.slice(0,3);
  }
- if(current.kind==='shuttle') {
-   const from=normalize(current.origin??''),to=normalize(current.destination??'');
-   const sameOrigin=others.find(e=>e.kind==='shuttle'&&from&&normalize(e.origin??'')===from);
-   const shared=sameOrigin??others.find(e=>e.kind==='shuttle'&&[normalize(e.origin??''),normalize(e.destination??'')].some(point=>point&&[from,to].includes(point)));
-   return shared?[shared]:[];
+ if(current.kind==='shuttle'&&current.destination){
+  const arrival=townFromPlace(current.destination);
+  if(knownTowns.has(arrival)){
+   add(others.find(entry=>entry.kind==='town'&&entry.townSlug&&getCanonicalTownSlug(entry.townSlug)===arrival),'arrivalGuide');
+   add(local(arrival)[0],'arrivalActivity');
+  }
+  const onward=shuttle.filter(entry=>samePlace(entry.origin,current.destination,knownTowns)&&!samePlace(entry.destination,current.origin,knownTowns)&&!samePlace(entry.destination,current.destination,knownTowns));
+  for(const entry of onward)add(entry,'onward');
+  return result;
  }
  return [];
+}
+/** Category results follow the visitor's explicit intent, with local matches
+ * first when the current public page establishes a town; stable otherwise. */
+export function rankedGhostInterestEntries(entries:readonly GhostSearchEntry[],pathname:string,interest:GhostInterest):GhostSearchEntry[]{
+ const current=entries.find(entry=>ghostPath(entry.href)===ghostPath(pathname));
+ const town=current?.kind==='shuttle'?townFromPlace(current.destination):current?.townSlug?getCanonicalTownSlug(current.townSlug):'';
+ const localRank=(entry:GhostSearchEntry)=>town&&entry.townSlug&&getCanonicalTownSlug(entry.townSlug)===town?1:0;
+ return uniqueEntries(excludeCurrentGhostEntry(entries,pathname)).filter(entry=>entryInterests(entry).includes(interest)).sort((a,b)=>localRank(b)-localRank(a)||stable(a,b));
 }
 export function ghostResultGroup(entry:GhostSearchEntry):'shuttles'|'experiences'|'guides' {
  return entry.kind==='shuttle'?'shuttles':entry.kind==='experience'?'experiences':'guides';

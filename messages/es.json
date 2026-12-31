@@ -1443,7 +1443,7 @@
                     "wellness": "Bienestar",
                     "other": "Otras experiencias",
                     "experiences": "Todos los tours",
-                    "shuttles": "Traslados",
+                    "shuttles": "Encontrar shuttle",
                     "villages": "Pueblos"
                 },
                 "illustrative": "Imagen ilustrativa",
@@ -1477,6 +1477,18 @@
                     "experiences": "¿Qué aventura te llama?",
                     "shuttles": "¡Sigamos el camino!",
                     "villages": "¡Descubramos otros rincones!"
+                },
+                "noRelatedRoute": "Para seguir viajando, contame adónde querés ir en Encontrar shuttle.",
+                "noRelatedLocal": "No tengo otra sugerencia local concreta. Explorá otras ideas o consultanos.",
+                "viewGuide": "Ver guía del pueblo",
+                "relation": {
+                    "sameInterest": "Otra aventura similar aquí",
+                    "sameTownActivity": "Otra experiencia en este pueblo",
+                    "departTown": "Salida desde este pueblo",
+                    "arriveTown": "Llegada a este pueblo",
+                    "arrivalGuide": "Conocé tu destino",
+                    "arrivalActivity": "Qué hacer al llegar",
+                    "onward": "Otra ruta desde tu llegada"
                 }
             },
             "explore": {
@@ -1568,6 +1580,19 @@
                 "mapBanks": "¿Vamos por efectivo?",
                 "mapDocks": "¿Buscás la lancha?",
                 "mapBoth": "¿Preparamos el camino?"
+            },
+            "shuttleGuide": {
+                "backIdeas": "Volver a ideas",
+                "back": "Atrás",
+                "cancel": "Salir",
+                "step": "Paso {step} de 3",
+                "from": "¿Desde dónde salís?",
+                "to": "¿Adónde querés llegar?",
+                "resultTitle": "Tu ruta de viaje",
+                "resultHint": "Abrí la ruta para elegir horario y consultar cupo.",
+                "none": "No encontré una ruta publicada para esta elección. Volvé y probá otro lugar.",
+                "unavailable": "El catálogo de shuttles no está disponible por ahora. Podés volver a explorar o consultar por WhatsApp.",
+                "more": "{count, plural, one {Ver # lugar más} other {Ver # lugares más}}"
             }
         },
         "title": "Concierge Nómada",

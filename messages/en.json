@@ -1443,7 +1443,7 @@
                     "wellness": "Wellness",
                     "other": "Other experiences",
                     "experiences": "All tours",
-                    "shuttles": "Shuttles",
+                    "shuttles": "Find a shuttle",
                     "villages": "Villages"
                 },
                 "illustrative": "Illustrative image",
@@ -1477,6 +1477,18 @@
                     "experiences": "Which adventure calls to you?",
                     "shuttles": "Let’s hit the road!",
                     "villages": "Let’s discover new corners!"
+                },
+                "noRelatedRoute": "To keep travelling, choose where you want to go in Find a shuttle.",
+                "noRelatedLocal": "I have no other specific local suggestion. Explore other ideas or ask us.",
+                "viewGuide": "View village guide",
+                "relation": {
+                    "sameInterest": "A similar adventure here",
+                    "sameTownActivity": "Another experience in this village",
+                    "departTown": "Departing from this village",
+                    "arriveTown": "Arriving in this village",
+                    "arrivalGuide": "Discover your destination",
+                    "arrivalActivity": "What to do on arrival",
+                    "onward": "Another route from your arrival"
                 }
             },
             "explore": {
@@ -1568,6 +1580,19 @@
                 "mapBanks": "Need some cash?",
                 "mapDocks": "Looking for a boat?",
                 "mapBoth": "Let’s get ready to go"
+            },
+            "shuttleGuide": {
+                "backIdeas": "Back to ideas",
+                "back": "Back",
+                "cancel": "Exit",
+                "step": "Step {step} of 3",
+                "from": "Where are you leaving from?",
+                "to": "Where are you heading?",
+                "resultTitle": "Your travel route",
+                "resultHint": "Open the route to choose a departure and check availability.",
+                "none": "I couldn’t find a published route for this choice. Go back and try another place.",
+                "unavailable": "The shuttle catalog is unavailable right now. You can explore other ideas or ask on WhatsApp.",
+                "more": "{count, plural, one {Show # more place} other {Show # more places}}"
             }
         },
         "title": "Nomada Concierge",
