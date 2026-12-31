@@ -13,7 +13,7 @@ export function shuttleJourneyIntent(entries:readonly GhostSearchEntry[],origin:
  const matches=from&&to?matchingShuttles(entries,from.key,to.key):[];
  return {kind:'shuttle',origin:from?.label??null,destination:to?.label??null,href:matches.length===1?matches[0].href:null};
 }
-const placeKey=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+export const placeKey=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 const eligible=(entries:readonly GhostSearchEntry[])=>entries.filter(entry=>entry.kind==='shuttle'&&entry.origin&&entry.destination&&placeKey(entry.origin)&&placeKey(entry.destination));
 function places(values:string[],locale:string): ShuttlePlaceChoice[] {
  const unique=new Map<string,ShuttlePlaceChoice>();

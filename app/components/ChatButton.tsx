@@ -13,11 +13,13 @@ import {
   currentGuidePage, guideHelp, guideNudgePlacement, guidePanelPlacement, hasDragged, pointFromPosition, positionFromPoint,
   type GuideBounds, type GuidePoint, type GuidePosition
 } from "@/app/lib/ghost-guide";
-import { useGhostGuidePage, useGhostBooking } from "./GhostGuideContext";
+import { useGhostGuidePage, useGhostSearchIndex } from "./GhostGuideContext";
 import MapQuickFilters from "@/app/[locale]/mapa/components/MapQuickFilters";
 import GhostSearch from "./GhostSearch";
 import GhostFactText from "./GhostFactText";
-import type { GhostJourneyIntent } from "@/app/lib/ghost-shuttle-guide";
+import { placeKey, shuttleJourneyIntent, type GhostJourneyIntent } from "@/app/lib/ghost-shuttle-guide";
+import type { GhostBookingSelection } from './GhostShuttleGuide';
+import ShuttleBookingModal from '@/app/[locale]/shuttles/components/ShuttleBookingModal';
 import styles from "./ChatButton.motion.module.css";
 
 type ChatButtonProps = { variant?: "ghost" | "ship"; label?: string };
@@ -77,8 +79,15 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const [journey, setJourney] = useState<{ pathname:string; intent:GhostJourneyIntent }|null>(null);
   const intent=journey?.pathname===pathname?journey.intent:null;
   const setIntent=(next:GhostJourneyIntent|null)=>setJourney(next?{pathname,intent:next}:null);
-  const routeBooking=useGhostBooking(pathname);
-  const pendingBookingPath=useRef<string|null>(null);
+  const index=useGhostSearchIndex();
+  const currentRoute=index?.entries.find(entry=>entry.kind==='shuttle'&&entry.href===pathname);
+  const [startGuided,setStartGuided]=useState(false);
+  const [booking,setBooking]=useState<{pathname:string;selection:GhostBookingSelection}|null>(null);
+  const pendingBooking=useRef<{pathname:string;selection:GhostBookingSelection}|null>(null);
+  // Reset an abandoned modal even if the visitor later returns to this route.
+  const [lastPath,setLastPath]=useState(pathname);
+  if(lastPath!==pathname){setLastPath(pathname);setBooking(null);}
+  const guideActive=intent?.kind==='shuttle';
   const title = pageData?.name ?? t(`guide.help.${guide.context}.title`);
   const tip = pageData?.kind === 'route'
     ? pageData.schedule ? t('guide.detail.routeSchedule', { schedule: pageData.schedule }) : pageData.variants > 1 || pageData.departures > 1 ? t('guide.detail.routeMultiple') : t('guide.detail.routeCheck')
@@ -87,8 +96,8 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
       : pageData?.kind === 'tour' ? t('guide.detail.tourTip', {duration: pageData.duration}) : t(`guide.help.${guide.context}.tip`);
   const contextLabel=t('guide.detail.thisPage');
   const pageAction:DetailAction|null = pageData?.kind === 'route'
-    ? pageData.variants===1&&routeBooking
-      ? {kind:'booking',label:t('guide.intent.requestAvailability'),title,contextLabel}
+    ? currentRoute?.services?.length
+      ? {kind:'booking',label:pageData.variants>1?t('guide.intent.compareOptions'):t('guide.intent.requestAvailability'),title,contextLabel}
       : {kind:'link',href:pageData.pathname+'#route-options',label:pageData.variants>1?t('guide.intent.compareOptions'):t('guide.detail.footerRoute'),title,contextLabel}
     : pageData?.kind === 'town'
       ? {kind:'link',href:'/'+locale+'/mapa?town='+encodeURIComponent(pageData.townSlug),label:t('guide.detail.footerTown'),title,contextLabel}
@@ -97,7 +106,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     ? {title:intent.origin+' → '+intent.destination,href:intent.href} : null;
   // Never use a different page's action while the visitor is choosing/searching.
   const detailAction:DetailAction|null = intent
-    ? selectedRoute?{kind:'link',href:selectedRoute.href,label:t('guide.intent.viewRoute'),title:selectedRoute.title,contextLabel:t('guide.intent.selectedRoute')}:null
+    ? null
     : pageAction;
   const primaryFact = pageData?.facts?.[0]?.kind;
   const dialogueKey = pageData?.kind === "route" ? (primaryFact === "schedule" ? "routeSingle" : primaryFact === "departures" ? "routeChoices" : "route")
@@ -364,7 +373,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
         onClick={event => {
           if (suppressClick.current && event.detail !== 0) { suppressClick.current = false; return; }
           dismissGreeting();
-          if (!open) { setSearchEngaged(false); setIntent(null); setGuideSession(session=>session+1); pendingBookingPath.current=null; }
+          if (!open) { setSearchEngaged(false); setIntent(null); setStartGuided(false); setGuideSession(session=>session+1); pendingBooking.current=null; }
           setOpenedPath(open ? null : pathname);
         }}
         className={`
@@ -409,9 +418,9 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
         )}
       </AnimatePresence>
       <AnimatePresence onExitComplete={()=>{
-        const pending=pendingBookingPath.current;
-        pendingBookingPath.current=null;
-        if(pending===pathname&&!document.querySelector('[aria-modal="true"]'))routeBooking?.();
+        const pending=pendingBooking.current;
+        pendingBooking.current=null;
+        if(pending?.pathname===pathname&&!document.querySelector('[aria-modal="true"]'))setBooking(pending);
       }}>
         {open && placement && (
           <motion.div
@@ -434,7 +443,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
               <button type="button" onClick={() => close()} aria-label={t("guide.close")} className="-mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X aria-hidden className="h-4 w-4" /></button>
             </div>
             <div data-ghost-panel-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-2">
-              <GhostSearch key={guideSession} onNavigate={() => close(false)} onEngagementChange={setSearchEngaged} onIntentChange={setIntent} reduced={reduce} choicesFirst={guide.context==="home"} pathname={pathname} catalogContext={!pageData&&['home','shuttles','destinations'].includes(guide.context)?guide.context as 'home'|'shuttles'|'destinations':undefined}>
+              <GhostSearch key={guideSession} onNavigate={() => close(false)} onEngagementChange={setSearchEngaged} onIntentChange={setIntent} startGuided={startGuided} onBook={selection=>{pendingBooking.current={pathname,selection};close();}} reduced={reduce} choicesFirst={guide.context==="home"} pathname={pathname} catalogContext={!pageData&&['home','shuttles','destinations'].includes(guide.context)?guide.context as 'home'|'shuttles'|'destinations':undefined}>
               {pageData && <div data-ghost-context-tip className="px-0.5 pb-1">
                 <p className="text-xs font-medium leading-snug text-primary">{t("guide.dialogue."+dialogueKey,{name:title})}</p>
                 {pageData.kind!=="town"&&<p className="mt-0.5 text-sm font-semibold leading-snug text-foreground">{title}</p>}
@@ -458,20 +467,21 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
             </div>
               <div data-ghost-action-footer className="flex shrink-0 items-center gap-2 border-t border-border/50 bg-card px-3.5 pb-3 pt-2">
                 {detailAction && (detailAction.kind==='booking'?
-                  <button type="button" onClick={()=>{pendingBookingPath.current=pathname;close();}} data-ghost-primary-action data-ghost-action-kind="booking" aria-label={detailAction.label+': '+detailAction.title} className="group flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 py-1.5 text-center text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                  <button type="button" onClick={()=>{if(!currentRoute?.origin||!currentRoute.destination)return;setStartGuided(true);setGuideSession(session=>session+1);setSearchEngaged(true);setIntent(shuttleJourneyIntent(index?.entries??[],placeKey(currentRoute.origin),placeKey(currentRoute.destination),locale));}} data-ghost-primary-action data-ghost-action-kind="booking" aria-label={detailAction.label+': '+detailAction.title} className="group flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 py-1.5 text-center text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                     <span className="min-w-0"><span className="block text-[10px] font-medium leading-tight">{detailAction.contextLabel}</span><span className="block text-xs font-bold leading-tight">{detailAction.label}</span></span><ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0"/>
                   </button>:
                   <Link href={detailAction.href} onClick={()=>{close(false);if(detailAction.href===pathname+'#route-options')requestAnimationFrame(()=>document.getElementById('route-options')?.focus({preventScroll:true}));}} data-ghost-primary-action data-ghost-action-kind="link" aria-label={detailAction.label+': '+detailAction.title} className="group flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 py-1.5 text-center text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                     <span className="min-w-0"><span className="block text-[10px] font-medium leading-tight">{detailAction.contextLabel}</span><span className="block text-xs font-bold leading-tight">{detailAction.label}</span></span><ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0"/>
                   </Link>)}
-                <a data-ghost-contact-action href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => close()} aria-label={t("guide.chatTeam")} title={t("guide.chatTeam")} className={detailAction?"flex h-11 w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-primary/40 text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary":"flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-2 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"}>
-                  <MessageCircle aria-hidden className="h-4 w-4 shrink-0" />{detailAction?<span className="text-[9px] font-medium leading-none">WhatsApp</span>:t("guide.chatTeam")}
+                <a data-ghost-contact-action href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => close()} aria-label={t("guide.chatTeam")} title={t("guide.chatTeam")} className={detailAction||guideActive?"flex h-11 w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-primary/40 text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary":"flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-2 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"}>
+                  <MessageCircle aria-hidden className="h-4 w-4 shrink-0" />{detailAction||guideActive?<span className="text-[9px] font-medium leading-none">WhatsApp</span>:t("guide.chatTeam")}
                 </a>
                 <a href={emailHref} onClick={() => close()} aria-label={t("emailAction")} title={t("emailAction")} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-border text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><Mail aria-hidden className="h-4 w-4" /></a>
               </div>
           </motion.div>
         )}
       </AnimatePresence>
+      {booking?.pathname===pathname&&<ShuttleBookingModal key={booking.selection.route.id} isOpen shuttle={booking.selection.route} initialTrip={booking.selection.trip} onClose={()=>setBooking(null)}/>}
     </>,
     document.body
   );

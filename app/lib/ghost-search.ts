@@ -1,10 +1,11 @@
+import type { ShuttleRoute } from '@/types/shuttle';
 import type { PublicGuideFact } from './ghost-public-facts';
 import { getCanonicalTownSlug } from '@/app/[locale]/rutas-magicas/lib/townSlugs';
 
 export type GhostSearchKind = 'shuttle' | 'town' | 'experience' | 'guide';
 export type GhostInterest = 'sunrise' | 'horseback' | 'diving' | 'nature' | 'culture' | 'food' | 'wellness' | 'other' | 'shuttles' | 'villages' | 'experiences';
 export type GhostFeaturedPhoto = {src:string;alt:string;author:string;source:string;license:string;licenseUrl:string};
-export type GhostSearchEntry = {kind: GhostSearchKind; title: string; href: string; terms: string; image?:string|null; illustrative?:boolean; interests?:GhostInterest[]; townSlug?:string; origin?:string; destination?:string; featuredPhoto?:GhostFeaturedPhoto; fact?:PublicGuideFact};
+export type GhostSearchEntry = {kind: GhostSearchKind; title: string; href: string; terms: string; image?:string|null; illustrative?:boolean; interests?:GhostInterest[]; townSlug?:string; origin?:string; destination?:string; featuredPhoto?:GhostFeaturedPhoto; fact?:PublicGuideFact; services?:ShuttleRoute[]};
 export type GhostSearchIndex = {entries: GhostSearchEntry[]; shuttlesUnavailable: boolean};
 
 const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();

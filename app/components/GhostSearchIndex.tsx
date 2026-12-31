@@ -13,7 +13,7 @@ import { GhostSearchRegistration } from './GhostGuideContext';
 
 const validSlug=(slug:string|null|undefined):slug is string=>typeof slug==='string'&&/^[a-z0-9-]+$/.test(slug);
 /** Asynchronous public index: labels, links and selected published facts only;
- * never private rows, prices, customer information, or a visitor's query. */
+ * never private rows, customer information, or a visitor's query. Shuttle services contain only already-published catalog fields. */
 export default async function GhostSearchIndex({locale}:{locale:string}) {
   const lang=locale==='en'?'en':'es';
   const [routes,towns,tours,tr,tTours]=await Promise.all([getShuttleCatalog(),getActiveTownsFromDB(),getActiveToursFromDB(),getTranslations({locale,namespace:'Data.routes'}),getTranslations({locale,namespace:'Data.tours'})]);
@@ -22,7 +22,7 @@ export default async function GhostSearchIndex({locale}:{locale:string}) {
     const route=group[0], from=localizeShuttlePlace(route.origin,lang), to=localizeShuttlePlace(route.destination,lang);
     const photo=getDestinationPhoto(route.destination),src=safeGhostSearchPhoto(photo?.src);
     const featuredPhoto=photo&&src?{src,alt:photo.alt[lang],author:photo.author,source:photo.source,license:photo.license,licenseUrl:photo.licenseUrl}:undefined;
-    entries.push({kind:'shuttle',title:from+' → '+to,href:`/${lang}/shuttles/${slug}`,terms:[route.origin,route.destination,localizeShuttlePlace(route.origin,'en'),localizeShuttlePlace(route.destination,'en'),'shuttle shuttles traslado transporte transfer bus'].join(' '),origin:route.origin,destination:route.destination,featuredPhoto,fact:cardGuideFact(routeGuideFacts(group,lang))});
+    entries.push({kind:'shuttle',title:from+' → '+to,href:`/${lang}/shuttles/${slug}`,terms:[route.origin,route.destination,localizeShuttlePlace(route.origin,'en'),localizeShuttlePlace(route.destination,'en'),'shuttle shuttles traslado transporte transfer bus'].join(' '),origin:route.origin,destination:route.destination,featuredPhoto,services:group.map(({id,origin,destination,price,finalPrice,schedule,duration,image,type,description})=>({id,origin,destination,price,finalPrice,schedule,duration,image,type,description})),fact:cardGuideFact(routeGuideFacts(group,lang))});
   }
   const activeTowns=new Set(towns.filter(town=>town.is_active&&validSlug(town.slug)).map(town=>town.slug));
   for (const town of towns) {
