@@ -249,5 +249,24 @@
       "es": "Hotel en Jaibalito, accesible por lancha o a pie. Confirma con el hotel el acceso para visitantes.",
       "en": "Hotel in Jaibalito, accessible by boat or on foot. Confirm visitor access with the hotel."
     }
+  },
+  {
+    "id": "ref-san-pedro-muelle-santiago",
+    "townSlug": "san-pedro",
+    "category": "puerto",
+    "name": "Muelle hacia Santiago",
+    "nameEn": "Dock toward Santiago",
+    "lat": 14.69246,
+    "lng": -91.26722,
+    "sourceUrl": "https://mapcarta.com/es/N299721990",
+    "corroboratingSources": [
+      "https://www.frommers.com/destinations/san-pedro-la-laguna/planning-a-trip/"
+    ],
+    "coordinateMethod": "openstreetmap-reference-via-mapcarta",
+    "reviewedDate": "2026-12-31",
+    "accessNote": {
+      "es": "Muelle de referencia hacia Santiago Atitlán. Confirma en el lugar el servicio de lancha y el punto de embarque antes de viajar.",
+      "en": "Reference dock toward Santiago Atitlán. Confirm the boat service and boarding point locally before traveling."
+    }
   }
 ]

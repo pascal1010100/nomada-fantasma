@@ -145,7 +145,7 @@ try {
       const seo = await page.locator('script[type="application/ld+json"]').evaluateAll(scripts => scripts.map(s => JSON.parse(s.textContent)).find(s => s["@type"] === "CollectionPage"));
       assert(seo, "Map directory structured data missing");
       assert.equal(seo.mainEntity.numberOfItems, await directory.locator("li").count());
-      assert.equal(seo.mainEntity.itemListElement.filter(entry => entry.item.subjectOf).length, 15);
+      assert.equal(seo.mainEntity.itemListElement.filter(entry => entry.item.subjectOf).length, 16);
       assert.equal(await directory.locator('a[href^="https://www.google.com/maps/search/?api=1&query="]').count() >= 12, true);
       const ghost = page.locator("[data-explore-mode=ghost]");
       await ghost.waitFor();
@@ -378,11 +378,11 @@ try {
           assert(!directoryHtml.includes(inactiveMapPlace.name), "Inactive place leaked into SSR directory");
           const directory = p.locator("#map-directory");
           await directory.waitFor({ state: "attached" });
-          assert.equal(await directory.locator("li").count(), mapPlaces.length);
+          assert.equal(await directory.locator("li").count(), mapPlaces.length + 1);
           const controls = p.locator("[data-map-controls]");
           await controls.waitFor();
           const waitMarkers = count => p.waitForFunction(n => document.querySelectorAll(".leaflet-marker-icon.nf-map-point").length === n, count, { timeout: 10000 });
-          await waitMarkers(3);
+          await waitMarkers(4);
           assert.equal(browserPlaceRequests, 0, "Browser should not fetch the public catalog");
           await p.waitForFunction(() => {
             const pane = document.querySelector(".leaflet-map-pane");
@@ -430,7 +430,7 @@ try {
           await wifi.click();
           await p.waitForFunction(() => !new URLSearchParams(location.search).get("cats")?.split(",").includes("wifi") && new URLSearchParams(location.search).has("cats"));
           assert.equal(new URL(p.url()).searchParams.get("town"), "san-pedro");
-          await waitMarkers(2);
+          await waitMarkers(3);
           assert.equal(await wifi.getAttribute("aria-pressed"), "false");
           await wifi.focus();
           await p.keyboard.press("Escape");
@@ -440,14 +440,14 @@ try {
           assert.equal(await nomad.getAttribute("aria-pressed"), "true");
           await waitMarkers(1);
           await nomad.click();
-          await waitMarkers(2);
+          await waitMarkers(3);
           await ghost.click();
           assert.equal(await ghost.getAttribute("aria-pressed"), "true");
-          await waitMarkers(3);
+          await waitMarkers(4);
           assert.equal(await directory.locator('[data-ghost-point]').count(), 1);
           assert.equal(await directory.locator('[data-ghost-point] a[href^="https://www.google.com/maps"]').count(), 0);
           await ghost.click();
-          await waitMarkers(2);
+          await waitMarkers(3);
           const search = p.getByRole("searchbox");
           if (touch) {
             assert(await search.evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16), "Mobile search font below 16px");
@@ -460,17 +460,18 @@ try {
           const clear = p.getByRole("button", { name: locale === "es" ? "Limpiar búsqueda" : "Clear search", exact: true });
           await clear.click();
           assert.equal(await search.inputValue(), "");
-          await waitMarkers(2);
-          assert.equal(await directory.locator("li").count(), 2, "Directory should preserve the active category filters");
+          await waitMarkers(3);
+          assert.equal(await directory.locator("li").count(), 3, "Directory should preserve the active category filters");
           assert.equal(browserPlaceRequests, 0, "Browser should not fetch places during filtering");
           assert(await search.evaluate(el => document.activeElement === el), "Search focus not restored");
           if (touch) await p.locator('[data-map-view="places"]').click();
           await directory.getByRole("button", { name: "QA Dock", exact: true }).click();
-          await p.locator(".nf-place-popup").waitFor({ state: "visible" });
+          await p.locator("#map-selection").waitFor({ state: "visible" });
           assert.equal(await directory.locator("button[aria-pressed=true]").textContent(), "QA Dock");
           if (touch) assert.equal(await p.locator('[data-map-view="map"]').getAttribute("aria-pressed"), "true", "Selecting a place must return to the map");
           await p.getByRole("button", { name: locale === "es" ? "Acercar" : "Zoom in", exact: true }).click();
           await p.getByRole("button", { name: locale === "es" ? "Volver al inicio" : "Back to start", exact: true }).click();
+          await p.locator("#map-selection").waitFor({ state: "detached" });
           const map = p.locator(".leaflet-container").first();
           await map.scrollIntoViewIfNeeded();
           const waitFallbackTile = () => p.waitForFunction(() =>
@@ -529,12 +530,15 @@ try {
             const marker = map.locator(".leaflet-marker-icon.nf-map-point").filter({ visible: true }).first();
             assert(await marker.evaluate(el => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44), "Marker touch target below 44px");
             await marker.tap({ force: true });
-            const popup = map.locator(".nf-place-popup");
-            await popup.waitFor({ state: "visible" });
-            const close = popup.locator(".leaflet-popup-close-button");
-            assert(await close.evaluate(el => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44), "Popup close touch target below 44px");
+            const selection = p.locator("#map-selection");
+            const nearby = p.locator("#map-nearby-places");
+            await selection.or(nearby).waitFor({ state: "visible" });
+            if (await nearby.isVisible()) await nearby.locator("li button").first().tap();
+            await selection.waitFor({ state: "visible" });
+            const close = selection.getByRole("button", { name: locale === "es" ? "Quitar selección" : "Clear selected place" });
+            assert(await close.evaluate(el => { const b = el.getBoundingClientRect(); return b.width >= 44 && b.height >= 44; }), "Selection close touch target below 44px");
             await close.tap();
-            await popup.waitFor({ state: "hidden" });
+            await selection.waitFor({ state: "detached" });
             // The fixed assistance button must not cover any of the map move control.
             const help = p.getByRole("button", { name: locale === "es" ? "Abrir opciones de ayuda" : "Open help options" });
             const g = await gesture.boundingBox(), h = await help.boundingBox();
@@ -551,7 +555,7 @@ try {
           });
           await p.waitForFunction(() => !document.documentElement.classList.contains("dark"));
           await waitFallbackTile();
-          await waitMarkers(2);
+          await waitMarkers(3);
           await p.waitForFunction(() => Array.from(document.querySelectorAll(".nf-map-osm .leaflet-tile-loaded")).some(el => !getComputedStyle(el).filter.includes("invert(")));
           await p.screenshot({ path: join(output, `map-fixture-${locale}-${width}-light.png`), animations: "disabled" });
         } finally {
