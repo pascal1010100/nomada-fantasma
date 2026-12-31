@@ -1581,6 +1581,14 @@
                 "mapDocks": "Looking for a boat?",
                 "mapBoth": "Let’s get ready to go"
             },
+            "intent": {
+                "requestAvailability": "Request availability",
+                "compareOptions": "Compare options",
+                "viewRoute": "View route",
+                "selectedRoute": "Your chosen route",
+                "genericTitle": "Travel inquiry",
+                "genericMessage": "Hello Nómada Fantasma, I would like to ask about travel options."
+            },
             "shuttleGuide": {
                 "backIdeas": "Back to ideas",
                 "back": "Back",

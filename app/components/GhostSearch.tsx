@@ -12,10 +12,11 @@ import GhostExplore from './GhostExplore';
 import GhostFactText from './GhostFactText';
 import GhostFeaturedRecommendation from './GhostFeaturedRecommendation';
 import GhostShuttleGuide from './GhostShuttleGuide';
+import type { GhostJourneyIntent } from '@/app/lib/ghost-shuttle-guide';
 
 const icons = { shuttle: Bus, town: MapPin, experience: Sparkles, guide: Compass };
 
-export default function GhostSearch({ children, onNavigate, onEngagementChange, reduced, choicesFirst, pathname, catalogContext }: { children: React.ReactNode; onNavigate: () => void; onEngagementChange: (active:boolean) => void; reduced:boolean|null; choicesFirst?:boolean; pathname:string; catalogContext?:"home"|"shuttles"|"destinations" }) {
+export default function GhostSearch({ children, onNavigate, onEngagementChange, onIntentChange, reduced, choicesFirst, pathname, catalogContext }: { children: React.ReactNode; onNavigate: () => void; onEngagementChange: (active:boolean) => void; onIntentChange:(intent:GhostJourneyIntent|null)=>void; reduced:boolean|null; choicesFirst?:boolean; pathname:string; catalogContext?:"home"|"shuttles"|"destinations" }) {
   const t = useTranslations('Chat.guide.search');
   const adaptive=useTranslations('Chat.guide.adaptive');
   const index = useGhostSearchIndex();
@@ -33,11 +34,19 @@ export default function GhostSearch({ children, onNavigate, onEngagementChange, 
   const related=useMemo(()=>relatedGhostRecommendations(index?.entries??[],pathname),[index,pathname]);
   const resultGroups=useMemo(()=>{const groups=new Map<string,GhostSearchEntry[]>();for(const entry of results.slice(0,limit)){const group=ghostResultGroup(entry);groups.set(group,[...(groups.get(group)??[]),entry]);}return [...groups.entries()];},[results,limit]);
   const resetScroll=()=>{const body=document.querySelector<HTMLElement>('[data-ghost-panel-body]');if(body)body.scrollTop=0;};
-  function change(value:string) {setQuery(value);setInterest(null);setLimit(5);onEngagementChange(Boolean(value.trim()));resetScroll();}
-  function choose(value:GhostInterest) {setInterest(value);setQuery('');setLimit(5);onEngagementChange(true);resetScroll();}
+  function change(value:string) {
+    setQuery(value);setInterest(null);setLimit(5);
+    const active=Boolean(value.trim());
+    // A matching current page with no other public result is not a new journey.
+    // Keep its genuine next step useful rather than letting a search hide it.
+    const matches=active?searchGhostIndex(index?.entries??[],value):[];
+    const hereOnly=matches.length>0&&matches.every(entry=>ghostPath(entry.href)===ghostPath(pathname));
+    onEngagementChange(active);onIntentChange(active&&!hereOnly?{kind:'exploring'}:null);resetScroll();
+  }
+  function choose(value:GhostInterest) {setInterest(value);setQuery('');setLimit(5);onEngagementChange(true);onIntentChange(value==='shuttles'?{kind:'shuttle',origin:null,destination:null,href:null}:{kind:'exploring'});resetScroll();}
   function clear(backToIdeas=false) {
     const typed=Boolean(query.trim())&&!backToIdeas;
-    setInterest(null);setQuery('');setLimit(5);resetScroll();
+    setInterest(null);setQuery('');setLimit(5);onIntentChange(null);resetScroll();
     if(typed) {input.current?.focus({preventScroll:true});onEngagementChange(false);}
     else {onEngagementChange(false);document.querySelector<HTMLElement>('[data-ghost-panel-heading]')?.focus({preventScroll:true});}
   }
@@ -57,7 +66,7 @@ export default function GhostSearch({ children, onNavigate, onEngagementChange, 
     :catalogContext==='shuttles'?(shuttleCount?adaptive('shuttleCount',{count:shuttleCount}):adaptive('shuttleFallback'))
     :catalogContext==='destinations'?(guideCount&&tourCount?adaptive('destinationCount',{guides:guideCount,tours:tourCount}):adaptive('destinationFallback')):null;
   const prompt=catalogContext&&<div data-ghost-catalog-prompt className="px-0.5">{catalogContext==="home"?<p className="text-xs font-semibold leading-snug text-foreground">{catalogTip}</p>:<><p className="text-sm font-semibold leading-snug text-foreground">{adaptive(catalogContext+'Title')}</p>{catalogTip&&<p className="mt-0.5 text-xs leading-snug text-muted-foreground">{catalogTip}</p>}</>}</div>;
-  if(guidingShuttle)return <GhostShuttleGuide entries={entries} unavailable={index?.shuttlesUnavailable===true} onCancel={()=>clear(true)} onStep={resetScroll} reduced={reduced} renderResult={result}/>;
+  if(guidingShuttle)return <GhostShuttleGuide entries={entries} unavailable={index?.shuttlesUnavailable===true} onCancel={()=>clear(true)} onStep={resetScroll} onIntentChange={onIntentChange} reduced={reduced} renderResult={result}/>;
   return <>
     <div className="sticky top-0 z-10 bg-card pb-2"><div className="relative">
       <label className="sr-only" htmlFor="nf-ghost-search">{t('label')}</label>

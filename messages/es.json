@@ -1581,6 +1581,14 @@
                 "mapDocks": "¿Buscás la lancha?",
                 "mapBoth": "¿Preparamos el camino?"
             },
+            "intent": {
+                "requestAvailability": "Solicitar disponibilidad",
+                "compareOptions": "Comparar opciones",
+                "viewRoute": "Ver ruta",
+                "selectedRoute": "Tu ruta elegida",
+                "genericTitle": "Consultar un viaje",
+                "genericMessage": "Hola Nómada Fantasma, me gustaría consultar opciones para mi viaje."
+            },
             "shuttleGuide": {
                 "backIdeas": "Volver a ideas",
                 "back": "Atrás",

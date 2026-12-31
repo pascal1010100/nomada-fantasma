@@ -28,9 +28,13 @@ try {
    assert((await page.locator('[data-shuttle-card]').innerText()).includes(published));
    assert((await panel.locator('a[href^="https://wa.me"]').getAttribute('href')).includes(encodeURIComponent('San Pedro La Laguna → Lanquín (Semuc Champey)')));
    await assertBounds(panel);await page.screenshot({path:`${output}/${width}-${locale}-lanquin.png`});
-   await panel.locator(`a[href="${lanquin}#route-options"]`).click();
+   await panel.locator('button[data-ghost-action-kind="booking"]').click();
    await panel.waitFor({state:'hidden'});
-   await page.waitForURL('**#route-options');
+   const booking=page.getByRole('dialog');
+   await booking.waitFor();
+   assert.match(await booking.innerText(),/Talanquera/);
+   await page.keyboard.press('Escape');await booking.waitFor({state:'hidden'});
+   assert(await page.locator('[data-ghost-guide-trigger]').evaluate(el=>document.activeElement===el));
    await page.goto(new URL(flores,base).href,{waitUntil:'domcontentloaded'});
    panel=await open();await panel.getByText('Panajachel (Atitlán) → Flores',{exact:true}).waitFor();
    assert.equal(await page.locator('[data-shuttle-card]').count(),2);

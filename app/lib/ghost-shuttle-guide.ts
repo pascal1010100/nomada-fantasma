@@ -2,6 +2,17 @@ import { localizeShuttlePlace } from '@/app/[locale]/shuttles/utils/routeSlugs';
 import { ghostPath, type GhostSearchEntry } from './ghost-search';
 
 export type ShuttlePlaceChoice = { key: string; label: string };
+/** The visitor's explicit public journey choice. Never store free-text queries,
+ * personal data, payment information, or inferred availability here. */
+export type GhostJourneyIntent =
+ | { kind: 'exploring' }
+ | { kind: 'shuttle'; origin: string | null; destination: string | null; href: string | null };
+export function shuttleJourneyIntent(entries:readonly GhostSearchEntry[],origin:string|null,destination:string|null,locale:string):GhostJourneyIntent {
+ const from=origin?shuttleOrigins(entries,locale).find(choice=>choice.key===origin):undefined;
+ const to=origin&&destination?shuttleDestinations(entries,origin,locale).find(choice=>choice.key===destination):undefined;
+ const matches=from&&to?matchingShuttles(entries,from.key,to.key):[];
+ return {kind:'shuttle',origin:from?.label??null,destination:to?.label??null,href:matches.length===1?matches[0].href:null};
+}
 const placeKey=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 const eligible=(entries:readonly GhostSearchEntry[])=>entries.filter(entry=>entry.kind==='shuttle'&&entry.origin&&entry.destination&&placeKey(entry.origin)&&placeKey(entry.destination));
 function places(values:string[],locale:string): ShuttlePlaceChoice[] {

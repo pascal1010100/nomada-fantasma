@@ -74,8 +74,8 @@ export default async function ShuttleRoutePage({ params }: { params: Promise<Par
                 <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">{description}</p>
             </header>
             <section aria-labelledby="route-options" className="border-t border-border/70 pt-7">
-                <h2 id="route-options" className="mb-6 text-2xl font-semibold tracking-tight">{en ? 'Schedules and booking options' : 'Horarios y opciones de reserva'}</h2>
-                <RouteBookingOptions routes={routes} />
+                <h2 id="route-options" tabIndex={-1} className="mb-6 text-2xl font-semibold tracking-tight">{en ? 'Schedules and booking options' : 'Horarios y opciones de reserva'}</h2>
+                <RouteBookingOptions routes={routes} pathname={`/${p.locale}/shuttles/${p.route}`} />
             </section>
             <section aria-labelledby="route-questions" className="mt-12 max-w-3xl space-y-5">
                 <h2 id="route-questions" className="text-2xl font-semibold tracking-tight">{en ? 'Before you travel' : 'Antes de viajar'}</h2>
