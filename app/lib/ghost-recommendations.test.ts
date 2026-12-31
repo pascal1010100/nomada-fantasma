@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ghostRecommendations, shuttleGuideRecommendations, townGuideRecommendations } from './ghost-recommendations';
+import { ghostRecommendations, quickGhostSuggestion, shuttleGuideRecommendations, townGuideRecommendations } from './ghost-recommendations';
 import { LOCAL_EXPERIENCES } from './local-experiences';
 import type { ShuttleRoute } from '@/types/shuttle';
 
@@ -25,5 +25,13 @@ describe('Ghost visual choices',()=>{
   const recs=townGuideRecommendations([{slug:'san-juan',title:'San Juan',summary:'Local guide',coverImage:'/images/rutas/san-juan.jpg'},{slug:'bad/slug',title:'Bad',summary:'',coverImage:'https://example.com/photo.jpg'},{slug:'san-marcos',title:'San Marcos',summary:'Local guide',coverImage:'https://example.com/photo.jpg'}],'en');
   expect(recs).toHaveLength(2);expect(recs[0]).toMatchObject({href:'/en/rutas-magicas/lago-atitlan/san-juan',image:'/images/rutas/san-juan.jpg'});expect(recs[1].image).toBeNull();
   expect(ghostRecommendations('villages','en',null)[0]).toMatchObject({href:'/en/rutas-magicas/lago-atitlan',image:'/images/rutas/atitlan.jpg'});
+ });
+});
+
+describe('direct contextual suggestion',()=>{
+ it('never repeats a route detail or map controls, suggests a real guide from home',()=>{
+  expect(quickGhostSuggestion('home','es',null)?.href).toBe('/es/rutas-magicas/lago-atitlan');
+  expect(quickGhostSuggestion('map','es',null)).toBeNull();
+  expect(quickGhostSuggestion('shuttles','es',{kind:'route',pathname:'/es/shuttles/test',name:'Test',schedule:null,variants:1,departures:1})).toBeNull();
  });
 });

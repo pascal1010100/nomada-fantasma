@@ -1360,6 +1360,13 @@
             "reset": "Reset position",
             "chatTeam": "Chat on WhatsApp",
             "detail": {
+                "footerRoute": "Times & seats",
+                "footerTour": "Request a spot",
+                "footerTown": "Town map",
+                "thisPage": "This page",
+                "tourTip": "Published duration: {duration}. Confirm details and availability before paying.",
+                "tourAction": "View experience and request availability",
+                "tourMessage": "Hello Nómada Fantasma, I would like to ask about {name}.",
                 "routeSchedule": "Published schedule: {schedule}. Check availability for your date.",
                 "routeMultiple": "Several options are published. Choose the service and departure that suit you before requesting availability.",
                 "routeCheck": "Review the published schedules and confirm availability before paying.",
@@ -1370,8 +1377,56 @@
                 "townAction": "Find this village on the map",
                 "townMessage": "Hi Nomada Fantasma, could you help me plan a visit to {name}?"
             },
+            "search": {
+                "label": "Search published trips and places",
+                "placeholder": "Find a trip or place…",
+                "clear": "Clear search",
+                "suggested": "Explore next",
+                "alreadyHere": "You are already on that page. Explore another option or use the action below.",
+                "related": "Related published options",
+                "featured": "A suggestion for your journey",
+                "nextSuggestion": "Another option",
+                "viewExperience": "View experience",
+                "viewRoute": "View shuttle route",
+                "suggestionPosition": "Suggestion {position} of {total}: {title}",
+                "resultGroup": {
+                    "shuttles": "Published shuttle routes",
+                    "experiences": "Tours and experiences",
+                    "guides": "Travel and village guides"
+                },
+                "group": {
+                    "adventure": "Adventure and nature",
+                    "activities": "Culture and activities",
+                    "journeys": "Travel and destinations"
+                },
+                "interest": {
+                    "sunrise": "Sunrise",
+                    "horseback": "Horse riding",
+                    "diving": "Diving",
+                    "nature": "Nature",
+                    "culture": "Culture",
+                    "food": "Food",
+                    "wellness": "Wellness",
+                    "other": "Other experiences",
+                    "experiences": "All tours",
+                    "shuttles": "Shuttles",
+                    "villages": "Villages"
+                },
+                "illustrative": "Illustrative image",
+                "loading": "Loading published options…",
+                "matches": "{count, plural, one {# option found} other {# options found}}",
+                "empty": "No matches. Try another place or activity.",
+                "more": "Show more",
+                "routesUnavailable": "Shuttle catalog is temporarily unavailable. Try again later.",
+                "kind": {
+                    "shuttle": "Shuttle route",
+                    "town": "Village guide",
+                    "experience": "Tour / experience",
+                    "guide": "Travel guide"
+                }
+            },
             "explore": {
-                "start": "What adventure do you seek?",
+                "start": "More travel ideas",
                 "question": "What would you like to explore?",
                 "chooseHint": "Choose an idea and discover real options.",
                 "interest": {
