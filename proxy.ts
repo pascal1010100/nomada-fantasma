@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { localizedLanguages } from './app/lib/seo';
 
 const supportedLocales = ['en', 'es'];
 const atitlanTownSlugs = new Set(['san-marcos', 'san-pedro', 'panajachel', 'san-juan', 'santiago']);
@@ -49,7 +50,16 @@ export function proxy(request: NextRequest) {
 
   normalizeLegacyMapParams(url);
   url.pathname = `/${detectedLocale}${pathname === '/' ? '' : pathname}`;
-  return NextResponse.redirect(url);
+  const response = NextResponse.redirect(url);
+  // This redirect varies by the visitor's preferred language. Keep it
+  // temporary and prevent intermediary caches treating it as universal.
+  response.headers.append('Vary', 'Accept-Language');
+  if (pathname === '/') {
+    response.headers.set('Link', Object.entries(localizedLanguages(''))
+      .map(([language, href]) => `<${href}>; rel="alternate"; hreflang="${language}"`)
+      .join(', '));
+  }
+  return response;
 }
 
 export const config = {

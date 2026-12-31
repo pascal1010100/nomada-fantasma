@@ -3,7 +3,7 @@ import { getActiveTownsFromDB } from '@/app/lib/supabase/towns';
 import { getShuttleCatalog } from './[locale]/shuttles/lib/catalog';
 import { groupShuttleRoutes } from './[locale]/shuttles/utils/routeSlugs';
 import { LOCAL_EXPERIENCES } from '@/app/lib/local-experiences';
-import { SITE_URL } from '@/app/lib/seo';
+import { SITE_URL, localizedLanguages } from '@/app/lib/seo';
 
 export const revalidate = 3600;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -16,6 +16,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ];
     return paths.flatMap(path => ['es', 'en'].map(locale => ({
         url: SITE_URL + '/' + locale + path,
-        alternates: { languages: { es: SITE_URL + '/es' + path, en: SITE_URL + '/en' + path } },
+        alternates: { languages: localizedLanguages(path) },
     })));
 }
