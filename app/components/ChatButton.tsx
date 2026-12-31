@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, type Variants } from "framer-motion";
 import { ArrowUpRight, ChevronDown, Ghost, Mail, MessageCircle, RotateCcw, Ship, X } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -16,6 +16,7 @@ import {
 import { useGhostGuidePage } from "./GhostGuideContext";
 import MapQuickFilters from "@/app/[locale]/mapa/components/MapQuickFilters";
 import GhostSearch from "./GhostSearch";
+import GhostFactText from "./GhostFactText";
 import styles from "./ChatButton.motion.module.css";
 
 type ChatButtonProps = { variant?: "ghost" | "ship"; label?: string };
@@ -65,7 +66,8 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const pathname = usePathname() ?? '';
   const guide = guideHelp(pathname, locale);
   const currentPage = currentGuidePage(pathname, useGhostGuidePage());
-  const pageData = currentPage?.kind === "catalog" ? null : currentPage;
+  const mapData=currentPage?.kind==="map"?currentPage:null;
+  const pageData = currentPage?.kind === "catalog" || currentPage?.kind==="map" ? null : currentPage;
   const [searchEngaged, setSearchEngaged] = useState(false);
   const title = pageData?.name ?? t(`guide.help.${guide.context}.title`);
   const tip = pageData?.kind === 'route'
@@ -78,6 +80,10 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     : pageData?.kind === 'town'
       ? { href: `/${locale}/mapa?town=${encodeURIComponent(pageData.townSlug)}`, label: t('guide.detail.footerTown') }
       : pageData?.kind === 'tour' ? { href: pageData.pathname+'#tour-reservation', label: t('guide.detail.footerTour') } : null;
+  const primaryFact = pageData?.facts?.[0]?.kind;
+  const dialogueKey = pageData?.kind === "route" ? (primaryFact === "schedule" ? "routeSingle" : primaryFact === "departures" ? "routeChoices" : "route")
+    : pageData?.kind === "tour" ? (primaryFact === "requirement" ? "tourRequirement" : primaryFact === "bring" ? "tourBring" : primaryFact === "meeting" ? "tourMeeting" : primaryFact === "duration" ? "tourDuration" : "tour")
+    : pageData?.kind === "town" ? (primaryFact === "connection" ? "townConnection" : "town") : "route";
   const contextualMessage = pageData?.kind === 'route' ? t('guide.detail.routeMessage', { name: pageData.name })
     : pageData?.kind === 'town' ? t('guide.detail.townMessage', { name: pageData.name }) : pageData?.kind === 'tour' ? t('guide.detail.tourMessage',{name:pageData.name}) : t(`guide.help.${guide.context}.message`);
   const message = contextualMessage;
@@ -244,8 +250,8 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     };
   }, [open]);
 
-  const whatsappHref = useMemo(() => `${CONTACT_INFO.whatsappLink}?text=${encodeURIComponent(message)}`, [message]);
-  const emailHref = useMemo(() => `mailto:${CONTACT_INFO.email}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(message)}`, [title, message]);
+  const whatsappHref = `${CONTACT_INFO.whatsappLink}?text=${encodeURIComponent(message)}`;
+  const emailHref = `mailto:${CONTACT_INFO.email}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(message)}`;
 
   const applyPosition = (next: GuidePosition) => {
     previousPosition.current = next;
@@ -403,23 +409,26 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
               <button type="button" onClick={() => close()} aria-label={t("guide.close")} className="-mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X aria-hidden className="h-4 w-4" /></button>
             </div>
             <div data-ghost-panel-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-2">
-              <GhostSearch onNavigate={() => close(false)} onEngagementChange={setSearchEngaged} reduced={reduce} choicesFirst={guide.context==="home"} pathname={pathname}>
-              {guide.context!=="home" && <div data-ghost-context-tip className="px-0.5 pb-1">
-                <p className="text-sm font-semibold leading-snug text-foreground">{title}</p>
-                {guide.action.kind !== "mapFilters" && <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{tip}</p>}
+              <GhostSearch onNavigate={() => close(false)} onEngagementChange={setSearchEngaged} reduced={reduce} choicesFirst={guide.context==="home"} pathname={pathname} catalogContext={!pageData&&['home','shuttles','destinations'].includes(guide.context)?guide.context as 'home'|'shuttles'|'destinations':undefined}>
+              {pageData && <div data-ghost-context-tip className="px-0.5 pb-1">
+                <p className="text-xs font-medium leading-snug text-primary">{t("guide.dialogue."+dialogueKey,{name:title})}</p>
+                {pageData.kind!=="town"&&<p className="mt-0.5 text-sm font-semibold leading-snug text-foreground">{title}</p>}
+                {pageData.facts?.length?<div className="mt-0.5 space-y-0.5 text-xs leading-snug text-muted-foreground">{pageData.facts.map((fact,i)=><GhostFactText key={fact.kind+i} fact={fact} conversational className="block"/>)}</div>:<p className="mt-0.5 text-xs leading-snug text-muted-foreground">{tip}</p>}
               </div>}
-              {guide.action.kind === "mapFilters" ? <MapQuickFilters surface="ghost" /> : detailAction ? null : guide.action.kind === 'answer' ? (
+              {guide.action.kind === "mapFilters" ? <>
+                <div data-ghost-map-context className="px-0.5 pb-1">
+                  <p className="text-sm font-semibold text-foreground">{t("guide.dialogue."+(mapData?.focus==="banks"?"mapBanks":mapData?.focus==="docks"?"mapDocks":mapData?.focus==="both"?"mapBoth":"map"))}</p>
+                  <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{mapData?t("guide.dialogue.mapPlace",{name:mapData.name,count:mapData.visiblePlaces}):t("guide.adaptive.mapFallback")}{mapData&&" "+t("guide.adaptive.mapFocus."+mapData.focus)}</p>
+                </div>
+                <MapQuickFilters surface="ghost" />
+              </> : !pageData&&guide.context==="contact" ? (
                 <details className="group mt-1 rounded-lg border-b border-border/75">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-sm font-medium text-foreground hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
-                    {t(`guide.help.${guide.context}.action`)}<ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                    {t("guide.help.contact.action")}<ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />
                   </summary>
-                  <p className="px-1 pb-3 text-xs leading-relaxed text-muted-foreground">{t(`guide.help.${guide.context}.answer`)}</p>
+                  <p className="px-1 pb-3 text-xs leading-relaxed text-muted-foreground">{t("guide.help.contact.answer")}</p>
                 </details>
-              ) : (
-                <Link href={guide.action.href} onClick={() => close(false)} className="mt-1 flex min-h-11 items-center justify-between gap-2 rounded-lg border-b border-border/75 px-1 text-sm font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-                  {t(`guide.help.${guide.context}.action`)}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
-                </Link>
-              )}
+              ) : !pageData&&guide.context==="tour" ? <p className="px-1 text-xs text-muted-foreground">{t("guide.adaptive.tourFallback")}</p> : null}
               </GhostSearch>
             </div>
               <div data-ghost-action-footer className="flex shrink-0 items-center gap-2 border-t border-border/50 bg-card px-3.5 pb-3 pt-2">

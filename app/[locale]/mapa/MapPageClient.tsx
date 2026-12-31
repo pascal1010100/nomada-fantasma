@@ -17,6 +17,8 @@ import { filterMapPoints, filterMapVisibility, selectMapPoints, type MapCatalog 
 import { getCanonicalTownSlug } from '../rutas-magicas/lib/townSlugs';
 import { atitlanTowns } from '../rutas-magicas/lago-atitlan/data';
 import { getMapTownName, hasMapTownGuide } from './lib/mapTowns';
+import { GhostGuidePageRegistration } from '@/app/components/GhostGuideContext';
+import type { GhostGuidePageData } from '@/app/lib/ghost-guide';
 import { buildMapStructuredData, isFullMapView, serializeMapStructuredData } from './lib/mapSeo';
 
 function MapLoading() {
@@ -69,7 +71,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
   const selectionOrigin = useRef<HTMLElement | null>(null);
   const [nearby, setNearby] = useState<{ ids: string[]; context: string } | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
-  const { activeCats, toggleCat, setCats } = useMapControls();
+  const { activeCats, allCats, toggleCat, setCats } = useMapControls();
   const tRoutes = useTranslations('Data.routes');
   const microRoute = searchParams?.get('microRoute') ?? null;
   const routeTown = microRoute ? atitlanTowns.find(town => town.microRoutes.some(route => route.id === microRoute)) : undefined;
@@ -197,6 +199,8 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
   const visibleCount = points.length;
   const unavailable = catalog.status === 'unavailable' && totalCount === 0;
   const selectedTown = selectedSlug && tRoutes.has(`${selectedSlug}.title`) ? tRoutes(`${selectedSlug}.title`) : getMapTownName(selectedSlug);
+  const ghostMapFocus=allCats?'all':activeCats.has('banco')&&activeCats.has('puerto')?'both':activeCats.has('banco')?'banks':activeCats.has('puerto')?'docks':'other';
+  const mapGuideData=useMemo<GhostGuidePageData>(()=>({kind:'map',pathname,name:selectedTown??tRoutes('lago-atitlan.title'),visiblePlaces:visibleCount,focus:ghostMapFocus}),[pathname,selectedTown,tRoutes,visibleCount,ghostMapFocus]);
   const townLabel = (slug: string) => tRoutes.has(`${slug}.title`) ? tRoutes(`${slug}.title`) : getMapTownName(slug) ?? slug.replaceAll('-', ' ');
 
   useEffect(() => {
@@ -222,6 +226,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
   const indexableDirectory = isFullMapView(Object.fromEntries(searchParams.entries())) && catalog.points.some(point => !point.isGhost);
   return (
     <div className="relative isolate min-h-screen bg-background text-foreground">
+      <GhostGuidePageRegistration data={mapGuideData} />
       {indexableDirectory && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeMapStructuredData(buildMapStructuredData(catalog.points, locale)) }} />}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[460px] bg-[radial-gradient(ellipse_at_75%_0%,hsl(var(--primary)/0.10),transparent_65%)]" />
       <div className="nf-map-page mx-auto max-w-[1680px] px-2 pb-10 sm:px-6 sm:pb-16 lg:px-8">
