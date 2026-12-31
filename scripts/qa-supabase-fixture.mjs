@@ -10,6 +10,12 @@ const variantFixtures = [
   {id:'catalog-pana-flores-first',origin:'Panajachel (Atitlán)',destination:'Flores',price:950,schedule:['06:00 → 19:00 [QA]'],duration:'QA',image:'',type:'shared'},
   {id:'catalog-pana-flores-luxury',origin:'Panajachel (Atitlán)',destination:'Flores',price:1050,schedule:['07:00 → 20:00 [QA]'],duration:'QA',image:'',type:'shared'}
 ];
+// Actual published names/slugs only; isolated synthetic descriptions with no commercial offers.
+const experienceFixtures = [
+ {id:'qa-horse',slug:'cabalgata-panoramica-san-pedro',pueblo_slug:'san-pedro',title:'Free Riders Horseback Volcano View Trail Adventure',title_en:'Free Riders Horseback Volcano View Trail Adventure',description:'Cabalgata panorámica QA',description_en:'Horseback ride QA',category:'adventure',is_active:true,cover_image:'/images/tours/san-pedro/cabalgata-panoramica-san-pedro.png',images:[]},
+ {id:'qa-sunrise',slug:'amanecer-indian-nose-rostro-maya',pueblo_slug:'san-pedro',title:'Amanecer Indian Nose (Rostro Maya)',title_en:'Indian Nose Sunrise (Mayan Face)',description:'Amanecer QA',description_en:'Sunrise QA',category:'adventure',is_active:true,cover_image:'/images/tours/san-pedro/indian-nose-sunrise.png',images:[]},
+ {id:'qa-inactive',slug:'inactive-test',pueblo_slug:'san-pedro',title:'Inactive test',category:'wellness',is_active:false}
+];
 const port = Number(process.env.NF_QA_SUPABASE_PORT || 3101);
 const server = createServer((request, response) => {
   const url = new URL(request.url || "/", "http://127.0.0.1");
@@ -28,8 +34,9 @@ const server = createServer((request, response) => {
   if (guideFixture && url.pathname === '/rest/v1/tours') {
     // PostgREST single() returns 406 when no matching DB row exists. This
     // exercises the published local-experience fallback instead of a fake row.
-    if ((request.headers.accept||'').includes('application/vnd.pgrst.object+json')) return send(406,{code:'PGRST116',message:'No matching rows'});
-    return send(200,[]);
+    const rows=experienceFixtures.filter(row=>(!url.searchParams.has('slug')||url.searchParams.get('slug')==='eq.'+row.slug)&&(!url.searchParams.has('pueblo_slug')||url.searchParams.get('pueblo_slug')==='eq.'+row.pueblo_slug)&&(!url.searchParams.has('is_active')||row.is_active));
+    if ((request.headers.accept||'').includes('application/vnd.pgrst.object+json')) return rows.length===1?send(200,rows[0]):send(406,{code:'PGRST116',message:'No matching rows'});
+    return send(200,rows);
   }
   if (guideFixture && url.pathname === '/rest/v1/guides') return send(200,[]);
   if (url.pathname !== "/rest/v1/places") return send(404, { code: "PGRST205", message: "This table is not part of the read-only QA fixture" });

@@ -1375,8 +1375,27 @@
             },
             "search": {
                 "label": "Buscar viajes y lugares publicados",
-                "placeholder": "Probá: Panajachel, buceo…",
+                "placeholder": "Buscar viaje o lugar…",
                 "clear": "Limpiar búsqueda",
+                "suggested": "Para explorar",
+                "group": {
+                    "adventure": "Aventura y naturaleza",
+                    "activities": "Cultura y actividades",
+                    "journeys": "Traslados y destinos"
+                },
+                "interest": {
+                    "sunrise": "Amanecer",
+                    "horseback": "Cabalgatas",
+                    "diving": "Buceo",
+                    "nature": "Naturaleza",
+                    "culture": "Cultura",
+                    "food": "Gastronomía",
+                    "wellness": "Bienestar",
+                    "other": "Experiencias",
+                    "shuttles": "Traslados",
+                    "villages": "Pueblos"
+                },
+                "illustrative": "Imagen ilustrativa",
                 "loading": "Cargando opciones publicadas…",
                 "matches": "{count, plural, one {# opción encontrada} other {# opciones encontradas}}",
                 "empty": "Sin coincidencias. Probá otro lugar o actividad.",
@@ -1390,7 +1409,7 @@
                 }
             },
             "explore": {
-                "start": "Buscar o explorar",
+                "start": "Más ideas de viaje",
                 "question": "¿Qué te gustaría explorar?",
                 "chooseHint": "Elegí una idea y te muestro opciones reales.",
                 "interest": {

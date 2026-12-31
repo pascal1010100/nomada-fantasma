@@ -4,8 +4,9 @@ import { groupShuttleRoutes, localizeShuttlePlace } from '@/app/[locale]/shuttle
 import { getActiveTownsFromDB } from '@/app/lib/supabase/towns';
 import { getActiveToursFromDB } from '@/app/lib/supabase/tours';
 import { LOCAL_EXPERIENCES, findLocalExperience, localExperienceHref } from '@/app/lib/local-experiences';
+import { getTourCoverImage } from '@/app/lib/tours';
 import { getEditorialRouteBySlug } from '@/app/[locale]/rutas-magicas/lib/editorialRoutes';
-import { type GhostSearchEntry } from '@/app/lib/ghost-search';
+import { inferExperienceInterests, safeGhostSearchPhoto, type GhostSearchEntry } from '@/app/lib/ghost-search';
 import { GhostSearchRegistration } from './GhostGuideContext';
 
 const validSlug=(slug:string|null|undefined):slug is string=>typeof slug==='string'&&/^[a-z0-9-]+$/.test(slug);
@@ -23,10 +24,10 @@ export default async function GhostSearchIndex({locale}:{locale:string}) {
   for (const town of towns) {
     if (!activeTowns.has(town.slug)) continue;
     const title=tr.has(town.slug+'.title')?tr(town.slug+'.title'):town.title;
-    entries.push({kind:'town',title,href:`/${lang}/rutas-magicas/lago-atitlan/${town.slug}`,terms:[town.slug,town.title,town.summary,...town.activities,...town.highlights,'pueblo village guía guide'].join(' ')});
+    entries.push({kind:'town',title,href:`/${lang}/rutas-magicas/lago-atitlan/${town.slug}`,terms:[town.slug,town.title,town.summary,...town.activities,...town.highlights,'pueblo village guía guide'].join(' '),image:safeGhostSearchPhoto(town.cover_image)});
   }
   const lake=getEditorialRouteBySlug('lago-atitlan');
-  if (lake&&!lake.isComingSoon) entries.push({kind:'guide',title:lang==='en'?'Lake Atitlán':'Lago de Atitlán',href:`/${lang}/rutas-magicas/lago-atitlan`,terms:'lago atitlan lake atitlan guatemala volcanes volcanoes guia travel guide pueblos villages'});
+  if (lake&&!lake.isComingSoon) entries.push({kind:'guide',title:lang==='en'?'Lake Atitlán':'Lago de Atitlán',href:`/${lang}/rutas-magicas/lago-atitlan`,terms:'lago atitlan lake atitlan guatemala volcanes volcanoes guia travel guide pueblos villages',image:safeGhostSearchPhoto(lake.coverImage)});
   // Existing local experiences have real published detail pages; DB tours must be active and have a public town.
   const seen=new Set<string>();
   for (const tour of tours) {
@@ -37,12 +38,12 @@ export default async function GhostSearchIndex({locale}:{locale:string}) {
     const href=`/${lang}/rutas-magicas/lago-atitlan/${tour.pueblo_slug}/tours/${tour.slug}`;
     if (seen.has(href)) continue;
     seen.add(href);
-    entries.push({kind:'experience',title,href,terms:[tour.title,tour.title_en,tour.slug,tour.pueblo_slug,tour.category,tour.description,tour.description_en,'tour experiencia experience'].filter(Boolean).join(' ')});
+    entries.push({kind:'experience',title,href,terms:[tour.title,tour.title_en,tour.slug,tour.pueblo_slug,tour.category,tour.description,tour.description_en,'tour experiencia experience'].filter(Boolean).join(' '),interests:inferExperienceInterests([tour.slug,tour.title,tour.title_en,tour.category].filter(Boolean).join(' ')),image:safeGhostSearchPhoto(getTourCoverImage(tour)),illustrative:local?.illustrative||tour.slug==="amanecer-indian-nose-rostro-maya"});
   }
   for(const item of LOCAL_EXPERIENCES) {
     const href=localExperienceHref(item,lang);
     if(seen.has(href))continue;
-    entries.push({kind:'experience',title:item.copy[lang].title,href,terms:[item.slug,item.town,item.copy.es.title,item.copy.en.title,item.copy.es.location,item.copy.en.location,item.category,item.category==='diving'?'buceo scuba diving':'cultura culture','tour experiencia experience'].join(' ')});
+    entries.push({kind:'experience',title:item.copy[lang].title,href,terms:[item.slug,item.town,item.copy.es.title,item.copy.en.title,item.copy.es.location,item.copy.en.location,item.category,item.category==='diving'?'buceo scuba diving':'cultura culture','tour experiencia experience'].join(' '),interests:inferExperienceInterests(item.slug+' '+item.category+' '+item.copy.es.title),image:safeGhostSearchPhoto(item.image),illustrative:item.illustrative});
   }
   return <GhostSearchRegistration index={{entries,shuttlesUnavailable:routes===null}}/>;
 }
