@@ -578,6 +578,7 @@ export type Database = {
           payment_amount: number | null
           payment_confirmed_at: string | null
           payment_method: string | null
+          payment_receipt_reference: string | null
           payment_status: string
           payment_updated_at: string | null
           pickup_location: string
@@ -609,6 +610,7 @@ export type Database = {
           payment_amount?: number | null
           payment_confirmed_at?: string | null
           payment_method?: string | null
+          payment_receipt_reference?: string | null
           payment_status?: string
           payment_updated_at?: string | null
           pickup_location: string
@@ -640,6 +642,7 @@ export type Database = {
           payment_amount?: number | null
           payment_confirmed_at?: string | null
           payment_method?: string | null
+          payment_receipt_reference?: string | null
           payment_status?: string
           payment_updated_at?: string | null
           pickup_location?: string

@@ -3,6 +3,8 @@ import { getRecurrenteQuote } from '@/app/lib/recurrente-payment';
 import { NextResponse } from 'next/server';
 import { getAuthorizedAdminContext } from '@/app/lib/admin-auth';
 import logger from '@/app/lib/logger';
+import { parseRequestMetadata } from '@/app/lib/request-metadata';
+import { getExpectedShuttleReceiptAmount, normalizeGuateRawReceiptReference } from '@/app/lib/shuttle-payment-reconciliation';
 import { calculateShuttleTotal } from '@/app/lib/shuttle-pricing';
 import { supabaseAdmin } from '@/app/lib/supabase/server';
 import type { Database } from '@/types/database.types';
@@ -59,7 +61,7 @@ function resolveShuttleAmount(row: ShuttleBookingRow, requestedAmount: number | 
 }
 
 export async function PATCH(request: Request) {
-    if (process.env.SHUTTLE_CATALOG_QA_READ_ONLY === 'true') {
+    if (process.env.SHUTTLE_CATALOG_QA_READ_ONLY === 'true' || process.env.VERCEL_ENV === 'preview') {
         return NextResponse.json({ error: 'Catalog preview is read-only.' }, { status: 403 });
     }
   try {
@@ -102,6 +104,7 @@ export async function PATCH(request: Request) {
     }
 
     const existing = rowResult.data;
+    let receiptReference: string | null = null;
     if (kind === 'tour' && findLocalExperienceByName((existing as ReservationRow).tour_name) && ['paid','proof_received'].includes(paymentStatus)) {
       const row = existing as ReservationRow;
       const quote = getRecurrenteQuote(row.total_price);
@@ -109,15 +112,22 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ error: 'Primero prepara el enlace de Recurrente y verifica el importe exacto.' }, { status: 409 });
       }
     }
-    if (kind === 'shuttle' && paymentStatus === 'paid') {
+    if (kind === 'shuttle') {
       const row = existing as ShuttleBookingRow;
-      if (row.payment_status === 'paid') return NextResponse.json({ error: 'Este pago ya está registrado.' }, { status: 409 });
-      if (!['payment_requested', 'proof_received'].includes(row.payment_status ?? '') ||
-          row.payment_method !== 'card' || paymentMethod !== 'card' ||
-          typeof row.payment_amount !== 'number' || row.payment_amount <= 0 ||
-          typeof normalizedAmount !== 'number' || normalizedAmount !== row.payment_amount ||
-          body?.verifiedGuateRaw !== true) {
-        return NextResponse.json({ error: 'Verifica en GuateRaw el importe recibido y regístralo exactamente igual al importe guardado en la solicitud de pago.' }, { status: 409 });
+      if (row.payment_status === 'paid' || row.payment_status === 'refunded' || row.payment_receipt_reference) {
+        return NextResponse.json({ error: 'Este pago ya fue registrado. No se puede sobrescribir su comprobante.' }, { status: 409 });
+      }
+      if (paymentStatus === 'paid') {
+        const metadata = parseRequestMetadata(row.admin_notes);
+        const expected = getExpectedShuttleReceiptAmount({
+          status: row.status, paymentStatus: row.payment_status, paymentMethod: row.payment_method,
+          paymentAmount: row.payment_amount, totalPrice: calculateShuttleTotal(row.price ?? metadata.price, row.passengers, row.type),
+          adminNotes: row.admin_notes,
+        });
+        receiptReference = normalizeGuateRawReceiptReference(body?.receiptReference);
+        if (!receiptReference || !expected || normalizedAmount !== expected || typeof body?.paymentAmount !== 'number' || body.paymentAmount !== normalizedAmount || paymentMethod !== 'card' || body?.verifiedGuateRaw !== true) {
+          return NextResponse.json({ error: 'Verifica el recibo real de GuateRaw y registra su referencia e importe exacto según la solicitud original.' }, { status: 409 });
+        }
       }
     }
     const paymentAmount = kind === 'shuttle'
@@ -143,12 +153,27 @@ export async function PATCH(request: Request) {
       ),
     };
 
-    const updateResult = await supabaseAdmin
-      .from(table)
-      .update(updatePayload)
-      .eq('id', id)
-      .select('id,payment_status,payment_method,payment_amount,payment_confirmed_at,payment_updated_at')
-      .single();
+    // Compare-and-set the loaded snapshot so a concurrent operator or review issuance
+    // cannot overwrite a payment, a changed itinerary, or newer operational notes.
+    const selectedFields = 'id,payment_status,payment_method,payment_amount,payment_confirmed_at,payment_updated_at';
+    const updateResult = kind === 'shuttle' ? await (async () => {
+      const row = existing as ShuttleBookingRow;
+      let updateQuery = supabaseAdmin.from('shuttle_bookings')
+        .update({ ...updatePayload, ...(receiptReference ? { payment_receipt_reference: receiptReference } : {}) })
+        .eq('id', id).eq('payment_status', row.payment_status);
+      updateQuery = row.status === null ? updateQuery.is('status', null) : updateQuery.eq('status', row.status);
+      updateQuery = row.payment_updated_at === null ? updateQuery.is('payment_updated_at', null) : updateQuery.eq('payment_updated_at', row.payment_updated_at);
+      updateQuery = row.admin_notes === null ? updateQuery.is('admin_notes', null) : updateQuery.eq('admin_notes', row.admin_notes);
+      updateQuery = row.payment_amount === null ? updateQuery.is('payment_amount', null) : updateQuery.eq('payment_amount', row.payment_amount);
+      updateQuery = row.payment_method === null ? updateQuery.is('payment_method', null) : updateQuery.eq('payment_method', row.payment_method);
+      return updateQuery.is('payment_receipt_reference', null).select(selectedFields).maybeSingle();
+    })() : await supabaseAdmin.from('reservations').update(updatePayload).eq('id', id).select(selectedFields).maybeSingle();
+    if (updateResult.error?.code === '23505' && receiptReference) {
+      return NextResponse.json({ error: 'Este número de recibo ya está registrado en otra reserva.' }, { status: 409 });
+    }
+    if (!updateResult.error && !updateResult.data) {
+      return NextResponse.json({ error: 'La reserva cambió. Actualiza la lista y comprueba el pago antes de reintentar.' }, { status: 409 });
+    }
 
     if (updateResult.error) {
       logger.error('Error updating payment status:', updateResult.error);
