@@ -14,6 +14,7 @@ import NearbyTownCard from '../../components/NearbyTownCard';
 import { getTranslations } from 'next-intl/server';
 import TownExperiencesPanel from '../../components/TownExperiencesPanel';
 import TownDiscoverPanel from '../../components/TownDiscoverPanel';
+import TownExperienceLinks from '../../components/TownExperienceLinks';
 import TownPracticalInfoPanel from '../../components/TownPracticalInfoPanel';
 import { buildLocalizedTownPageViewModel } from '../../lib/townPageViewModel';
 import { getCanonicalTownSlug } from '../../lib/townSlugs';
@@ -114,6 +115,7 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
               />
             ),
             discover: (
+              <>
               <TownDiscoverPanel
                 aboutTitle={tTown('about', { name: viewModel.localizedTitle })}
                 fullDescription={viewModel.localizedFull}
@@ -122,6 +124,8 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
                 activitiesTitle={tTown('activitiesTitle')}
                 activities={viewModel.localizedActivities}
               />
+              <TownExperienceLinks locale={locale} townSlug={slug} tours={tours} />
+              </>
             ),
             info: (
               <TownPracticalInfoPanel
