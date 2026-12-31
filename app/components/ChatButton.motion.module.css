@@ -1,0 +1,47 @@
+/* Decorative motion only: the original 56px launcher and its position do not animate. */
+.mark {
+  transform-origin: center;
+}
+
+.haze {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle, hsl(var(--primary) / .24), transparent 68%);
+}
+
+.launcher[data-ghost-idle='true'] .mark {
+  animation: ghost-breath 9s ease-in-out infinite;
+}
+.launcher[data-ghost-idle='true'] .haze {
+  animation: ghost-haze 9s ease-in-out infinite;
+}
+
+/* Brief active phase surrounded by deliberate stillness. */
+@keyframes ghost-breath {
+  0%, 28%, 74%, 100% { transform: none; }
+  43% { transform: translateY(-.55px) scale(1.035); }
+  52% { transform: translateY(-1px) scale(1.065); }
+  63% { transform: translateY(-.35px) scale(1.025); }
+}
+@keyframes ghost-haze {
+  0%, 28%, 74%, 100% { opacity: 0; transform: scale(.92); }
+  52% { opacity: .7; transform: scale(1.05); }
+}
+
+.launcher:is(:focus-visible, :active) .mark,
+.launcher:is(:focus-visible, :active) .haze,
+.launcher[data-ghost-paused='true'] .mark,
+.launcher[data-ghost-paused='true'] .haze {
+  animation: none;
+}
+
+@media (hover: hover) {
+  .launcher:hover .mark, .launcher:hover .haze { animation: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launcher .mark, .launcher .haze { animation: none !important; }
+}

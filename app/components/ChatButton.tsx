@@ -14,6 +14,7 @@ import {
   type GuideBounds, type GuidePoint, type GuidePosition
 } from "@/app/lib/ghost-guide";
 import { useGhostGuidePage } from "./GhostGuideContext";
+import styles from "./ChatButton.motion.module.css";
 
 type ChatButtonProps = { variant?: "ghost" | "ship"; label?: string };
 type Drag = { pointerId: number; startX: number; startY: number; origin: GuidePoint; moved: boolean };
@@ -132,6 +133,30 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
       window.visualViewport?.removeEventListener("scroll", measure);
     };
   }, [mounted, pathname]);
+
+  // Decorative effects stop during scrolling and when the tab is hidden. No
+  // per-frame JavaScript, layout animation, hitbox changes or pointer updates.
+  useEffect(() => {
+    if (!mounted || reduce) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let scrolling = false;
+    const sync = () => {
+      if (btnRef.current) btnRef.current.dataset.ghostPaused = String(scrolling || document.visibilityState !== 'visible');
+    };
+    const onScroll = () => {
+      if (!scrolling) { scrolling = true; sync(); }
+      clearTimeout(timer);
+      timer = setTimeout(() => { scrolling = false; sync(); }, 450);
+    };
+    sync();
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll, true);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [mounted, reduce]);
 
   useEffect(() => {
     if (!mounted || reduce || greeted.current || pathname.endsWith('/mapa')) return;
@@ -280,6 +305,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
         ref={btnRef}
         type="button"
         data-ghost-guide-trigger
+        data-ghost-idle={!reduce && !dragging && !open && !pathname.endsWith("/mapa")}
         aria-label={label || t("buttonLabel")}
         aria-describedby="ghost-guide-position-help"
         aria-controls={open ? "quick-contact-panel" : undefined}
@@ -303,7 +329,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
             text-primary bg-card
             outline-none transition-colors hover:border-primary/60 hover:bg-muted
             focus-visible:ring-4 focus-visible:ring-[hsl(var(--primary)/0.35)] motion-reduce:transition-none
-            touch-none select-none ${dragging ? 'cursor-grabbing' : 'cursor-grab'}
+            ${styles.launcher} touch-none select-none ${dragging ? 'cursor-grabbing' : 'cursor-grab'}
           `}
         style={{
             position: "fixed",
@@ -314,7 +340,8 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
         whileTap={reduce || dragging ? {} : { scale: 0.98 }}
       >
         <span aria-hidden="true" className="pointer-events-none absolute inset-1 rounded-full border border-primary/15" />
-        {variant === "ship" ? <Ship aria-hidden="true" className="relative h-6 w-6" strokeWidth={1.8} /> : <Ghost aria-hidden="true" className="relative h-6 w-6" strokeWidth={1.8} />}
+        <span aria-hidden="true" className={styles.haze} data-ghost-haze />
+        {variant === "ship" ? <Ship aria-hidden="true" className={`relative h-6 w-6 ${styles.mark}`} strokeWidth={1.8} /> : <Ghost aria-hidden="true" className={`relative h-6 w-6 ${styles.mark}`} strokeWidth={1.8} />}
       </motion.button>
       <AnimatePresence>
         {greeting && !open && !dragging && !reduce && greetingPlacement && (
