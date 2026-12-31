@@ -3,6 +3,13 @@
 import { createServer } from "node:http";
 import { mapPlaces, inactiveMapPlace } from "./fixtures/map-places.mjs";
 
+const guideFixture = process.env.NF_QA_GHOST_DETAIL === '1';
+// Synthetic test data only; prices and schedules are not live commercial quotes.
+const town = { id:'qa-town-sp', slug:'san-pedro', title:'San Pedro La Laguna', summary:'QA only', cover_image:'/images/placeholder.svg', wifi_rating:0, rating:0, vibe:'', highlights:[], full_description:'QA only', weather:{}, activities:[], transport_schedule:[], services:{atms:[],essentials:[]}, guides:[], is_active:true, sort_order:1 };
+const variantFixtures = [
+  {id:'catalog-pana-flores-first',origin:'Panajachel (Atitlán)',destination:'Flores',price:950,schedule:['06:00 → 19:00 [QA]'],duration:'QA',image:'',type:'shared'},
+  {id:'catalog-pana-flores-luxury',origin:'Panajachel (Atitlán)',destination:'Flores',price:1050,schedule:['07:00 → 20:00 [QA]'],duration:'QA',image:'',type:'shared'}
+];
 const port = Number(process.env.NF_QA_SUPABASE_PORT || 3101);
 const server = createServer((request, response) => {
   const url = new URL(request.url || "/", "http://127.0.0.1");
@@ -16,7 +23,9 @@ const server = createServer((request, response) => {
     id: "san-pedro-lanquin-night", origin: "San Pedro La Laguna", destination: "Lanquín (Semuc Champey)",
     price: 545, schedule: ["20:00 → 06:30 (día siguiente)"], duration: "10.5 horas", image: "", type: "shared",
     description: "Diario. Salida Talanquera, sin recogida de hotel. Paso por Antigua sin cambio de unidad; llegada al estacionamiento de buses."
-  }]);
+  }, ...(guideFixture ? variantFixtures : [])]);
+  if (guideFixture && url.pathname === '/rest/v1/towns') return send(200, url.searchParams.get('slug') === 'eq.san-pedro' ? [town] : []);
+  if (guideFixture && ['/rest/v1/tours','/rest/v1/guides'].includes(url.pathname)) return send(200,[]);
   if (url.pathname !== "/rest/v1/places") return send(404, { code: "PGRST205", message: "This table is not part of the read-only QA fixture" });
   const rows = [...mapPlaces, inactiveMapPlace];
   const active = url.searchParams.get("is_active");

@@ -1359,6 +1359,17 @@
             "positionHelp": "Usa las flechas para mover el botón, Inicio para devolverlo a su posición original, o pulsa Intro para abrir la guía.",
             "reset": "Restablecer posición",
             "chatTeam": "Hablar por WhatsApp",
+            "detail": {
+                "routeSchedule": "Horario publicado: {schedule}. Confirmá el cupo para tu fecha.",
+                "routeMultiple": "Hay varias opciones publicadas. Elegí el servicio y horario que te convengan antes de solicitar disponibilidad.",
+                "routeCheck": "Revisá los horarios publicados y confirmá la disponibilidad antes de pagar.",
+                "routeAction": "Ver horarios y solicitar cupo",
+                "routeMessage": "Hola Nómada Fantasma, me gustaría consultar disponibilidad para {name}.",
+                "townConnection": "Conexión orientativa: {connection}. Confirmá los detalles antes de salir.",
+                "townCheck": "Consultá cómo llegar y coordiná el regreso antes de salir.",
+                "townAction": "Ubicar este pueblo en el mapa",
+                "townMessage": "Hola Nómada Fantasma, ¿me ayudan a organizar una visita a {name}?"
+            },
             "help": {
                 "home": {
                     "title": "¿Listo para explorar más allá?",

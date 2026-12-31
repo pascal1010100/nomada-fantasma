@@ -10,9 +10,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { CONTACT_INFO } from "@/app/lib/constants";
 import {
   DEFAULT_GHOST_POSITION, GHOST_SIZE,
-  guideHelp, guideNudgePlacement, guidePanelPlacement, hasDragged, pointFromPosition, positionFromPoint,
+  currentGuidePage, guideHelp, guideNudgePlacement, guidePanelPlacement, hasDragged, pointFromPosition, positionFromPoint,
   type GuideBounds, type GuidePoint, type GuidePosition
 } from "@/app/lib/ghost-guide";
+import { useGhostGuidePage } from "./GhostGuideContext";
 
 type ChatButtonProps = { variant?: "ghost" | "ship"; label?: string };
 type Drag = { pointerId: number; startX: number; startY: number; origin: GuidePoint; moved: boolean };
@@ -53,6 +54,20 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const locale = useLocale();
   const pathname = usePathname() ?? '';
   const guide = guideHelp(pathname, locale);
+  const pageData = currentGuidePage(pathname, useGhostGuidePage());
+  const title = pageData?.name ?? t(`guide.help.${guide.context}.title`);
+  const tip = pageData?.kind === 'route'
+    ? pageData.schedule ? t('guide.detail.routeSchedule', { schedule: pageData.schedule }) : pageData.variants > 1 || pageData.departures > 1 ? t('guide.detail.routeMultiple') : t('guide.detail.routeCheck')
+    : pageData?.kind === 'town'
+      ? pageData.connection ? t('guide.detail.townConnection', { connection: pageData.connection }) : t('guide.detail.townCheck')
+      : t(`guide.help.${guide.context}.tip`);
+  const detailAction = pageData?.kind === 'route'
+    ? { href: `${pageData.pathname}#route-options`, label: t('guide.detail.routeAction') }
+    : pageData?.kind === 'town'
+      ? { href: `/${locale}/mapa?town=${encodeURIComponent(pageData.townSlug)}`, label: t('guide.detail.townAction') }
+      : null;
+  const message = pageData?.kind === 'route' ? t('guide.detail.routeMessage', { name: pageData.name })
+    : pageData?.kind === 'town' ? t('guide.detail.townMessage', { name: pageData.name }) : t(`guide.help.${guide.context}.message`);
   const [openedPath, setOpenedPath] = useState<string | null>(null);
   const [position, setPosition] = useState<GuidePosition>(DEFAULT_GHOST_POSITION);
   const moved = position.x !== 1 || position.y !== 1;
@@ -175,7 +190,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (!btnRef.current?.contains(document.activeElement) && !panelRef.current?.contains(document.activeElement)) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
       event.preventDefault();
       setOpenedPath(null);
       btnRef.current?.focus();
@@ -190,15 +205,8 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     };
   }, [open]);
 
-  const whatsappHref = useMemo(() => {
-    return `${CONTACT_INFO.whatsappLink}?text=${encodeURIComponent(t(`guide.help.${guide.context}.message`))}`;
-  }, [guide.context, t]);
-
-  const emailHref = useMemo(() => {
-    const subject = t(`guide.help.${guide.context}.title`);
-    const body = t(`guide.help.${guide.context}.message`);
-    return `mailto:${CONTACT_INFO.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  }, [guide.context, t]);
+  const whatsappHref = useMemo(() => `${CONTACT_INFO.whatsappLink}?text=${encodeURIComponent(message)}`, [message]);
+  const emailHref = useMemo(() => `mailto:${CONTACT_INFO.email}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(message)}`, [title, message]);
 
   const applyPosition = (next: GuidePosition) => {
     previousPosition.current = next;
@@ -346,10 +354,14 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
             </div>
             <div className="px-3.5 pb-3">
               <div className="rounded-xl border border-primary/15 bg-primary/5 p-3">
-                <p className="text-sm font-semibold leading-snug text-foreground">{t(`guide.help.${guide.context}.title`)}</p>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t(`guide.help.${guide.context}.tip`)}</p>
+                <p className="text-sm font-semibold leading-snug text-foreground">{title}</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{tip}</p>
               </div>
-              {guide.action.kind === 'answer' ? (
+              {detailAction ? (
+                <Link href={detailAction.href} onClick={() => close(false)} className="mt-1 flex min-h-11 items-center justify-between gap-2 rounded-lg border-b border-border/75 px-1 text-sm font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  {detailAction.label}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                </Link>
+              ) : guide.action.kind === 'answer' ? (
                 <details className="group mt-1 rounded-lg border-b border-border/75">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-sm font-medium text-foreground hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
                     {t(`guide.help.${guide.context}.action`)}<ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />

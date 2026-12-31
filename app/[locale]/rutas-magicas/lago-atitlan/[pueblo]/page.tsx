@@ -17,6 +17,8 @@ import TownDiscoverPanel from '../../components/TownDiscoverPanel';
 import TownPracticalInfoPanel from '../../components/TownPracticalInfoPanel';
 import { buildLocalizedTownPageViewModel } from '../../lib/townPageViewModel';
 import { getCanonicalTownSlug } from '../../lib/townSlugs';
+import { GhostGuidePageRegistration } from '@/app/components/GhostGuideContext';
+import { townGuideData } from '@/app/lib/ghost-guide';
 
 const readTown = cache(getTownBySlugFromDB);
 export async function generateMetadata({params}:{params:Promise<{pueblo:string;locale:string}>}):Promise<Metadata>{
@@ -54,6 +56,7 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
 
   return (
     <div className="min-h-screen bg-background pb-16 text-foreground">
+      <GhostGuidePageRegistration data={townGuideData(`/${locale}/rutas-magicas/lago-atitlan/${slug}`, viewModel.localizedTitle, slug, viewModel.localizedTransportSchedule)} />
       <section aria-labelledby="nf-town-title" className="relative isolate flex min-h-[440px] overflow-hidden bg-[#101923] text-white sm:min-h-[600px]">
         <Image src={town.cover_image?.trim() || "/images/placeholder.svg"} alt="" fill priority sizes="100vw" className="object-cover object-center" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#08131f] via-[#08131f]/25 to-[#08131f]/65" />

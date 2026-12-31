@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_GHOST_POSITION, GHOST_SIZE, guideHelp, guideNudgePlacement, guidePanelPlacement, hasDragged, normalizeGhostPosition, pointFromPosition, positionFromPoint } from './ghost-guide';
+import { DEFAULT_GHOST_POSITION, GHOST_SIZE, currentGuidePage, guideHelp, guideNudgePlacement, guidePanelPlacement, hasDragged, normalizeGhostPosition, pointFromPosition, positionFromPoint, routeGuideData, townGuideData } from './ghost-guide';
 
 describe('Ghost guide position', () => {
   const bounds = { left: 12, top: 76, right: 378, bottom: 832 };
@@ -60,5 +60,22 @@ describe('Ghost guide contextual help', () => {
     expect(guideHelp('/es/rutas-magicas/lago-atitlan/san-pedro/tours/example', 'es').context).toBe('tour');
     expect(guideHelp('/es/rutas-magicas/lago-atitlan/san-pedro', 'es').context).toBe('destinations');
     expect(guideHelp('/en/contacto', 'en').context).toBe('contact');
+  });
+});
+
+describe('Public page-specific facts', () => {
+  it('keeps the complete published schedule only when there is a single concise departure', () => {
+    expect(routeGuideData('/es/shuttles/route','A → B',[['20:00 → 06:30 (día siguiente)']])).toEqual({kind:'route',pathname:'/es/shuttles/route',name:'A → B',variants:1,departures:1,schedule:'20:00 → 06:30 (día siguiente)'});
+    expect(routeGuideData('/en/shuttles/route','A → B',[['First'],['Luxury']])).toMatchObject({variants:2,departures:2,schedule:null});
+    expect(routeGuideData('/en/shuttles/route','A → B',[['One','Two']])).toMatchObject({variants:1,departures:2,schedule:null});
+    expect(routeGuideData('/en/shuttles/route','A → B',[['x'.repeat(101)]])).toMatchObject({schedule:null});
+  });
+  it('uses only a public town connection name and suppresses stale page data', () => {
+    const data = townGuideData('/es/rutas-magicas/lago-atitlan/san-pedro','San Pedro','san-pedro',[{route:'Lanchas a Panajachel'}]);
+    expect(data).toMatchObject({name:'San Pedro',townSlug:'san-pedro',connection:'Lanchas a Panajachel'});
+    expect(currentGuidePage(data.pathname,data)).toBe(data);
+    expect(currentGuidePage('/es/shuttles',data)).toBeNull();
+    expect(currentGuidePage('/en/rutas-magicas/lago-atitlan/san-pedro',data)).toBeNull();
+    expect(townGuideData('/es/town','Town','town',[])).toMatchObject({connection:null});
   });
 });

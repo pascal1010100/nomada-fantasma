@@ -95,3 +95,23 @@ export function guideHelp(pathname: string, locale: string): GuideHelp {
     if (path === '/contacto' || path === '/sobre-nosotros' || path.startsWith('/reservas') || path.startsWith('/reservar')) return answer('contact');
     return answer('home');
 }
+
+export type GhostGuidePageData =
+  | { kind: 'route'; pathname: string; name: string; schedule: string | null; variants: number; departures: number }
+  | { kind: 'town'; pathname: string; name: string; townSlug: string; connection: string | null };
+
+/** Compact facts already rendered by the page. Do not abbreviate a schedule in a way that loses limitations. */
+export function routeGuideData(pathname: string, name: string, schedules: string[][]): GhostGuidePageData {
+  const departures = schedules.flatMap(entries => entries.map(entry => entry.trim()).filter(Boolean));
+  return { kind: 'route', pathname, name, variants: schedules.length, departures: departures.length,
+    schedule: schedules.length === 1 && departures.length === 1 && departures[0].length <= 100 ? departures[0] : null };
+}
+
+export function townGuideData(pathname: string, name: string, townSlug: string, connections: { route: string }[]): GhostGuidePageData {
+  const connection = connections.map(item => item.route.trim()).find(route => route.length > 0 && route.length <= 90);
+  return { kind: 'town', pathname, name, townSlug, connection: connection ?? null };
+}
+
+export function currentGuidePage(pathname: string, data: GhostGuidePageData | null) {
+  return data?.pathname === pathname.replace(/\/$/, '') ? data : null;
+}

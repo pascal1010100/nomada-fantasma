@@ -4,6 +4,7 @@ import "../globals.css";
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "@/app/providers/theme-provider";
 import ChatButton from "../components/ChatButton";
+import { GhostGuideProvider } from "../components/GhostGuideContext";
 import Navbar from "../components/layout/Navbar";
 import LocaleShell from "../components/layout/LocaleShell";
 import Footer from "../components/layout/Footer";
@@ -97,9 +98,11 @@ export default async function LocaleLayout({
       >
         <NextIntlClientProvider locale={locale} messages={clientMessages}>
           <ThemeProvider>
+            <GhostGuideProvider>
             <LocaleShell navbar={<Navbar />} footer={<Footer locale={locale} />} chat={<ChatButton />}>
               {children}
             </LocaleShell>
+            </GhostGuideProvider>
           </ThemeProvider>
         </NextIntlClientProvider>
         {process.env.VERCEL_ENV === "production" && <Analytics />}

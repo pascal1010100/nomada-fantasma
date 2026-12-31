@@ -20,11 +20,12 @@ const inBounds = async (locator, width, height) => {
   return box;
 };
 try {
-  for (const width of [320, 390, 430, 1440]) {
-    const height = width < 500 ? 812 : 900;
+  for (const width of [320, 390, 430, 768, 844, 1440]) {
+    const height = width === 844 ? 390 : width === 768 ? 1024 : width < 500 ? 812 : 900;
+    const touch = width < 1000;
     for (const locale of ['es', 'en']) {
       for (const theme of ['dark', 'light']) {
-        const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, reducedMotion: 'reduce', hasTouch: width < 500, isMobile: width < 500 });
+        const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, reducedMotion: 'reduce', hasTouch: touch, isMobile: touch });
         try {
           await context.addInitScript(value => { localStorage.setItem('nf-theme', value); }, theme);
           await context.route('**/*', route => {
@@ -47,15 +48,15 @@ try {
           assert.equal(await panel.locator('details[open]').count(),1);
           assert.match(await panel.locator('details').innerText(), locale === 'es' ? /equipaje especial/ : /special luggage/);
           await panel.locator('summary').click();
-          if ((width === 390 || width === 430 || width === 1440) && locale === 'es') {
+          if ((width === 390 || width === 430 || width === 768 || width === 844 || width === 1440) && locale === 'es') {
             await page.screenshot({path:output+'/' + width + '-' + theme + '.png'});
             await trigger.screenshot({path:output+'/launcher-' + width + '-' + theme + '.png'});
           }
           await close(page, trigger);
           // Touch pointer sequence on phones; real mouse drag on desktop.
-          const finishX = width < 500 ? 43 : 160;
+          const finishX = touch ? 43 : 160;
           const finishY = 280;
-          if (width < 500) {
+          if (touch) {
             const cdp = await context.newCDPSession(page);
             await cdp.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x:initial.x+28,y:initial.y+28}]});
             await cdp.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:[{x:finishX,y:finishY}]});

@@ -1359,6 +1359,17 @@
             "positionHelp": "Use the arrow keys to move the button, Home to reset its position, or press Enter to open the guide.",
             "reset": "Reset position",
             "chatTeam": "Chat on WhatsApp",
+            "detail": {
+                "routeSchedule": "Published schedule: {schedule}. Check availability for your date.",
+                "routeMultiple": "Several options are published. Choose the service and departure that suit you before requesting availability.",
+                "routeCheck": "Review the published schedules and confirm availability before paying.",
+                "routeAction": "See schedules and request a seat",
+                "routeMessage": "Hi Nomada Fantasma, I would like to check availability for {name}.",
+                "townConnection": "Suggested connection: {connection}. Confirm the details before setting off.",
+                "townCheck": "Check how to get there and arrange your return before setting off.",
+                "townAction": "Find this village on the map",
+                "townMessage": "Hi Nomada Fantasma, could you help me plan a visit to {name}?"
+            },
             "help": {
                 "home": {
                     "title": "Ready to explore beyond?",
