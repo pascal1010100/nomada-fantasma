@@ -1375,8 +1375,27 @@
             },
             "search": {
                 "label": "Search published trips and places",
-                "placeholder": "Try: Panajachel, scuba…",
+                "placeholder": "Find a trip or place…",
                 "clear": "Clear search",
+                "suggested": "Explore next",
+                "group": {
+                    "adventure": "Adventure and nature",
+                    "activities": "Culture and activities",
+                    "journeys": "Travel and destinations"
+                },
+                "interest": {
+                    "sunrise": "Sunrise",
+                    "horseback": "Horse riding",
+                    "diving": "Diving",
+                    "nature": "Nature",
+                    "culture": "Culture",
+                    "food": "Food",
+                    "wellness": "Wellness",
+                    "other": "Experiences",
+                    "shuttles": "Shuttles",
+                    "villages": "Villages"
+                },
+                "illustrative": "Illustrative image",
                 "loading": "Loading published options…",
                 "matches": "{count, plural, one {# option found} other {# options found}}",
                 "empty": "No matches. Try another place or activity.",
@@ -1390,7 +1409,7 @@
                 }
             },
             "explore": {
-                "start": "Search or explore",
+                "start": "More travel ideas",
                 "question": "What would you like to explore?",
                 "chooseHint": "Choose an idea and discover real options.",
                 "interest": {

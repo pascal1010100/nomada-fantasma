@@ -38,15 +38,16 @@ describe('Ghost guide position', () => {
   it('anchors the panel away from the trigger and clamps all edges at phone and desktop widths', () => {
     for (const width of [320, 390, 430, 1440]) {
       const b = { left: 12, top: 76, right: width - 12, bottom: 800 };
-      for (const position of [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }, { x: 1, y: 1 }]) {
+      for (const mode of ['help','map','search','browse','discovery'] as const) for (const position of [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }, { x: 1, y: 1 }]) {
         const point = pointFromPosition(position, b);
-        const panel = guidePanelPlacement(point, b, 812);
+        const panel = guidePanelPlacement(point, b, 812, mode);
         expect(panel.left).toBeGreaterThanOrEqual(b.left);
         expect(panel.left + panel.width).toBeLessThanOrEqual(b.right);
         expect(panel.maxHeight).toBeGreaterThan(0);
         const top = panel.top ?? 812 - panel.bottom! - panel.maxHeight;
         expect(top).toBeGreaterThanOrEqual(b.top);
         expect(top + panel.maxHeight).toBeLessThanOrEqual(b.bottom);
+        expect(panel.left+panel.width<=point.left || panel.left>=point.left+56 || top+panel.maxHeight<=point.top || top>=point.top+56).toBe(true);
       }
     }
   });

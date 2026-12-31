@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, type Variants } from "framer-motion";
-import { ArrowLeft, ArrowUpRight, ChevronDown, Compass, Ghost, Mail, MessageCircle, RotateCcw, Ship, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Compass, Ghost, Mail, MessageCircle, RotateCcw, Ship, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -15,7 +15,8 @@ import {
 } from "@/app/lib/ghost-guide";
 import { useGhostGuidePage } from "./GhostGuideContext";
 import MapQuickFilters from "@/app/[locale]/mapa/components/MapQuickFilters";
-import GhostExplore, { type ExploreView } from "./GhostExplore";
+import GhostSearch from "./GhostSearch";
+import { quickGhostSuggestion } from "@/app/lib/ghost-recommendations";
 import styles from "./ChatButton.motion.module.css";
 
 type ChatButtonProps = { variant?: "ghost" | "ship"; label?: string };
@@ -66,7 +67,8 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const guide = guideHelp(pathname, locale);
   const currentPage = currentGuidePage(pathname, useGhostGuidePage());
   const pageData = currentPage?.kind === "catalog" ? null : currentPage;
-  const [exploreView, setExploreView] = useState<ExploreView>("help");
+  const quickSuggestion = quickGhostSuggestion(guide.context, locale, currentPage);
+  const [searchEngaged, setSearchEngaged] = useState(false);
   const title = pageData?.name ?? t(`guide.help.${guide.context}.title`);
   const tip = pageData?.kind === 'route'
     ? pageData.schedule ? t('guide.detail.routeSchedule', { schedule: pageData.schedule }) : pageData.variants > 1 || pageData.departures > 1 ? t('guide.detail.routeMultiple') : t('guide.detail.routeCheck')
@@ -80,7 +82,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
       : pageData?.kind === 'tour' ? { href: pageData.pathname+'#tour-reservation', label: t('guide.detail.tourAction') } : null;
   const contextualMessage = pageData?.kind === 'route' ? t('guide.detail.routeMessage', { name: pageData.name })
     : pageData?.kind === 'town' ? t('guide.detail.townMessage', { name: pageData.name }) : pageData?.kind === 'tour' ? t('guide.detail.tourMessage',{name:pageData.name}) : t(`guide.help.${guide.context}.message`);
-  const message = exploreView !== "help" && exploreView !== "choose" ? t("guide.explore.inquiry", { interest: t(`guide.explore.interest.${exploreView}`) }) : contextualMessage;
+  const message = contextualMessage;
   const [openedPath, setOpenedPath] = useState<string | null>(null);
   const [position, setPosition] = useState<GuidePosition>(DEFAULT_GHOST_POSITION);
   const moved = position.x !== 1 || position.y !== 1;
@@ -104,7 +106,8 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const open = openedPath === pathname;
   const point = layout ? pointFromPosition(position, layout.bounds) : null;
   const defaultPoint = layout ? pointFromPosition(DEFAULT_GHOST_POSITION, layout.bounds) : null;
-  const placement = point && layout ? guidePanelPlacement(point, layout.bounds, layout.viewportHeight) : null;
+  const panelMode = searchEngaged ? "search" : guide.context === "map" ? "map" : guide.context==="home" ? "discovery" : "help";
+  const placement = point && layout ? guidePanelPlacement(point, layout.bounds, layout.viewportHeight, panelMode) : null;
   const greetingPlacement = point && layout ? guideNudgePlacement(point, layout.bounds) : null;
 
   const dismissGreeting = () => {
@@ -233,7 +236,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
       setOpenedPath(null);
       btnRef.current?.focus();
     };
-    const frame = requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>("summary, a[href]")?.focus({ preventScroll: true }));
+    const frame = requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>("[data-ghost-panel-heading]")?.focus({ preventScroll: true }));
     document.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
     return () => {
@@ -307,17 +310,6 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     }
   };
 
-  const changeExploreView = (next: ExploreView) => {
-    setExploreView(next);
-    requestAnimationFrame(() => {
-      const panel = panelRef.current;
-      if (!panel) return;
-      const body = panel.querySelector<HTMLElement>("[data-ghost-panel-body]");
-      if (body) body.scrollTop = 0;
-      panel.querySelector<HTMLElement>(next === "help" ? "[data-ghost-explore-start]" : "[data-ghost-explore-heading]")?.focus({preventScroll:true});
-    });
-  };
-
   const close = (restoreFocus = true) => {
     setOpenedPath(null);
     if (restoreFocus) btnRef.current?.focus({ preventScroll: true });
@@ -347,7 +339,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
         onClick={event => {
           if (suppressClick.current && event.detail !== 0) { suppressClick.current = false; return; }
           dismissGreeting();
-          if (!open) setExploreView("help");
+          if (!open) setSearchEngaged(false);
           setOpenedPath(open ? null : pathname);
         }}
         className={`
@@ -396,6 +388,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
           <motion.div
             ref={panelRef}
             id="quick-contact-panel"
+            data-ghost-panel-mode={panelMode}
             role="region"
             aria-label={t("guide.menuLabel")}
             initial={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.96 }}
@@ -406,17 +399,17 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
             className="fixed z-40 flex flex-col overflow-hidden overscroll-contain rounded-2xl border border-border bg-card text-card-foreground shadow-[0_18px_48px_-16px_rgba(0,0,0,0.48)]"
           >
             <div className="flex shrink-0 items-center gap-2 px-3.5 pt-2.5">
-              {exploreView === "help" ? <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-primary" /> : <button type="button" onClick={() => changeExploreView(exploreView === "choose" ? "help" : "choose")} aria-label={t("guide.explore.back")} className="-ml-1 grid h-11 w-8 shrink-0 place-items-center rounded-lg text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><ArrowLeft aria-hidden="true" className="h-4 w-4" /></button>}
-              <h2 className="min-w-0 flex-1 text-sm font-semibold tracking-tight text-foreground">{t("guide.title")}</h2>
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-primary" />
+              <h2 data-ghost-panel-heading tabIndex={-1} className="min-w-0 flex-1 text-sm font-semibold outline-none tracking-tight text-foreground">{t("guide.title")}</h2>
               {moved && <button type="button" aria-label={t("guide.reset")} title={t("guide.reset")} onClick={() => applyPosition(DEFAULT_GHOST_POSITION)} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><RotateCcw aria-hidden className="h-4 w-4" /></button>}
               <button type="button" onClick={() => close()} aria-label={t("guide.close")} className="-mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X aria-hidden className="h-4 w-4" /></button>
             </div>
             <div data-ghost-panel-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-2">
-              {exploreView === "help" ? <>
-              <div className="rounded-xl border border-primary/15 bg-primary/5 p-3">
+              <GhostSearch onNavigate={() => close(false)} onEngagementChange={setSearchEngaged} reduced={reduce} choicesFirst={guide.context==="home"}>
+              {guide.context!=="home" && <div data-ghost-context-tip className="px-0.5 pb-1">
                 <p className="text-sm font-semibold leading-snug text-foreground">{title}</p>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{tip}</p>
-              </div>
+                {guide.action.kind !== "mapFilters" && <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{tip}</p>}
+              </div>}
               {guide.action.kind === "mapFilters" ? <MapQuickFilters surface="ghost" /> : detailAction ? (
                 <Link href={detailAction.href} onClick={() => close(false)} className="mt-1 flex min-h-11 items-center justify-between gap-2 rounded-lg border-b border-border/75 px-1 text-sm font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                   {detailAction.label}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -433,10 +426,10 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
                   {t(`guide.help.${guide.context}.action`)}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                 </Link>
               )}
-              <button type="button" data-ghost-explore-start onClick={() => changeExploreView("choose")} className="mt-2 flex min-h-11 w-full items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-2 text-left text-sm font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none">
-                <Compass aria-hidden="true" className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1">{t("guide.explore.start")}</span><ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0"/>
-              </button>
-              </> : <GhostExplore view={exploreView} locale={locale} page={currentPage} reduced={reduce} onChoose={changeExploreView} onNavigate={() => close(false)} />}
+              {quickSuggestion && <Link href={quickSuggestion.href} onClick={() => close(false)} data-ghost-direct-suggestion className="mt-1 flex min-h-11 items-center gap-2 rounded-lg bg-background/60 px-2 text-left text-xs text-foreground hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none">
+                <Compass aria-hidden="true" className="h-4 w-4 shrink-0 text-primary"/><span className="min-w-0 flex-1"><span className="block text-[10px] font-medium text-muted-foreground">{t("guide.search.suggested")}</span><span className="block font-semibold leading-tight">{quickSuggestion.title}</span></span><ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 text-primary"/>
+              </Link>}
+              </GhostSearch>
             </div>
               <div className="flex shrink-0 items-center gap-2 border-t border-border/50 bg-card px-3.5 pb-3 pt-2">
                 <a href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => close()} className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-2 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">

@@ -41,8 +41,9 @@ try {
           const panel = page.locator('#quick-contact-panel');
           await panel.waitFor();
           await inBounds(panel, width, height);
-          assert.equal(await panel.locator('a').count(), 2);
-          assert((await panel.boundingBox()).width <= 300);
+          assert.equal(await panel.locator('a[href^="https://wa.me"],a[href^="mailto:"]').count(), 2);
+          assert(await panel.locator('[data-ghost-search]').isVisible());
+          assert((await panel.boundingBox()).width <= 320);
           assert.match(await panel.innerText(), locale === 'es' ? /Antes de pagar/ : /Before you pay/);
           await panel.locator('summary').click();
           assert.equal(await panel.locator('details[open]').count(),1);
