@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { AnimatePresence, motion, useMotionValue, useReducedMotion } from "framer-motion";
-import { ArrowUpRight, ChevronDown, Ghost, Mail, MessageCircle, RotateCcw, Ship, X } from "lucide-react";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, type Variants } from "framer-motion";
+import { ArrowLeft, ArrowUpRight, ChevronDown, Compass, Ghost, Mail, MessageCircle, RotateCcw, Ship, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -14,6 +14,8 @@ import {
   type GuideBounds, type GuidePoint, type GuidePosition
 } from "@/app/lib/ghost-guide";
 import { useGhostGuidePage } from "./GhostGuideContext";
+import MapQuickFilters from "@/app/[locale]/mapa/components/MapQuickFilters";
+import GhostExplore, { type ExploreView } from "./GhostExplore";
 import styles from "./ChatButton.motion.module.css";
 
 type ChatButtonProps = { variant?: "ghost" | "ship"; label?: string };
@@ -24,6 +26,13 @@ const subscribeHydration = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
 const NUDGE_KEY = "nf-ghost-greeting-seen-v1";
+// Spring feedback acts on the 24px mark only. Pointer motion never uses it.
+const markFeedback = {
+  rest: { scale: 1, y: 0, transition: { type: 'spring', stiffness: 540, damping: 34, mass: 0.62 } },
+  pressed: { scale: 0.94, y: 0.25, transition: { type: 'spring', stiffness: 540, damping: 34, mass: 0.62 } },
+  approach: { scale: [null, 1.10, 1], y: [null, -1, 0], transition: { duration: 0.44, times: [0, 0.42, 1], ease: [0.22, 1, 0.36, 1] } },
+  reduced: { scale: 1, y: 0, transition: { duration: 0 } },
+} satisfies Variants;
 const CONSENT_SELECTOR = 'aside[aria-label="Preferencias de medición"],aside[aria-label="Analytics preferences"]';
 
 function currentLayout(probe: HTMLElement | null): Layout {
@@ -55,7 +64,9 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const locale = useLocale();
   const pathname = usePathname() ?? '';
   const guide = guideHelp(pathname, locale);
-  const pageData = currentGuidePage(pathname, useGhostGuidePage());
+  const currentPage = currentGuidePage(pathname, useGhostGuidePage());
+  const pageData = currentPage?.kind === "catalog" ? null : currentPage;
+  const [exploreView, setExploreView] = useState<ExploreView>("help");
   const title = pageData?.name ?? t(`guide.help.${guide.context}.title`);
   const tip = pageData?.kind === 'route'
     ? pageData.schedule ? t('guide.detail.routeSchedule', { schedule: pageData.schedule }) : pageData.variants > 1 || pageData.departures > 1 ? t('guide.detail.routeMultiple') : t('guide.detail.routeCheck')
@@ -67,13 +78,15 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     : pageData?.kind === 'town'
       ? { href: `/${locale}/mapa?town=${encodeURIComponent(pageData.townSlug)}`, label: t('guide.detail.townAction') }
       : null;
-  const message = pageData?.kind === 'route' ? t('guide.detail.routeMessage', { name: pageData.name })
+  const contextualMessage = pageData?.kind === 'route' ? t('guide.detail.routeMessage', { name: pageData.name })
     : pageData?.kind === 'town' ? t('guide.detail.townMessage', { name: pageData.name }) : t(`guide.help.${guide.context}.message`);
+  const message = exploreView !== "help" && exploreView !== "choose" ? t("guide.explore.inquiry", { interest: t(`guide.explore.interest.${exploreView}`) }) : contextualMessage;
   const [openedPath, setOpenedPath] = useState<string | null>(null);
   const [position, setPosition] = useState<GuidePosition>(DEFAULT_GHOST_POSITION);
   const moved = position.x !== 1 || position.y !== 1;
   const [layout, setLayout] = useState<Layout | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const [greeting, setGreeting] = useState(false);
   const mounted = useSyncExternalStore(subscribeHydration, getClientSnapshot, getServerSnapshot);
   const reduce = useReducedMotion();
@@ -241,6 +254,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (!event.isPrimary || event.button !== 0 || !layout || !defaultPoint) return;
     suppressClick.current = false;
+    setPressed(true);
     liveX.stop();
     liveY.stop();
     dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, origin: { left: defaultPoint.left + liveX.get(), top: defaultPoint.top + liveY.get() }, moved: false };
@@ -254,6 +268,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     if (!drag.moved) {
       drag.moved = true;
       suppressClick.current = true;
+      setPressed(false);
       setDragging(true);
       setOpenedPath(null);
     }
@@ -269,6 +284,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
+    setPressed(false);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     if (!drag.moved || !layout) return;
     setDragging(false);
@@ -291,6 +307,17 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     }
   };
 
+  const changeExploreView = (next: ExploreView) => {
+    setExploreView(next);
+    requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const body = panel.querySelector<HTMLElement>("[data-ghost-panel-body]");
+      if (body) body.scrollTop = 0;
+      panel.querySelector<HTMLElement>(next === "help" ? "[data-ghost-explore-start]" : "[data-ghost-explore-heading]")?.focus({preventScroll:true});
+    });
+  };
+
   const close = (restoreFocus = true) => {
     setOpenedPath(null);
     if (restoreFocus) btnRef.current?.focus({ preventScroll: true });
@@ -305,7 +332,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
         ref={btnRef}
         type="button"
         data-ghost-guide-trigger
-        data-ghost-idle={!reduce && !dragging && !open && !pathname.endsWith("/mapa")}
+        data-ghost-idle={!reduce && !pressed && !dragging && !open && !pathname.endsWith("/mapa")}
         aria-label={label || t("buttonLabel")}
         aria-describedby="ghost-guide-position-help"
         aria-controls={open ? "quick-contact-panel" : undefined}
@@ -320,6 +347,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
         onClick={event => {
           if (suppressClick.current && event.detail !== 0) { suppressClick.current = false; return; }
           dismissGreeting();
+          if (!open) setExploreView("help");
           setOpenedPath(open ? null : pathname);
         }}
         className={`
@@ -337,11 +365,15 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
             x: liveX,
             y: liveY,
           }}
-        whileTap={reduce || dragging ? {} : { scale: 0.98 }}
       >
         <span aria-hidden="true" className="pointer-events-none absolute inset-1 rounded-full border border-primary/15" />
         <span aria-hidden="true" className={styles.haze} data-ghost-haze />
-        {variant === "ship" ? <Ship aria-hidden="true" className={`relative h-6 w-6 ${styles.mark}`} strokeWidth={1.8} /> : <Ghost aria-hidden="true" className={`relative h-6 w-6 ${styles.mark}`} strokeWidth={1.8} />}
+        <span aria-hidden="true" className={styles.response} data-ghost-response />
+        <motion.span aria-hidden="true" data-ghost-mark-feedback initial={false}
+          className="pointer-events-none relative grid h-6 w-6 shrink-0 place-items-center"
+          variants={markFeedback} animate={reduce ? 'reduced' : pressed && !dragging ? 'pressed' : open ? 'approach' : 'rest'}>
+          {variant === "ship" ? <Ship aria-hidden="true" className={`relative h-6 w-6 ${styles.mark}`} strokeWidth={1.8} /> : <Ghost aria-hidden="true" className={`relative h-6 w-6 ${styles.mark}`} strokeWidth={1.8} />}
+        </motion.span>
       </motion.button>
       <AnimatePresence>
         {greeting && !open && !dragging && !reduce && greetingPlacement && (
@@ -371,20 +403,21 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
             exit={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.98 }}
             transition={{ duration: reduce ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
             style={{ ...placement, transformOrigin: point && placement.left < point.left ? "right center" : "left center" }}
-            className="fixed z-40 flex flex-col overflow-auto overscroll-contain rounded-2xl border border-border bg-card text-card-foreground shadow-[0_18px_48px_-16px_rgba(0,0,0,0.48)]"
+            className="fixed z-40 flex flex-col overflow-hidden overscroll-contain rounded-2xl border border-border bg-card text-card-foreground shadow-[0_18px_48px_-16px_rgba(0,0,0,0.48)]"
           >
-            <div className="flex items-center gap-2 px-3.5 pt-2.5">
-              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-primary" />
+            <div className="flex shrink-0 items-center gap-2 px-3.5 pt-2.5">
+              {exploreView === "help" ? <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-primary" /> : <button type="button" onClick={() => changeExploreView(exploreView === "choose" ? "help" : "choose")} aria-label={t("guide.explore.back")} className="-ml-1 grid h-11 w-8 shrink-0 place-items-center rounded-lg text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><ArrowLeft aria-hidden="true" className="h-4 w-4" /></button>}
               <h2 className="min-w-0 flex-1 text-sm font-semibold tracking-tight text-foreground">{t("guide.title")}</h2>
               {moved && <button type="button" aria-label={t("guide.reset")} title={t("guide.reset")} onClick={() => applyPosition(DEFAULT_GHOST_POSITION)} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><RotateCcw aria-hidden className="h-4 w-4" /></button>}
               <button type="button" onClick={() => close()} aria-label={t("guide.close")} className="-mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X aria-hidden className="h-4 w-4" /></button>
             </div>
-            <div className="px-3.5 pb-3">
+            <div data-ghost-panel-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-2">
+              {exploreView === "help" ? <>
               <div className="rounded-xl border border-primary/15 bg-primary/5 p-3">
                 <p className="text-sm font-semibold leading-snug text-foreground">{title}</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{tip}</p>
               </div>
-              {detailAction ? (
+              {guide.action.kind === "mapFilters" ? <MapQuickFilters surface="ghost" /> : detailAction ? (
                 <Link href={detailAction.href} onClick={() => close(false)} className="mt-1 flex min-h-11 items-center justify-between gap-2 rounded-lg border-b border-border/75 px-1 text-sm font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                   {detailAction.label}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                 </Link>
@@ -400,13 +433,17 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
                   {t(`guide.help.${guide.context}.action`)}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                 </Link>
               )}
-              <div className="mt-3 flex items-center gap-2">
+              <button type="button" data-ghost-explore-start onClick={() => changeExploreView("choose")} className="mt-2 flex min-h-11 w-full items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-2 text-left text-sm font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none">
+                <Compass aria-hidden="true" className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1">{t("guide.explore.start")}</span><ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0"/>
+              </button>
+              </> : <GhostExplore view={exploreView} locale={locale} page={currentPage} reduced={reduce} onChoose={changeExploreView} onNavigate={() => close(false)} />}
+            </div>
+              <div className="flex shrink-0 items-center gap-2 border-t border-border/50 bg-card px-3.5 pb-3 pt-2">
                 <a href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => close()} className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-2 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                   <MessageCircle aria-hidden className="h-4 w-4 shrink-0" />{t("guide.chatTeam")}
                 </a>
                 <a href={emailHref} onClick={() => close()} aria-label={t("emailAction")} title={t("emailAction")} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-border text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><Mail aria-hidden className="h-4 w-4" /></a>
               </div>
-            </div>
           </motion.div>
         )}
       </AnimatePresence>

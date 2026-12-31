@@ -1370,6 +1370,22 @@
                 "townAction": "Find this village on the map",
                 "townMessage": "Hi Nomada Fantasma, could you help me plan a visit to {name}?"
             },
+            "explore": {
+                "start": "What adventure do you seek?",
+                "question": "What would you like to explore?",
+                "chooseHint": "Choose an idea and discover real options.",
+                "interest": {
+                    "water": "Diving",
+                    "culture": "Culture",
+                    "villages": "Villages",
+                    "shuttles": "Transfers"
+                },
+                "suggestionHint": "Confirm details and availability.",
+                "illustrative": "Illustrative image",
+                "empty": "No confirmed option to show. Ask us and we can explore with you.",
+                "back": "Go back",
+                "inquiry": "Hi Nomada Fantasma, I would like to explore {interest} options."
+            },
             "help": {
                 "home": {
                     "title": "Ready to explore beyond?",
