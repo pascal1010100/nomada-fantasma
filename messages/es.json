@@ -1591,12 +1591,13 @@
                 "genericMessage": "Hola Nómada Fantasma, me gustaría consultar opciones para mi viaje."
             },
             "landing": {
+        "anotherOrigin": "Elegir otro origen",
         "selectedPlace": "Lugar seleccionado: {name}",
         "selectedNearby": "{count} lugares cercanos seleccionados",
         "clearSelection": "Quitar selección",
         "homeTitle": "¿Qué querés explorar hoy?",
         "shuttleTitle": "¿Hacia dónde vas? Te ayudo a elegir tu shuttle.",
-        "startShuttle": "Elegir ruta de shuttle",
+        "startShuttle": "Elegir origen del shuttle",
         "exploreExperiences": "Explorar experiencias",
         "exploreVillages": "Descubrir pueblos",
         "destinationsTitle": "¿Qué te gustaría descubrir en Guatemala?",
@@ -1616,6 +1617,10 @@
         "loading": "Buscando opciones publicadas…"
       },
       "shuttleGuide": {
+        "noOriginSelected": "Ningún origen seleccionado. Elegí desde dónde salís.",
+        "originFromPage": "Origen de la página actual",
+        "originChosen": "Origen elegido",
+        "changeOrigin": "Cambiar origen",
         "chooseService": "Elegí el servicio",
         "tripTitle": "¿Cuándo viajás?",
         "serviceHint": "Compará los servicios y horarios publicados.",
