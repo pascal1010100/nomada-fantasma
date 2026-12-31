@@ -15,6 +15,19 @@ describe('localized sharing metadata', () => {
         expect(m.twitter).toMatchObject({ card: 'summary_large_image', images: [{ url: SITE_URL + BRAND_SOCIAL_IMAGE }] });
     });
 
+    it('identifies the language-negotiating root as the home x-default only', () => {
+        for (const language of ['es', 'en']) {
+            expect(localizedMetadata(language, '', 'Home', 'Description').alternates).toEqual({
+                canonical: SITE_URL + '/' + language,
+                languages: { es: SITE_URL + '/es', en: SITE_URL + '/en', 'x-default': SITE_URL + '/' },
+            });
+        }
+        expect(localizedMetadata('en', '/shuttles', 'Shuttles', 'Description').alternates).toEqual({
+            canonical: SITE_URL + '/en/shuttles',
+            languages: { es: SITE_URL + '/es/shuttles', en: SITE_URL + '/en/shuttles' },
+        });
+    });
+
     it('uses localized section images for shareable routes', () => {
         expect(localizedMetadata('es', '/shuttles/a-b', 'Route', 'Details').openGraph).toMatchObject({
             images: [{ url: SITE_URL + '/social/nomada-shuttles-es-v2.jpg' }],

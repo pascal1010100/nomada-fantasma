@@ -6,6 +6,19 @@ vi.mock('@/app/lib/supabase/towns',()=>({getActiveTownsFromDB:mocks.towns}));
 import sitemap from './sitemap';
 const variant=(id:string):ShuttleRoute=>({id,origin:'San Pedro',destination:'Lanquín (Semuc Champey)',price:425,type:'shared',duration:'',schedule:[],image:''});
 describe('shuttle sitemap',()=>{
+ it('uses the same homepage fallback as metadata without listing the redirect as canonical',async()=>{
+   mocks.catalog.mockResolvedValue([]);
+   mocks.towns.mockResolvedValue([]);
+   const entries=await sitemap();
+   const home=entries.filter(r=>/^https:\/\/nomadafantasma\.com\/(es|en)$/.test(r.url));
+   expect(home).toHaveLength(2);
+   expect(entries.some(r=>r.url==='https://nomadafantasma.com/')).toBe(false);
+   for(const entry of home) expect(entry.alternates?.languages).toEqual({
+     es:'https://nomadafantasma.com/es',
+     en:'https://nomadafantasma.com/en',
+     'x-default':'https://nomadafantasma.com/',
+   });
+ });
  it('indexes paired locale URLs exactly once for multiple variants from catalog',async()=>{
    mocks.catalog.mockResolvedValue([variant('day'),variant('night')]);
    mocks.towns.mockResolvedValue([]);

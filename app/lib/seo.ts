@@ -31,6 +31,17 @@ function socialImage(path: string, language: 'es' | 'en', candidate?: string | n
     return { url: new URL(asset, SITE_URL).href, width: 1200, height: 630, type: 'image/jpeg' };
 }
 
+// The unlocalized homepage negotiates the visitor's language and is the
+// fallback entry point for users whose language has no dedicated version.
+export function localizedLanguages(path: string): Record<string, string> {
+    const languages: Record<string, string> = {
+        es: `${SITE_URL}/es${path}`,
+        en: `${SITE_URL}/en${path}`,
+    };
+    if (path === '') languages['x-default'] = `${SITE_URL}/`;
+    return languages;
+}
+
 export function localizedMetadata(
     locale: string,
     path: string,
@@ -48,7 +59,7 @@ export function localizedMetadata(
     };
     return {
         title, description,
-        alternates: { canonical: url, languages: { es: `${SITE_URL}/es${path}`, en: `${SITE_URL}/en${path}` } },
+        alternates: { canonical: url, languages: localizedLanguages(path) },
         openGraph: {
             title: shareTitle, description: shareDescription, url, type: 'website', siteName: 'Nómada Fantasma',
             locale: language === 'en' ? 'en_US' : 'es_GT',
