@@ -28,7 +28,7 @@ try{
    const future=await date.getAttribute('min');await enterTrip(future,3);
    await request.focus();await p.keyboard.press('Enter');await readModal(future,3,/Lanquín/,/20:00/);
    // Current detail defaults to current true service, change journey clears selections.
-   await visit('/shuttles/san-pedro-la-laguna-to-lanquin-semuc-champey');await open();await primary.waitFor();await primary.click();await date.waitFor();assert.equal(await date.inputValue(),'');await enterTrip(future,2);
+   await visit('/shuttles/san-pedro-la-laguna-to-lanquin-semuc-champey');await open();await date.waitFor();assert.equal(await date.inputValue(),'');await enterTrip(future,2);
    await back();await wizard.locator('[data-ghost-service="san-pedro-lanquin-night"]').waitFor();await back();assert(!/Lanquín/.test(await contact()));await back();await choose('panajachel-atitlan');await choose('flores');
    assert.equal(await wizard.locator('[data-ghost-service]').count(),2);assert(!/Lanquín/.test(await contact()));assert.match(await contact(),/Flores/);
    await wizard.locator('[data-ghost-service="catalog-pana-flores-luxury"]').click();await date.waitFor();assert.equal(await date.inputValue(),'');assert.equal(await pax.inputValue(),'1');assert.match(await wizard.innerText(),locale==='es'?/Lujo/:/Luxury/);await enterTrip(future,2);await request.click();await readModal(future,2,/Flores/,/16:00/);

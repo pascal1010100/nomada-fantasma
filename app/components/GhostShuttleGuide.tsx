@@ -16,15 +16,16 @@ const PAGE_SIZE=6;
 const fieldClass='min-h-11 min-w-0 w-full rounded-lg border border-border bg-background px-2 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 const buttonClass='min-h-11 w-full rounded-lg border border-border px-2 text-xs font-medium text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 
-export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,onIntentChange,onBook,reduced,initialEntry}:{entries:readonly GhostSearchEntry[];unavailable:boolean;onCancel:()=>void;onStep:()=>void;onIntentChange:(intent:GhostJourneyIntent)=>void;onBook:(selection:GhostBookingSelection)=>void;reduced:boolean|null;initialEntry?:GhostSearchEntry}){
+export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,onIntentChange,onBook,reduced,initialEntry,initialOriginKeys}:{entries:readonly GhostSearchEntry[];unavailable:boolean;onCancel:()=>void;onStep:()=>void;onIntentChange:(intent:GhostJourneyIntent)=>void;onBook:(selection:GhostBookingSelection)=>void;reduced:boolean|null;initialEntry?:GhostSearchEntry;initialOriginKeys?:readonly string[]}){
  const t=useTranslations('Chat.guide.shuttleGuide'),locale=useLocale(),fieldId=useId();
- const [origin,setOrigin]=useState<string|null>(()=>initialEntry?.origin?placeKey(initialEntry.origin):null);
+ const [origin,setOrigin]=useState<string|null>(()=>initialEntry?.origin?placeKey(initialEntry.origin):initialOriginKeys?.length===1?initialOriginKeys[0]:null);
  const [destination,setDestination]=useState<string|null>(()=>initialEntry?.destination?placeKey(initialEntry.destination):null);
  const [serviceId,setServiceId]=useState<string|null>(()=>initialEntry?.services?.length===1?initialEntry.services[0].id:null);
  const [date,setDate]=useState('');
  const [passengers,setPassengers]=useState(()=>minimumShuttlePassengers(initialEntry?.services?.length===1?initialEntry.services[0].id:''));
  const [time,setTime]=useState(()=>initialEntry?.services?.length===1&&initialEntry.services[0].schedule.length===1?initialEntry.services[0].schedule[0]:'');
  const [limit,setLimit]=useState(PAGE_SIZE);
+ const [scopedOrigins,setScopedOrigins]=useState(initialOriginKeys);
  const heading=useRef<HTMLHeadingElement>(null);
  const origins=shuttleOrigins(entries,locale),destinations=origin?shuttleDestinations(entries,origin,locale):[];
  const originLabel=origins.find(choice=>choice.key===origin)?.label,destinationLabel=destinations.find(choice=>choice.key===destination)?.label;
@@ -33,7 +34,7 @@ export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,o
  const services=results.flatMap(entry=>entry.services??[]).filter(route=>route.schedule.some(value=>/\b\d{1,2}:\d{2}\b/.test(value)));
  const service=services.find(route=>route.id===serviceId);
  const step=service?4:destination?3:origin?2:1;
- const choices=step===1?origins:destinations;
+ const choices=step===1?(scopedOrigins?origins.filter(choice=>scopedOrigins.includes(choice.key)):origins):destinations;
  const minDate=minimumShuttleDate();
  const trip={date,time,passengers};
  const valid=!!service&&validShuttleTripSelection(service,trip,minDate);
@@ -46,7 +47,7 @@ export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,o
   setLimit(PAGE_SIZE);onStep();
   if(service){resetTrip();}
   else if(destination){resetTrip();setDestination(null);onIntentChange(shuttleJourneyIntent(entries,origin,null,locale));}
-  else if(origin){resetTrip();setOrigin(null);onIntentChange(shuttleJourneyIntent(entries,null,null,locale));}
+  else if(origin){resetTrip();setScopedOrigins(undefined);setOrigin(null);onIntentChange(shuttleJourneyIntent(entries,null,null,locale));}
   else onCancel();
  }
  function choose(key:string){

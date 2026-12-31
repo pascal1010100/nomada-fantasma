@@ -113,7 +113,7 @@ export type GhostGuidePageData = (
   | { kind: 'town'; pathname: string; name: string; townSlug: string; connection: string | null }
   | { kind: 'tour'; pathname: string; name: string; duration: string }
   | { kind: 'catalog'; pathname: string }
-  | { kind: 'map'; pathname: string; name: string; visiblePlaces: number; focus: 'banks'|'docks'|'both'|'other'|'all' }
+  | { kind: 'map'; pathname: string; name: string; visiblePlaces: number; focus: 'banks'|'docks'|'both'|'other'|'all'; selectedName?:string; nearbyCount?:number }
 ) & { recommendations?: GuideRecommendation[]; facts?: PublicGuideFact[] };
 
 /** Compact facts already rendered by the page. Do not abbreviate a schedule in a way that loses limitations. */

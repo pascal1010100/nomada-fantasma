@@ -11,7 +11,7 @@ import { MapDirectory } from './components/MapDirectory';
 import { MapSelection, MapNearbyPlaces } from './components/MapSelection';
 import { CategoryFilter } from './components/CategoryFilter';
 import MapQuickFilters from './components/MapQuickFilters';
-import { MAP_QUICK_FOCUS_EVENT } from './lib/mapCategoryState';
+import { MAP_QUICK_FOCUS_EVENT, MAP_GHOST_CLEAR_SELECTION_EVENT } from './lib/mapCategoryState';
 import type { CategoryKey } from './constants';
 import { filterMapPoints, filterMapVisibility, selectMapPoints, type MapCatalog } from './lib/mapPoints';
 import { getCanonicalTownSlug } from '../rutas-magicas/lib/townSlugs';
@@ -73,6 +73,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
   const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
   const { activeCats, allCats, toggleCat, setCats } = useMapControls();
   const tRoutes = useTranslations('Data.routes');
+  const tPoints = useTranslations('Data.points');
   const microRoute = searchParams?.get('microRoute') ?? null;
   const routeTown = microRoute ? atitlanTowns.find(town => town.microRoutes.some(route => route.id === microRoute)) : undefined;
   const selectedSlug = routeTown?.slug ?? getCanonicalTownSlug(searchParams?.get('town') ?? '');
@@ -105,6 +106,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
       }
     });
   }, []);
+  useEffect(()=>{const clear=()=>clearSelection();window.addEventListener(MAP_GHOST_CLEAR_SELECTION_EVENT,clear);return()=>window.removeEventListener(MAP_GHOST_CLEAR_SELECTION_EVENT,clear);},[clearSelection]);
   const clearFromMap = useCallback(() => clearSelection(), [clearSelection]);
   useEffect(() => {
     const practicalFocus = () => setModes(previous => previous.nomad ? {ghost:false,nomad:false} : previous);
@@ -200,7 +202,8 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
   const unavailable = catalog.status === 'unavailable' && totalCount === 0;
   const selectedTown = selectedSlug && tRoutes.has(`${selectedSlug}.title`) ? tRoutes(`${selectedSlug}.title`) : getMapTownName(selectedSlug);
   const ghostMapFocus=allCats?'all':activeCats.has('banco')&&activeCats.has('puerto')?'both':activeCats.has('banco')?'banks':activeCats.has('puerto')?'docks':'other';
-  const mapGuideData=useMemo<GhostGuidePageData>(()=>({kind:'map',pathname,name:selectedTown??tRoutes('lago-atitlan.title'),visiblePlaces:visibleCount,focus:ghostMapFocus}),[pathname,selectedTown,tRoutes,visibleCount,ghostMapFocus]);
+  const selectedName=selectedPoint?(tPoints.has(selectedPoint.id+'.name')?tPoints(selectedPoint.id+'.name'):en?selectedPoint.nameEn||selectedPoint.name:selectedPoint.name):undefined;
+  const mapGuideData=useMemo<GhostGuidePageData>(()=>({kind:'map',pathname,name:selectedTown??tRoutes('lago-atitlan.title'),visiblePlaces:visibleCount,focus:ghostMapFocus,selectedName,nearbyCount:hasNearby?nearbyPoints.length:undefined}),[pathname,selectedTown,tRoutes,visibleCount,ghostMapFocus,selectedName,hasNearby,nearbyPoints.length]);
   const townLabel = (slug: string) => tRoutes.has(`${slug}.title`) ? tRoutes(`${slug}.title`) : getMapTownName(slug) ?? slug.replaceAll('-', ' ');
 
   useEffect(() => {

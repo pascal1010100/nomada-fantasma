@@ -14,6 +14,7 @@ import {
   type GuideBounds, type GuidePoint, type GuidePosition
 } from "@/app/lib/ghost-guide";
 import { useGhostGuidePage, useGhostSearchIndex } from "./GhostGuideContext";
+import { MAP_GHOST_CLEAR_SELECTION_EVENT } from '@/app/[locale]/mapa/lib/mapCategoryState';
 import MapQuickFilters from "@/app/[locale]/mapa/components/MapQuickFilters";
 import GhostSearch from "./GhostSearch";
 import GhostFactText from "./GhostFactText";
@@ -88,6 +89,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const [lastPath,setLastPath]=useState(pathname);
   if(lastPath!==pathname){setLastPath(pathname);setBooking(null);}
   const guideActive=intent?.kind==='shuttle';
+  const contextualContact=guide.context!=='contact';
   const title = pageData?.name ?? t(`guide.help.${guide.context}.title`);
   const tip = pageData?.kind === 'route'
     ? pageData.schedule ? t('guide.detail.routeSchedule', { schedule: pageData.schedule }) : pageData.variants > 1 || pageData.departures > 1 ? t('guide.detail.routeMultiple') : t('guide.detail.routeCheck')
@@ -105,9 +107,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const selectedRoute=intent?.kind==='shuttle'&&intent.origin&&intent.destination&&intent.href
     ? {title:intent.origin+' → '+intent.destination,href:intent.href} : null;
   // Never use a different page's action while the visitor is choosing/searching.
-  const detailAction:DetailAction|null = intent
-    ? null
-    : pageAction;
+  const detailAction:DetailAction|null = intent?null:pageAction;
   const primaryFact = pageData?.facts?.[0]?.kind;
   const dialogueKey = pageData?.kind === "route" ? (primaryFact === "schedule" ? "routeSingle" : primaryFact === "departures" ? "routeChoices" : "route")
     : pageData?.kind === "tour" ? (primaryFact === "requirement" ? "tourRequirement" : primaryFact === "bring" ? "tourBring" : primaryFact === "meeting" ? "tourMeeting" : primaryFact === "duration" ? "tourDuration" : "tour")
@@ -343,12 +343,24 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     }
   };
 
+  const startCurrentRoute=()=>{
+    if(!currentRoute?.origin||!currentRoute.destination||!currentRoute.services?.length)return false;
+    setStartGuided(true);setSearchEngaged(true);setIntent(shuttleJourneyIntent(index?.entries??[],placeKey(currentRoute.origin),placeKey(currentRoute.destination),locale));
+    return true;
+  };
   const close = (restoreFocus = true) => {
     setOpenedPath(null);
     setIntent(null);
     if (restoreFocus) btnRef.current?.focus({ preventScroll: true });
   };
 
+  const primaryAction=detailAction && (detailAction.kind==='booking'?
+                  <button type="button" onClick={()=>{if(startCurrentRoute())setGuideSession(session=>session+1);}} data-ghost-primary-action data-ghost-action-kind="booking" aria-label={(pageData?.kind==='tour'?t('guide.landing.consultTour'):detailAction.label)+': '+detailAction.title} className={"group flex min-h-11 min-w-0 w-full items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary "+(pageData?.kind==="town"?"border border-border bg-background/60 text-foreground hover:border-primary/50":"bg-primary text-primary-foreground hover:opacity-90")}>
+                    <span className="min-w-0"><span className="block text-[10px] font-medium leading-tight">{detailAction.contextLabel}</span><span className="block text-xs font-bold leading-tight">{pageData?.kind==='tour'?t('guide.landing.consultTour'):detailAction.label}</span></span><ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0"/>
+                  </button>:
+                  <Link href={detailAction.href} onClick={()=>{close(false);if(detailAction.href===pathname+'#route-options')requestAnimationFrame(()=>document.getElementById('route-options')?.focus({preventScroll:true}));}} data-ghost-primary-action data-ghost-action-kind="link" aria-label={(pageData?.kind==='tour'?t('guide.landing.consultTour'):detailAction.label)+': '+detailAction.title} className={"group flex min-h-11 min-w-0 w-full items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary "+(pageData?.kind==="town"?"border border-border bg-background/60 text-foreground hover:border-primary/50":"bg-primary text-primary-foreground hover:opacity-90")}>
+                    <span className="min-w-0"><span className="block text-[10px] font-medium leading-tight">{detailAction.contextLabel}</span><span className="block text-xs font-bold leading-tight">{pageData?.kind==='tour'?t('guide.landing.consultTour'):detailAction.label}</span></span><ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0"/>
+                  </Link>);
   if (!mounted) return null;
   return createPortal(
     <>
@@ -373,7 +385,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
         onClick={event => {
           if (suppressClick.current && event.detail !== 0) { suppressClick.current = false; return; }
           dismissGreeting();
-          if (!open) { setSearchEngaged(false); setIntent(null); setStartGuided(false); setGuideSession(session=>session+1); pendingBooking.current=null; }
+          if (!open) { setSearchEngaged(false); setIntent(null); setStartGuided(false); setGuideSession(session=>session+1); pendingBooking.current=null; startCurrentRoute(); }
           setOpenedPath(open ? null : pathname);
         }}
         className={`
@@ -443,7 +455,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
               <button type="button" onClick={() => close()} aria-label={t("guide.close")} className="-mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X aria-hidden className="h-4 w-4" /></button>
             </div>
             <div data-ghost-panel-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-2">
-              <GhostSearch key={guideSession} onNavigate={() => close(false)} onEngagementChange={setSearchEngaged} onIntentChange={setIntent} startGuided={startGuided} onBook={selection=>{pendingBooking.current={pathname,selection};close();}} reduced={reduce} choicesFirst={guide.context==="home"} pathname={pathname} catalogContext={!pageData&&['home','shuttles','destinations'].includes(guide.context)?guide.context as 'home'|'shuttles'|'destinations':undefined}>
+              <GhostSearch key={pathname+':'+guideSession} onNavigate={() => close(false)} onEngagementChange={setSearchEngaged} onIntentChange={setIntent} startGuided={startGuided} onBook={selection=>{pendingBooking.current={pathname,selection};close();}} reduced={reduce} pathname={pathname} context={guide.context} pageData={pageData} primaryAction={primaryAction}>
               {pageData && <div data-ghost-context-tip className="px-0.5 pb-1">
                 <p className="text-xs font-medium leading-snug text-primary">{t("guide.dialogue."+dialogueKey,{name:title})}</p>
                 {pageData.kind!=="town"&&<p className="mt-0.5 text-sm font-semibold leading-snug text-foreground">{title}</p>}
@@ -454,6 +466,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
                   <p className="text-sm font-semibold text-foreground">{t("guide.dialogue."+(mapData?.focus==="banks"?"mapBanks":mapData?.focus==="docks"?"mapDocks":mapData?.focus==="both"?"mapBoth":"map"))}</p>
                   <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{mapData?t("guide.dialogue.mapPlace",{name:mapData.name,count:mapData.visiblePlaces}):t("guide.adaptive.mapFallback")}{mapData&&" "+t("guide.adaptive.mapFocus."+mapData.focus)}</p>
                 </div>
+                {(mapData?.selectedName||mapData?.nearbyCount)&&<div className="rounded-lg border border-border bg-background/60 p-2"><p data-ghost-map-selection className="text-xs font-medium">{mapData.selectedName?t('guide.landing.selectedPlace',{name:mapData.selectedName}):t('guide.landing.selectedNearby',{count:mapData.nearbyCount??0})}</p><button type="button" data-ghost-map-clear onClick={()=>{window.dispatchEvent(new Event(MAP_GHOST_CLEAR_SELECTION_EVENT));document.querySelector<HTMLElement>('[data-ghost-panel-heading]')?.focus({preventScroll:true});}} className="min-h-11 text-xs font-semibold text-primary underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{t('guide.landing.clearSelection')}</button></div>}
                 <MapQuickFilters surface="ghost" />
               </> : !pageData&&guide.context==="contact" ? (
                 <details className="group mt-1 rounded-lg border-b border-border/75">
@@ -466,15 +479,8 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
               </GhostSearch>
             </div>
               <div data-ghost-action-footer className="flex shrink-0 items-center gap-2 border-t border-border/50 bg-card px-3.5 pb-3 pt-2">
-                {detailAction && (detailAction.kind==='booking'?
-                  <button type="button" onClick={()=>{if(!currentRoute?.origin||!currentRoute.destination)return;setStartGuided(true);setGuideSession(session=>session+1);setSearchEngaged(true);setIntent(shuttleJourneyIntent(index?.entries??[],placeKey(currentRoute.origin),placeKey(currentRoute.destination),locale));}} data-ghost-primary-action data-ghost-action-kind="booking" aria-label={detailAction.label+': '+detailAction.title} className="group flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 py-1.5 text-center text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                    <span className="min-w-0"><span className="block text-[10px] font-medium leading-tight">{detailAction.contextLabel}</span><span className="block text-xs font-bold leading-tight">{detailAction.label}</span></span><ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0"/>
-                  </button>:
-                  <Link href={detailAction.href} onClick={()=>{close(false);if(detailAction.href===pathname+'#route-options')requestAnimationFrame(()=>document.getElementById('route-options')?.focus({preventScroll:true}));}} data-ghost-primary-action data-ghost-action-kind="link" aria-label={detailAction.label+': '+detailAction.title} className="group flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 py-1.5 text-center text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                    <span className="min-w-0"><span className="block text-[10px] font-medium leading-tight">{detailAction.contextLabel}</span><span className="block text-xs font-bold leading-tight">{detailAction.label}</span></span><ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0"/>
-                  </Link>)}
-                <a data-ghost-contact-action href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => close()} aria-label={t("guide.chatTeam")} title={t("guide.chatTeam")} className={detailAction||guideActive?"flex h-11 w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-primary/40 text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary":"flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-2 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"}>
-                  <MessageCircle aria-hidden className="h-4 w-4 shrink-0" />{detailAction||guideActive?<span className="text-[9px] font-medium leading-none">WhatsApp</span>:t("guide.chatTeam")}
+                <a data-ghost-contact-action href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => close()} aria-label={t("guide.chatTeam")} title={t("guide.chatTeam")} className={detailAction||guideActive||contextualContact?"flex h-11 w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-primary/40 text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary":"flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-2 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"}>
+                  <MessageCircle aria-hidden className="h-4 w-4 shrink-0" />{detailAction||guideActive||contextualContact?<span className="text-[9px] font-medium leading-none">WhatsApp</span>:t("guide.chatTeam")}
                 </a>
                 <a href={emailHref} onClick={() => close()} aria-label={t("emailAction")} title={t("emailAction")} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-border text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><Mail aria-hidden className="h-4 w-4" /></a>
               </div>
