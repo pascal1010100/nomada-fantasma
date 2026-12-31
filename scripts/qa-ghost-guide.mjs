@@ -44,11 +44,9 @@ try {
           assert.equal(await panel.locator('a[href^="https://wa.me"],a[href^="mailto:"]').count(), 2);
           assert(await panel.locator('[data-ghost-search]').isVisible());
           assert((await panel.boundingBox()).width <= 320);
-          assert.match(await panel.innerText(), locale === 'es' ? /Antes de pagar/ : /Before you pay/);
-          await panel.locator('summary').click();
-          assert.equal(await panel.locator('details[open]').count(),1);
-          assert.match(await panel.locator('details').innerText(), locale === 'es' ? /equipaje especial/ : /special luggage/);
-          await panel.locator('summary').click();
+          await page.waitForFunction(()=>document.querySelector('[data-ghost-catalog-prompt]')?.textContent?.match(/trayectos publicados|published routes/));
+          assert.match(await panel.locator('[data-ghost-catalog-prompt]').innerText(),locale==='es'?/trayectos publicados/:/published routes/);
+          assert.equal(await panel.locator('summary').count(),0);
           if ((width === 390 || width === 430 || width === 768 || width === 844 || width === 1440) && locale === 'es') {
             await page.screenshot({path:output+'/' + width + '-' + theme + '.png'});
             await trigger.screenshot({path:output+'/launcher-' + width + '-' + theme + '.png'});

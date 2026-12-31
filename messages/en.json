@@ -1352,40 +1352,74 @@
     "Chat": {
         "guide": {
             "greeting": "Boo! Need a hand?",
-            "title": "Boo! Your Ghost guide",
+            "title": "Your travel companion",
             "menuLabel": "Nomada Fantasma quick guide",
             "close": "Close guide",
             "triggerTitle": "Your Ghost guide · drag to move",
             "positionHelp": "Use the arrow keys to move the button, Home to reset its position, or press Enter to open the guide.",
             "reset": "Reset position",
             "chatTeam": "Chat on WhatsApp",
+            "fact": {
+                "schedule": "Published time: {value}",
+                "pickup": "Departure point: {value}",
+                "departures": "{count, plural, one {# published schedule option} other {# published schedule options}}",
+                "minimum": "Minimum {count} passengers",
+                "requirement": "{value}",
+                "bring": "Bring: {value}",
+                "meeting": "Meet at: {value}",
+                "duration": "Duration: {value}",
+                "included": "{value}",
+                "connection": "{value}",
+                "activity": "Local idea: {value}"
+            },
+            "adaptive": {
+                "homeTitle": "Boo! Where will curiosity take you today?",
+                "homeCount": "Pick something you’d love to do or find a place.",
+                "homeFallback": "Pick an idea or find a place.",
+                "shuttlesTitle": "Where are you heading?",
+                "shuttleCount": "Search for where you’re leaving from or heading to.",
+                "shuttleFallback": "Search for where you’re leaving from or heading to.",
+                "destinationsTitle": "What corner would you like to discover?",
+                "destinationCount": "Find a village or choose an experience for your trip.",
+                "destinationFallback": "Find a village or choose an experience.",
+                "tourFallback": "What would you love to experience? Choose an activity to see how to prepare.",
+                "mapPlaces": "{count, plural, one {# visible place.} other {# visible places.}}",
+                "mapFallback": "Choose a filter to find what you need.",
+                "mapFocus": {
+                    "all": "Choose what you need below.",
+                    "banks": "Before heading over, check that the ATM is in service.",
+                    "docks": "Before you leave, check the last boat.",
+                    "both": "Find your dock and an ATM for the journey.",
+                    "other": "Want to see everything? Clear the filters."
+                }
+            },
             "detail": {
-                "footerRoute": "Times & seats",
-                "footerTour": "Request a spot",
-                "footerTown": "Town map",
-                "thisPage": "This page",
-                "tourTip": "Published duration: {duration}. Confirm details and availability before paying.",
+                "footerRoute": "Choose a departure",
+                "footerTour": "Check availability",
+                "footerTown": "Find my way",
+                "thisPage": "Your next step",
+                "tourTip": "Set aside this time: {duration}. Check availability before you go.",
                 "tourAction": "View experience and request availability",
                 "tourMessage": "Hello Nómada Fantasma, I would like to ask about {name}.",
-                "routeSchedule": "Published schedule: {schedule}. Check availability for your date.",
-                "routeMultiple": "Several options are published. Choose the service and departure that suit you before requesting availability.",
-                "routeCheck": "Review the published schedules and confirm availability before paying.",
+                "routeSchedule": "Your published schedule: {schedule}. Check availability for your date.",
+                "routeMultiple": "Choose a departure that suits you and check availability for your date.",
+                "routeCheck": "When would you like to go? Check departures and availability.",
                 "routeAction": "See schedules and request a seat",
                 "routeMessage": "Hi Nomada Fantasma, I would like to check availability for {name}.",
-                "townConnection": "Suggested connection: {connection}. Confirm the details before setting off.",
-                "townCheck": "Check how to get there and arrange your return before setting off.",
+                "townConnection": "Getting around: {connection}. Check the details before setting off.",
+                "townCheck": "Find how to get there and plan your return.",
                 "townAction": "Find this village on the map",
                 "townMessage": "Hi Nomada Fantasma, could you help me plan a visit to {name}?"
             },
             "search": {
                 "label": "Search published trips and places",
-                "placeholder": "Find a trip or place…",
+                "placeholder": "Where shall we go?",
                 "clear": "Clear search",
-                "suggested": "Explore next",
-                "alreadyHere": "You are already on that page. Explore another option or use the action below.",
+                "suggested": "What would you love to do?",
+                "alreadyHere": "You’re already here. Explore something different or take the next step below.",
                 "related": "Related published options",
-                "featured": "A suggestion for your journey",
-                "nextSuggestion": "Another option",
+                "featured": "How about exploring this?",
+                "nextSuggestion": "Another lead",
                 "viewExperience": "View experience",
                 "viewRoute": "View shuttle route",
                 "suggestionPosition": "Suggestion {position} of {total}: {title}",
@@ -1395,9 +1429,9 @@
                     "guides": "Travel and village guides"
                 },
                 "group": {
-                    "adventure": "Adventure and nature",
-                    "activities": "Culture and activities",
-                    "journeys": "Travel and destinations"
+                    "adventure": "Feeling adventurous?",
+                    "activities": "Something local?",
+                    "journeys": "Ready to keep travelling?"
                 },
                 "interest": {
                     "sunrise": "Sunrise",
@@ -1413,9 +1447,9 @@
                     "villages": "Villages"
                 },
                 "illustrative": "Illustrative image",
-                "loading": "Loading published options…",
-                "matches": "{count, plural, one {# option found} other {# options found}}",
-                "empty": "No matches. Try another place or activity.",
+                "loading": "Finding ideas for your trip…",
+                "matches": "{count, plural, one {I found # option! Take a closer look.} other {I found # options! Pick what calls to you.}}",
+                "empty": "No matches here. Try another place or activity, or let’s change course.",
                 "more": "Show more",
                 "routesUnavailable": "Shuttle catalog is temporarily unavailable. Try again later.",
                 "kind": {
@@ -1423,6 +1457,26 @@
                     "town": "Village guide",
                     "experience": "Tour / experience",
                     "guide": "Travel guide"
+                },
+                "browseAgain": "Explore other ideas",
+                "featuredNext": {
+                    "shuttle": "Take a look at this departure",
+                    "experience": "Does this adventure call?",
+                    "town": "Discover another corner",
+                    "guide": "Another lead for your trip"
+                },
+                "intent": {
+                    "sunrise": "Let’s chase the sunrise!",
+                    "horseback": "Let’s explore on horseback!",
+                    "diving": "Let’s dive beneath the surface!",
+                    "nature": "A breath of wild places",
+                    "culture": "Let’s discover local stories",
+                    "food": "Let’s taste local flavors!",
+                    "wellness": "A moment to breathe",
+                    "other": "Follow your curiosity!",
+                    "experiences": "Which adventure calls to you?",
+                    "shuttles": "Let’s hit the road!",
+                    "villages": "Let’s discover new corners!"
                 }
             },
             "explore": {
@@ -1484,6 +1538,36 @@
                     "answer": "Provide the date, route or experience, and number of travelers. If you already booked, share your reference with our team through the contact channel.",
                     "message": "Hi Nomada Fantasma, I need help with an inquiry or booking."
                 }
+            },
+            "dialogue": {
+                "route": "Ready to hit the road?",
+                "town": "Let’s explore {name}!",
+                "tour": "Does adventure call?",
+                "map": "Need help finding an ATM or dock?",
+                "mapPlace": "{name} · {count, plural, one {# place on the map} other {# places on the map}}.",
+                "fact": {
+                    "schedule": "Your published schedule: {value}",
+                    "pickup": "Your departure point: {value}",
+                    "departures": "You can choose from {count, plural, one {# published schedule option} other {# published schedule options}}.",
+                    "minimum": "You’ll need a group of at least {count} passengers.",
+                    "requirement": "Before you go: {value}",
+                    "bring": "Remember to bring: {value}",
+                    "meeting": "Your meeting point: {value}",
+                    "duration": "Set aside this time: {value}",
+                    "included": "Your experience includes: {value}",
+                    "connection": "Getting around: {value}",
+                    "activity": "An idea for you: {value}"
+                },
+                "routeSingle": "Does this departure suit you?",
+                "routeChoices": "Which departure suits you?",
+                "tourRequirement": "Do you meet this requirement?",
+                "tourBring": "Have you packed what you need?",
+                "tourMeeting": "Shall we find your meeting point?",
+                "tourDuration": "Got time for this adventure?",
+                "townConnection": "Getting around {name}?",
+                "mapBanks": "Need some cash?",
+                "mapDocks": "Looking for a boat?",
+                "mapBoth": "Let’s get ready to go"
             }
         },
         "title": "Nomada Concierge",
