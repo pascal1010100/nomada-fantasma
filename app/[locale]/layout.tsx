@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import GhostSearchIndex from "../components/GhostSearchIndex";
 import { Analytics } from "@vercel/analytics/next";
 import AnalyticsConsent from "../components/analytics/AnalyticsConsent";
 import "../globals.css";
@@ -99,7 +101,7 @@ export default async function LocaleLayout({
         <NextIntlClientProvider locale={locale} messages={clientMessages}>
           <ThemeProvider>
             <GhostGuideProvider>
-            <LocaleShell navbar={<Navbar />} footer={<Footer locale={locale} />} chat={<ChatButton />}>
+            <LocaleShell navbar={<Navbar />} footer={<Footer locale={locale} />} chat={<><Suspense fallback={null}><GhostSearchIndex locale={locale} /></Suspense><ChatButton /></>}>
               {children}
             </LocaleShell>
             </GhostGuideProvider>

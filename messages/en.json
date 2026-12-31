@@ -1360,6 +1360,9 @@
             "reset": "Reset position",
             "chatTeam": "Chat on WhatsApp",
             "detail": {
+                "tourTip": "Published duration: {duration}. Confirm details and availability before paying.",
+                "tourAction": "View experience and request availability",
+                "tourMessage": "Hello Nómada Fantasma, I would like to ask about {name}.",
                 "routeSchedule": "Published schedule: {schedule}. Check availability for your date.",
                 "routeMultiple": "Several options are published. Choose the service and departure that suit you before requesting availability.",
                 "routeCheck": "Review the published schedules and confirm availability before paying.",
@@ -1370,8 +1373,24 @@
                 "townAction": "Find this village on the map",
                 "townMessage": "Hi Nomada Fantasma, could you help me plan a visit to {name}?"
             },
+            "search": {
+                "label": "Search published trips and places",
+                "placeholder": "Try: Panajachel, scuba…",
+                "clear": "Clear search",
+                "loading": "Loading published options…",
+                "matches": "{count, plural, one {# option found} other {# options found}}",
+                "empty": "No matches. Try another place or activity.",
+                "more": "Show more",
+                "routesUnavailable": "Shuttle catalog is temporarily unavailable. Try again later.",
+                "kind": {
+                    "shuttle": "Shuttle",
+                    "town": "Village",
+                    "experience": "Experience",
+                    "guide": "Travel guide"
+                }
+            },
             "explore": {
-                "start": "What adventure do you seek?",
+                "start": "Search or explore",
                 "question": "What would you like to explore?",
                 "chooseHint": "Choose an idea and discover real options.",
                 "interest": {

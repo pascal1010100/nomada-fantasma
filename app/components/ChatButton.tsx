@@ -72,14 +72,14 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     ? pageData.schedule ? t('guide.detail.routeSchedule', { schedule: pageData.schedule }) : pageData.variants > 1 || pageData.departures > 1 ? t('guide.detail.routeMultiple') : t('guide.detail.routeCheck')
     : pageData?.kind === 'town'
       ? pageData.connection ? t('guide.detail.townConnection', { connection: pageData.connection }) : t('guide.detail.townCheck')
-      : t(`guide.help.${guide.context}.tip`);
+      : pageData?.kind === 'tour' ? t('guide.detail.tourTip', {duration: pageData.duration}) : t(`guide.help.${guide.context}.tip`);
   const detailAction = pageData?.kind === 'route'
     ? { href: `${pageData.pathname}#route-options`, label: t('guide.detail.routeAction') }
     : pageData?.kind === 'town'
       ? { href: `/${locale}/mapa?town=${encodeURIComponent(pageData.townSlug)}`, label: t('guide.detail.townAction') }
-      : null;
+      : pageData?.kind === 'tour' ? { href: pageData.pathname+'#tour-reservation', label: t('guide.detail.tourAction') } : null;
   const contextualMessage = pageData?.kind === 'route' ? t('guide.detail.routeMessage', { name: pageData.name })
-    : pageData?.kind === 'town' ? t('guide.detail.townMessage', { name: pageData.name }) : t(`guide.help.${guide.context}.message`);
+    : pageData?.kind === 'town' ? t('guide.detail.townMessage', { name: pageData.name }) : pageData?.kind === 'tour' ? t('guide.detail.tourMessage',{name:pageData.name}) : t(`guide.help.${guide.context}.message`);
   const message = exploreView !== "help" && exploreView !== "choose" ? t("guide.explore.inquiry", { interest: t(`guide.explore.interest.${exploreView}`) }) : contextualMessage;
   const [openedPath, setOpenedPath] = useState<string | null>(null);
   const [position, setPosition] = useState<GuidePosition>(DEFAULT_GHOST_POSITION);
