@@ -5,10 +5,10 @@ import { ArrowLeft, ArrowRight, Bus, MapPin } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLocale,useTranslations } from 'next-intl';
 import type { GhostSearchEntry } from '@/app/lib/ghost-search';
-import { matchingShuttles,shuttleDestinations,shuttleOrigins } from '@/app/lib/ghost-shuttle-guide';
+import { matchingShuttles,shuttleDestinations,shuttleOrigins,shuttleJourneyIntent,type GhostJourneyIntent } from '@/app/lib/ghost-shuttle-guide';
 
 const PAGE_SIZE=6;
-export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,reduced,renderResult}:{entries:readonly GhostSearchEntry[];unavailable:boolean;onCancel:()=>void;onStep:()=>void;reduced:boolean|null;renderResult:(entry:GhostSearchEntry)=>ReactNode}){
+export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,onIntentChange,reduced,renderResult}:{entries:readonly GhostSearchEntry[];unavailable:boolean;onCancel:()=>void;onStep:()=>void;onIntentChange:(intent:GhostJourneyIntent)=>void;reduced:boolean|null;renderResult:(entry:GhostSearchEntry)=>ReactNode}){
  const t=useTranslations('Chat.guide.shuttleGuide'),locale=useLocale();
  const [origin,setOrigin]=useState<string|null>(null),[destination,setDestination]=useState<string|null>(null);
  const [limit,setLimit]=useState(PAGE_SIZE);
@@ -21,11 +21,14 @@ export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,r
  useEffect(()=>{heading.current?.focus({preventScroll:true});},[step]);
  function goBack(){
   setLimit(PAGE_SIZE);onStep();
-  if(destination)setDestination(null);else if(origin)setOrigin(null);else onCancel();
+  if(destination){setDestination(null);onIntentChange(shuttleJourneyIntent(entries,origin,null,locale));}
+  else if(origin){setOrigin(null);onIntentChange(shuttleJourneyIntent(entries,null,null,locale));}
+  else onCancel();
  }
  function choose(key:string){
   setLimit(PAGE_SIZE);onStep();
-  if(step===1)setOrigin(key);else setDestination(key);
+  if(step===1){setOrigin(key);onIntentChange(shuttleJourneyIntent(entries,key,null,locale));}
+  else {setDestination(key);onIntentChange(shuttleJourneyIntent(entries,origin,key,locale));}
  }
  return <div data-ghost-shuttle-guide className="space-y-2 pb-1">
    <div className="flex items-center justify-between gap-2">

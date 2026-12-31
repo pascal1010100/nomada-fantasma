@@ -1,5 +1,5 @@
 import { describe,expect,it } from 'vitest';
-import { matchingShuttles,shuttleDestinations,shuttleOrigins } from './ghost-shuttle-guide';
+import { matchingShuttles,shuttleDestinations,shuttleOrigins,shuttleJourneyIntent } from './ghost-shuttle-guide';
 import type { GhostSearchEntry } from './ghost-search';
 const route=(origin:string,destination:string,href:string):GhostSearchEntry=>({kind:'shuttle',title:origin+' → '+destination,terms:'shuttle',href,origin,destination});
 const lanquin=route('San Pedro La Laguna','Lanquín (Semuc Champey)','/es/shuttles/lanquin');
@@ -21,5 +21,12 @@ describe('directional shuttle guide',()=>{
   expect(matchingShuttles(entries,'san-pedro-la-laguna','lanquin-semuc-champey')).toEqual([lanquin]);
   expect(matchingShuttles(entries,'lanquin-semuc-champey','san-pedro-la-laguna')).toEqual([]);
   expect(matchingShuttles(entries,'san-pedro-la-laguna','ciudad-de-guatemala-aeropuerto')).toEqual([]);
+ });
+ it('produces only the chosen, localized, directional intent (no inferred links for partial choices)',()=>{
+  expect(shuttleJourneyIntent(entries,null,null,'es')).toEqual({kind:'shuttle',origin:null,destination:null,href:null});
+  expect(shuttleJourneyIntent(entries,'ciudad-de-guatemala-aeropuerto',null,'en')).toEqual({kind:'shuttle',origin:'Guatemala City / Airport',destination:null,href:null});
+  expect(shuttleJourneyIntent(entries,'panajachel-atitlan','flores','es')).toEqual({kind:'shuttle',origin:'Panajachel (Atitlán)',destination:'Flores',href:flores.href});
+  expect(shuttleJourneyIntent(entries,'san-pedro-la-laguna','flores','es')).toEqual({kind:'shuttle',origin:'San Pedro La Laguna',destination:null,href:null});
+  expect(shuttleJourneyIntent(entries,'lanquin-semuc-champey','san-pedro-la-laguna','es')).toEqual({kind:'shuttle',origin:null,destination:null,href:null});
  });
 });
