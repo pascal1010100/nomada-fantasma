@@ -14,6 +14,7 @@ import {
   type GuideBounds, type GuidePoint, type GuidePosition
 } from "@/app/lib/ghost-guide";
 import { useGhostGuidePage } from "./GhostGuideContext";
+import MapQuickFilters from "@/app/[locale]/mapa/components/MapQuickFilters";
 import GhostExplore, { type ExploreView } from "./GhostExplore";
 import styles from "./ChatButton.motion.module.css";
 
@@ -416,7 +417,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
                 <p className="text-sm font-semibold leading-snug text-foreground">{title}</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{tip}</p>
               </div>
-              {detailAction ? (
+              {guide.action.kind === "mapFilters" ? <MapQuickFilters surface="ghost" /> : detailAction ? (
                 <Link href={detailAction.href} onClick={() => close(false)} className="mt-1 flex min-h-11 items-center justify-between gap-2 rounded-lg border-b border-border/75 px-1 text-sm font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                   {detailAction.label}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                 </Link>

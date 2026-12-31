@@ -82,14 +82,13 @@ export function guideNudgePlacement(point: GuidePoint, bounds: GuideBounds) {
 }
 
 export type GuideContext = 'home' | 'shuttles' | 'map' | 'destinations' | 'tour' | 'contact';
-export type GuideHelp = { context: GuideContext; action: { kind: 'answer' } | { kind: 'link'; href: string } };
+export type GuideHelp = { context: GuideContext; action: { kind: 'answer' } | { kind: 'mapFilters' } | { kind: 'link'; href: string } };
 
 /** One useful local answer, or a verified map filter. No generic navigation menu. */
 export function guideHelp(pathname: string, locale: string): GuideHelp {
-    const base = locale === 'en' ? '/en' : '/es';
-    const path = pathname.replace(/^\/(?:es|en)(?=\/|$)/, '').replace(/\/$/, '') || '/';
+    const path = pathname.replace(new RegExp(`^/${locale === 'en' ? 'en' : 'es'}(?=/|$)`), '').replace(/\/$/, '') || '/';
     const answer = (context: GuideContext): GuideHelp => ({ context, action: { kind: 'answer' } });
-    if (path === '/mapa') return { context: 'map', action: { kind: 'link', href: base + '/mapa?cats=banco,puerto' } };
+    if (path === '/mapa') return { context: 'map', action: { kind: 'mapFilters' } };
     if (path === '/shuttles' || path.startsWith('/shuttles/')) return answer('shuttles');
     if (path.startsWith('/rutas-magicas/') && path.includes('/tours/')) return answer('tour');
     if (path === '/rutas-magicas' || path.startsWith('/rutas-magicas/')) return answer('destinations');

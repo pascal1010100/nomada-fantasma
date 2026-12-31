@@ -56,7 +56,7 @@ describe('Ghost guide contextual help', () => {
     expect(guideHelp('/es', 'es')).toEqual({context:'home',action:{kind:'answer'}});
     expect(guideHelp('/en/shuttles', 'en').context).toBe('shuttles');
     expect(guideHelp('/es/shuttles/san-pedro-antigua', 'es').context).toBe('shuttles');
-    expect(guideHelp('/en/mapa', 'en')).toEqual({context:'map',action:{kind:'link',href:'/en/mapa?cats=banco,puerto'}});
+    expect(guideHelp('/en/mapa', 'en')).toEqual({context:'map',action:{kind:'mapFilters'}});
     expect(guideHelp('/es/rutas-magicas/lago-atitlan/san-pedro/tours/example', 'es').context).toBe('tour');
     expect(guideHelp('/es/rutas-magicas/lago-atitlan/san-pedro', 'es').context).toBe('destinations');
     expect(guideHelp('/en/contacto', 'en').context).toBe('contact');
