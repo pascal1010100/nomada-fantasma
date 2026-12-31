@@ -1,52 +1,201 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Ghost, Mail, MessageCircle, Ship } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion } from "framer-motion";
+import { ArrowUpRight, ChevronDown, Ghost, Mail, MessageCircle, RotateCcw, Ship, X } from "lucide-react";
 import { createPortal } from "react-dom";
-import Tooltip from "./ui/Tooltip";
+import { usePathname } from "next/navigation";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { CONTACT_INFO } from "@/app/lib/constants";
+import {
+  DEFAULT_GHOST_POSITION, GHOST_SIZE,
+  currentGuidePage, guideHelp, guideNudgePlacement, guidePanelPlacement, hasDragged, pointFromPosition, positionFromPoint,
+  type GuideBounds, type GuidePoint, type GuidePosition
+} from "@/app/lib/ghost-guide";
+import { useGhostGuidePage } from "./GhostGuideContext";
 
-type ChatButtonProps = {
-  variant?: "ghost" | "ship";
-  label?: string;
-};
+type ChatButtonProps = { variant?: "ghost" | "ship"; label?: string };
+type Drag = { pointerId: number; startX: number; startY: number; origin: GuidePoint; moved: boolean };
+type Layout = { bounds: GuideBounds; viewportHeight: number };
 
 const subscribeHydration = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
+const NUDGE_KEY = "nf-ghost-greeting-seen-v1";
+const CONSENT_SELECTOR = 'aside[aria-label="Preferencias de medición"],aside[aria-label="Analytics preferences"]';
 
-export default function ChatButton({
-  variant = "ghost",
-  label,
-}: ChatButtonProps): JSX.Element | null {
+function currentLayout(probe: HTMLElement | null): Layout {
+  const viewport = window.visualViewport;
+  const offsetX = viewport?.offsetLeft ?? 0;
+  const offsetY = viewport?.offsetTop ?? 0;
+  const width = viewport?.width ?? window.innerWidth;
+  const height = viewport?.height ?? window.innerHeight;
+  const safeArea = probe ? getComputedStyle(probe) : null;
+  const safe = (value?: string) => Math.max(16, parseFloat(value ?? "0") || 0);
+  const nav = document.querySelector("header nav");
+  const navBottom = nav?.getBoundingClientRect().bottom ?? offsetY;
+  const left = offsetX + safe(safeArea?.paddingLeft);
+  const top = Math.max(offsetY + safe(safeArea?.paddingTop), navBottom + 16);
+  const right = Math.max(left + GHOST_SIZE, offsetX + width - safe(safeArea?.paddingRight));
+  const bottomLimit = offsetY + height - safe(safeArea?.paddingBottom);
+  return {
+    viewportHeight: window.innerHeight,
+    bounds: { left, top, right, bottom: Math.max(top + GHOST_SIZE, bottomLimit) },
+  };
+}
+
+function sameLayout(a: Layout | null, b: Layout) {
+  return a?.viewportHeight === b.viewportHeight && a?.bounds.left === b.bounds.left && a?.bounds.right === b.bounds.right && a?.bounds.top === b.bounds.top && a?.bounds.bottom === b.bounds.bottom;
+}
+
+export default function ChatButton({ variant = "ghost", label }: ChatButtonProps) {
   const t = useTranslations("Chat");
   const locale = useLocale();
-  const [open, setOpen] = useState(false);
+  const pathname = usePathname() ?? '';
+  const guide = guideHelp(pathname, locale);
+  const pageData = currentGuidePage(pathname, useGhostGuidePage());
+  const title = pageData?.name ?? t(`guide.help.${guide.context}.title`);
+  const tip = pageData?.kind === 'route'
+    ? pageData.schedule ? t('guide.detail.routeSchedule', { schedule: pageData.schedule }) : pageData.variants > 1 || pageData.departures > 1 ? t('guide.detail.routeMultiple') : t('guide.detail.routeCheck')
+    : pageData?.kind === 'town'
+      ? pageData.connection ? t('guide.detail.townConnection', { connection: pageData.connection }) : t('guide.detail.townCheck')
+      : t(`guide.help.${guide.context}.tip`);
+  const detailAction = pageData?.kind === 'route'
+    ? { href: `${pageData.pathname}#route-options`, label: t('guide.detail.routeAction') }
+    : pageData?.kind === 'town'
+      ? { href: `/${locale}/mapa?town=${encodeURIComponent(pageData.townSlug)}`, label: t('guide.detail.townAction') }
+      : null;
+  const message = pageData?.kind === 'route' ? t('guide.detail.routeMessage', { name: pageData.name })
+    : pageData?.kind === 'town' ? t('guide.detail.townMessage', { name: pageData.name }) : t(`guide.help.${guide.context}.message`);
+  const [openedPath, setOpenedPath] = useState<string | null>(null);
+  const [position, setPosition] = useState<GuidePosition>(DEFAULT_GHOST_POSITION);
+  const moved = position.x !== 1 || position.y !== 1;
+  const [layout, setLayout] = useState<Layout | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [greeting, setGreeting] = useState(false);
   const mounted = useSyncExternalStore(subscribeHydration, getClientSnapshot, getServerSnapshot);
   const reduce = useReducedMotion();
-  const btnRef = useRef<HTMLButtonElement | null>(null);
-  const panelRef = useRef<HTMLDivElement | null>(null);
+  const liveX = useMotionValue(0);
+  const liveY = useMotionValue(0);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const safeRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<Drag | null>(null);
+  const suppressClick = useRef(false);
+  const previousPosition = useRef(position);
+  const greeted = useRef(false);
+  const greetingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const greetingHideRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const open = openedPath === pathname;
+  const point = layout ? pointFromPosition(position, layout.bounds) : null;
+  const defaultPoint = layout ? pointFromPosition(DEFAULT_GHOST_POSITION, layout.bounds) : null;
+  const placement = point && layout ? guidePanelPlacement(point, layout.bounds, layout.viewportHeight) : null;
+  const greetingPlacement = point && layout ? guideNudgePlacement(point, layout.bounds) : null;
 
+  const dismissGreeting = () => {
+    greeted.current = true;
+    setGreeting(false);
+    if (greetingTimerRef.current) clearTimeout(greetingTimerRef.current);
+    if (greetingHideRef.current) clearTimeout(greetingHideRef.current);
+    try { sessionStorage.setItem(NUDGE_KEY, "1"); } catch { /* session preference only */ }
+  };
+
+  // Relative motion values update the transform directly while dragging.
+  // Default offset is zero: preserve the exact production inset on first paint.
+  useLayoutEffect(() => {
+    if (point?.left === undefined || point?.top === undefined || defaultPoint?.left === undefined || defaultPoint?.top === undefined || dragging) return;
+    liveX.set(point.left - defaultPoint.left);
+    liveY.set(point.top - defaultPoint.top);
+  }, [point?.left, point?.top, defaultPoint?.left, defaultPoint?.top, dragging, liveX, liveY]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const next = currentLayout(safeRef.current);
+        setLayout(old => sameLayout(old, next) ? old : next);
+      });
+    };
+    measure();
+    window.addEventListener("resize", measure, { passive: true });
+    window.addEventListener("orientationchange", measure, { passive: true });
+    window.visualViewport?.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("scroll", measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("orientationchange", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("scroll", measure);
+    };
+  }, [mounted, pathname]);
+
+  useEffect(() => {
+    if (!mounted || reduce || greeted.current || pathname.endsWith('/mapa')) return;
+    try { if (sessionStorage.getItem(NUDGE_KEY) === "1") return; } catch { /* private browsing */ }
+    const hide = () => {
+      greeted.current = true;
+      setGreeting(false);
+      if (greetingTimerRef.current) clearTimeout(greetingTimerRef.current);
+      if (greetingHideRef.current) clearTimeout(greetingHideRef.current);
+      try { sessionStorage.setItem(NUDGE_KEY, "1"); } catch { /* session preference only */ }
+    };
+    const schedule = () => {
+      if (greeted.current || document.querySelector(CONSENT_SELECTOR)) return;
+      if (greetingTimerRef.current) clearTimeout(greetingTimerRef.current);
+      greetingTimerRef.current = setTimeout(() => {
+        const focused = document.activeElement;
+        if (document.querySelector(CONSENT_SELECTOR)) return;
+        if (document.querySelector('[aria-modal="true"]') || focused?.matches('input,textarea,select,[contenteditable="true"]')) {
+          hide();
+          return;
+        }
+        greeted.current = true;
+        try { sessionStorage.setItem(NUDGE_KEY, "1"); } catch { /* session preference only */ }
+        setGreeting(true);
+        greetingHideRef.current = setTimeout(() => setGreeting(false), 4200);
+      }, 2200);
+    };
+    const dismissOnInteraction = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest(CONSENT_SELECTOR)) return;
+      hide();
+    };
+    schedule();
+    const observer = new MutationObserver(records => {
+      if (records.some(record => [...record.removedNodes].some(node => node instanceof HTMLElement && (node.matches(CONSENT_SELECTOR) || node.querySelector(CONSENT_SELECTOR))))) schedule();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("scroll", hide, { passive: true, once: true });
+    document.addEventListener("pointerdown", dismissOnInteraction, { passive: true });
+    document.addEventListener("focusin", dismissOnInteraction);
+    return () => {
+      observer.disconnect();
+      if (greetingTimerRef.current) clearTimeout(greetingTimerRef.current);
+      if (greetingHideRef.current) clearTimeout(greetingHideRef.current);
+      window.removeEventListener("scroll", hide);
+      document.removeEventListener("pointerdown", dismissOnInteraction);
+      document.removeEventListener("focusin", dismissOnInteraction);
+    };
+  }, [mounted, reduce, pathname]);
 
   useEffect(() => {
     if (!open) return;
-
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node | null;
-      if (!target) return;
-      if (btnRef.current?.contains(target) || panelRef.current?.contains(target)) return;
-      setOpen(false);
+      if (!target || btnRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+      setOpenedPath(null);
     };
-
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      setOpen(false);
+      if (document.querySelector('[aria-modal="true"]')) return;
+      event.preventDefault();
+      setOpenedPath(null);
       btnRef.current?.focus();
     };
-
-    const frame = requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>("a[href]")?.focus());
+    const frame = requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>("summary, a[href]")?.focus({ preventScroll: true }));
     document.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
     return () => {
@@ -56,118 +205,184 @@ export default function ChatButton({
     };
   }, [open]);
 
-  const Icon = useMemo(() => (variant === "ship" ? Ship : Ghost), [variant]);
-  const buttonLabel = label || t("buttonLabel");
-  const whatsappHref = useMemo(() => {
-    const message = locale === "en"
-      ? "Hi Nomada Fantasma, I need help planning or booking my trip."
-      : "Hola Nómada Fantasma, necesito ayuda para planificar o reservar mi viaje.";
+  const whatsappHref = useMemo(() => `${CONTACT_INFO.whatsappLink}?text=${encodeURIComponent(message)}`, [message]);
+  const emailHref = useMemo(() => `mailto:${CONTACT_INFO.email}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(message)}`, [title, message]);
 
-    return `${CONTACT_INFO.whatsappLink}?text=${encodeURIComponent(message)}`;
-  }, [locale]);
+  const applyPosition = (next: GuidePosition) => {
+    previousPosition.current = next;
+    setPosition(next);
+  };
 
-  const emailHref = useMemo(() => {
-    const subject = locale === "en"
-      ? "Trip planning help"
-      : "Ayuda para planificar mi viaje";
-    const body = locale === "en"
-      ? "Hi Nomada Fantasma,\n\nI need help planning or booking my trip.\n\n"
-      : "Hola Nómada Fantasma,\n\nNecesito ayuda para planificar o reservar mi viaje.\n\n";
+  const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!event.isPrimary || event.button !== 0 || !layout || !defaultPoint) return;
+    suppressClick.current = false;
+    liveX.stop();
+    liveY.stop();
+    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, origin: { left: defaultPoint.left + liveX.get(), top: defaultPoint.top + liveY.get() }, moved: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
 
-    return `mailto:${CONTACT_INFO.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  }, [locale]);
+  const onPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!layout || !defaultPoint || !drag || drag.pointerId !== event.pointerId) return;
+    if (!drag.moved && !hasDragged(drag.startX, drag.startY, event.clientX, event.clientY)) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      suppressClick.current = true;
+      setDragging(true);
+      setOpenedPath(null);
+    }
+    const next = { left: drag.origin.left + event.clientX - drag.startX, top: drag.origin.top + event.clientY - drag.startY };
+    const nextPosition = positionFromPoint(next, layout.bounds);
+    previousPosition.current = nextPosition;
+    const clamped = pointFromPosition(nextPosition, layout.bounds);
+    liveX.set(clamped.left - defaultPoint.left);
+    liveY.set(clamped.top - defaultPoint.top);
+  };
 
-  const closeAfterAction = () => {
-    setOpen(false);
-    btnRef.current?.focus();
+  const finishDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    if (!drag.moved || !layout) return;
+    setDragging(false);
+    suppressClick.current = true;
+    const next = pointFromPosition(previousPosition.current, layout.bounds);
+    applyPosition(positionFromPoint(next, layout.bounds));
+  };
+
+  const onButtonKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (!layout || !point) return;
+    const step = 36;
+    const offsets: Record<string, [number, number]> = { ArrowUp: [0, -step], ArrowDown: [0, step], ArrowLeft: [-step, 0], ArrowRight: [step, 0] };
+    if (event.key === 'Home') {
+      event.preventDefault();
+      applyPosition(DEFAULT_GHOST_POSITION);
+    } else if (offsets[event.key]) {
+      event.preventDefault();
+      const [x, y] = offsets[event.key];
+      applyPosition(positionFromPoint({ left: point.left + x, top: point.top + y }, layout.bounds));
+    }
+  };
+
+  const close = (restoreFocus = true) => {
+    setOpenedPath(null);
+    if (restoreFocus) btnRef.current?.focus({ preventScroll: true });
   };
 
   if (!mounted) return null;
-
   return createPortal(
     <>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            ref={panelRef}
-            id="quick-contact-panel"
-            role="region"
-            aria-label={t("quickMenuLabel")}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.96 }}
-            animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ duration: reduce ? 0 : 0.16 }}
-            className="
-              fixed z-40 w-[min(calc(100vw-2rem),22rem)]
-              rounded-2xl border border-border bg-card/95 p-2 shadow-xl backdrop-blur-md
-              right-[max(16px,env(safe-area-inset-right))] bottom-[calc(max(16px,env(safe-area-inset-bottom))+64px)]
-            "
-          >
-            <div className="px-3 pb-2 pt-2">
-              <p className="text-sm font-semibold text-foreground">{t("quickTitle")}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{t("quickDescription")}</p>
-            </div>
-
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={closeAfterAction}
-              className="flex items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
-                <MessageCircle className="h-5 w-5" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-foreground">{t("whatsappAction")}</span>
-                <span className="block text-xs text-muted-foreground">{t("whatsappHint")}</span>
-              </span>
-            </a>
-
-            <a
-              href={emailHref}
-              onClick={closeAfterAction}
-              className="flex items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-300">
-                <Mail className="h-5 w-5" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-foreground">{t("emailAction")}</span>
-                <span className="block text-xs text-muted-foreground">{CONTACT_INFO.email}</span>
-              </span>
-            </a>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <Tooltip content={t("tooltip")} position="left">
-        <motion.button
-          ref={btnRef}
-          type="button"
-          aria-label={buttonLabel}
-          aria-controls={open ? "quick-contact-panel" : undefined}
-          aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
-          className="
+      <div ref={safeRef} aria-hidden="true" className="pointer-events-none invisible fixed inset-0" style={{ padding: 'env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)' }} />
+      <span id="ghost-guide-position-help" className="sr-only">{t("guide.positionHelp")}</span>
+      <motion.button
+        ref={btnRef}
+        type="button"
+        data-ghost-guide-trigger
+        aria-label={label || t("buttonLabel")}
+        aria-describedby="ghost-guide-position-help"
+        aria-controls={open ? "quick-contact-panel" : undefined}
+        aria-expanded={open}
+        title={t("tooltip")}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={event => finishDrag(event)}
+        onPointerCancel={finishDrag}
+        onLostPointerCapture={finishDrag}
+        onKeyDown={onButtonKeyDown}
+        onClick={event => {
+          if (suppressClick.current && event.detail !== 0) { suppressClick.current = false; return; }
+          dismissGreeting();
+          setOpenedPath(open ? null : pathname);
+        }}
+        className={`
             fixed z-30 h-14 w-14
             rounded-full border border-primary/30 shadow-[0_8px_24px_-12px_hsl(var(--primary)/0.45)]
             flex items-center justify-center
             text-primary bg-card
             outline-none transition-colors hover:border-primary/60 hover:bg-muted
             focus-visible:ring-4 focus-visible:ring-[hsl(var(--primary)/0.35)] motion-reduce:transition-none
-          "
-          style={{
+            touch-none select-none ${dragging ? 'cursor-grabbing' : 'cursor-grab'}
+          `}
+        style={{
             position: "fixed",
             inset: `auto max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) auto`,
+            x: liveX,
+            y: liveY,
           }}
-          whileTap={reduce ? {} : { scale: 0.98 }}
-        >
-          <span aria-hidden="true" className="pointer-events-none absolute inset-1 rounded-full border border-primary/15" />
-          <Icon aria-hidden="true" className="relative h-6 w-6" strokeWidth={1.8} />
-        </motion.button>
-      </Tooltip>
-
+        whileTap={reduce || dragging ? {} : { scale: 0.98 }}
+      >
+        <span aria-hidden="true" className="pointer-events-none absolute inset-1 rounded-full border border-primary/15" />
+        {variant === "ship" ? <Ship aria-hidden="true" className="relative h-6 w-6" strokeWidth={1.8} /> : <Ghost aria-hidden="true" className="relative h-6 w-6" strokeWidth={1.8} />}
+      </motion.button>
+      <AnimatePresence>
+        {greeting && !open && !dragging && !reduce && greetingPlacement && (
+          <motion.div
+            data-ghost-guide-greeting
+            aria-hidden="true"
+            style={greetingPlacement}
+            initial={{ opacity: 0, y: 4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 3 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            className="pointer-events-none fixed z-30 rounded-xl border border-primary/35 bg-card px-3 py-2 text-sm font-medium leading-tight text-foreground shadow-[0_8px_20px_-8px_rgba(0,0,0,0.34)]"
+          >
+            {t("guide.greeting")}
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {open && placement && (
+          <motion.div
+            ref={panelRef}
+            id="quick-contact-panel"
+            role="region"
+            aria-label={t("guide.menuLabel")}
+            initial={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.98 }}
+            transition={{ duration: reduce ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
+            style={{ ...placement, transformOrigin: point && placement.left < point.left ? "right center" : "left center" }}
+            className="fixed z-40 flex flex-col overflow-auto overscroll-contain rounded-2xl border border-border bg-card text-card-foreground shadow-[0_18px_48px_-16px_rgba(0,0,0,0.48)]"
+          >
+            <div className="flex items-center gap-2 px-3.5 pt-2.5">
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-primary" />
+              <h2 className="min-w-0 flex-1 text-sm font-semibold tracking-tight text-foreground">{t("guide.title")}</h2>
+              {moved && <button type="button" aria-label={t("guide.reset")} title={t("guide.reset")} onClick={() => applyPosition(DEFAULT_GHOST_POSITION)} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><RotateCcw aria-hidden className="h-4 w-4" /></button>}
+              <button type="button" onClick={() => close()} aria-label={t("guide.close")} className="-mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X aria-hidden className="h-4 w-4" /></button>
+            </div>
+            <div className="px-3.5 pb-3">
+              <div className="rounded-xl border border-primary/15 bg-primary/5 p-3">
+                <p className="text-sm font-semibold leading-snug text-foreground">{title}</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{tip}</p>
+              </div>
+              {detailAction ? (
+                <Link href={detailAction.href} onClick={() => close(false)} className="mt-1 flex min-h-11 items-center justify-between gap-2 rounded-lg border-b border-border/75 px-1 text-sm font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  {detailAction.label}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                </Link>
+              ) : guide.action.kind === 'answer' ? (
+                <details className="group mt-1 rounded-lg border-b border-border/75">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-sm font-medium text-foreground hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+                    {t(`guide.help.${guide.context}.action`)}<ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                  </summary>
+                  <p className="px-1 pb-3 text-xs leading-relaxed text-muted-foreground">{t(`guide.help.${guide.context}.answer`)}</p>
+                </details>
+              ) : (
+                <Link href={guide.action.href} onClick={() => close(false)} className="mt-1 flex min-h-11 items-center justify-between gap-2 rounded-lg border-b border-border/75 px-1 text-sm font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  {t(`guide.help.${guide.context}.action`)}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                </Link>
+              )}
+              <div className="mt-3 flex items-center gap-2">
+                <a href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => close()} className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-2 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                  <MessageCircle aria-hidden className="h-4 w-4 shrink-0" />{t("guide.chatTeam")}
+                </a>
+                <a href={emailHref} onClick={() => close()} aria-label={t("emailAction")} title={t("emailAction")} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-border text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><Mail aria-hidden className="h-4 w-4" /></a>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>,
     document.body
   );

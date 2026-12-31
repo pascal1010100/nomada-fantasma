@@ -1350,6 +1350,71 @@
         }
     },
     "Chat": {
+        "guide": {
+            "greeting": "¡Boo! ¿Necesitás ayuda?",
+            "title": "¡Boo! Tu guía Fantasma",
+            "menuLabel": "Guía rápida de Nómada Fantasma",
+            "close": "Cerrar guía",
+            "triggerTitle": "Tu guía Fantasma · arrastra para mover",
+            "positionHelp": "Usa las flechas para mover el botón, Inicio para devolverlo a su posición original, o pulsa Intro para abrir la guía.",
+            "reset": "Restablecer posición",
+            "chatTeam": "Hablar por WhatsApp",
+            "detail": {
+                "routeSchedule": "Horario publicado: {schedule}. Confirmá el cupo para tu fecha.",
+                "routeMultiple": "Hay varias opciones publicadas. Elegí el servicio y horario que te convengan antes de solicitar disponibilidad.",
+                "routeCheck": "Revisá los horarios publicados y confirmá la disponibilidad antes de pagar.",
+                "routeAction": "Ver horarios y solicitar cupo",
+                "routeMessage": "Hola Nómada Fantasma, me gustaría consultar disponibilidad para {name}.",
+                "townConnection": "Conexión orientativa: {connection}. Confirmá los detalles antes de salir.",
+                "townCheck": "Consultá cómo llegar y coordiná el regreso antes de salir.",
+                "townAction": "Ubicar este pueblo en el mapa",
+                "townMessage": "Hola Nómada Fantasma, ¿me ayudan a organizar una visita a {name}?"
+            },
+            "help": {
+                "home": {
+                    "title": "¿Listo para explorar más allá?",
+                    "tip": "Primero verificamos disponibilidad. Una solicitud todavía no es una reserva confirmada.",
+                    "action": "¿Cómo reservo?",
+                    "answer": "Elegí el servicio y enviá tu solicitud. Confirmamos disponibilidad e importe; si requiere pago previo, lo verificamos antes de enviarte la confirmación definitiva.",
+                    "message": "Hola Nómada Fantasma, ¿me ayudan a planificar mi viaje?"
+                },
+                "shuttles": {
+                    "title": "Antes de pagar",
+                    "tip": "Confirmá el punto de recogida, horario y cupo para tu fecha.",
+                    "action": "¿Equipaje o conexiones?",
+                    "answer": "Si llevás equipaje especial o tenés otra conexión, avisanos antes de pagar. Podemos consultar el espacio y las condiciones del trayecto.",
+                    "message": "Hola Nómada Fantasma, me gustaría consultar disponibilidad de un shuttle."
+                },
+                "map": {
+                    "title": "Ubicate con facilidad",
+                    "tip": "Encontrá los muelles y cajeros que están registrados en el mapa.",
+                    "action": "Mostrar muelles y cajeros",
+                    "answer": "",
+                    "message": "Hola Nómada Fantasma, necesito orientación para moverme por Atitlán."
+                },
+                "destinations": {
+                    "title": "Descubrí a tu ritmo",
+                    "tip": "Revisá cómo llegar y coordiná el regreso antes de salir.",
+                    "action": "¿Qué conviene preparar?",
+                    "answer": "Consultá el acceso, horario y transporte de retorno según el lugar y la fecha de tu visita. No todos los recorridos tienen las mismas condiciones.",
+                    "message": "Hola Nómada Fantasma, ¿me ayudan a organizar una visita a Atitlán?"
+                },
+                "tour": {
+                    "title": "Una experiencia bien preparada",
+                    "tip": "Confirmá el punto de encuentro y qué incluye la experiencia antes de pagar.",
+                    "action": "¿Qué necesito saber?",
+                    "answer": "Consultá la disponibilidad, los requisitos y las condiciones aplicables según la actividad y tu fecha.",
+                    "message": "Hola Nómada Fantasma, me gustaría consultar una experiencia."
+                },
+                "contact": {
+                    "title": "Estamos para ayudarte",
+                    "tip": "Si ya tenés una solicitud, podés preguntarnos por su estado.",
+                    "action": "¿Qué datos envío?",
+                    "answer": "Indicá la fecha, el trayecto o experiencia y la cantidad de viajeros. Si ya reservaste, compartí la referencia con nuestro equipo por el canal de contacto.",
+                    "message": "Hola Nómada Fantasma, necesito ayuda con una consulta o reserva."
+                }
+            }
+        },
         "title": "Concierge Nómada",
         "buttonLabel": "Abrir opciones de ayuda",
         "tooltip": "Contactar al concierge",

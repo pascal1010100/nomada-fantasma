@@ -195,6 +195,8 @@ try {
     await panel.waitFor({ state: "visible" });
     assert.equal(await panel.locator('a[href^="mailto:"]').count(), 1);
     assert.equal(await panel.locator("a").count(), 2);
+    await panel.locator("summary").click();
+    assert.equal(await panel.locator("details[open]").count(), 1);
     await page.keyboard.press("Escape");
     await panel.waitFor({ state: "hidden" });
     assert(await trigger.evaluate(el => document.activeElement === el));
