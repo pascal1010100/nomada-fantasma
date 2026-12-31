@@ -1443,7 +1443,7 @@
                     "wellness": "Wellness",
                     "other": "Other experiences",
                     "experiences": "All tours",
-                    "shuttles": "Shuttles",
+                    "shuttles": "Find a shuttle",
                     "villages": "Villages"
                 },
                 "illustrative": "Illustrative image",
@@ -1568,6 +1568,19 @@
                 "mapBanks": "Need some cash?",
                 "mapDocks": "Looking for a boat?",
                 "mapBoth": "Let’s get ready to go"
+            },
+            "shuttleGuide": {
+                "backIdeas": "Back to ideas",
+                "back": "Back",
+                "cancel": "Exit",
+                "step": "Step {step} of 3",
+                "from": "Where are you leaving from?",
+                "to": "Where are you heading?",
+                "resultTitle": "Your travel route",
+                "resultHint": "Open the route to choose a departure and check availability.",
+                "none": "I couldn’t find a published route for this choice. Go back and try another place.",
+                "unavailable": "The shuttle catalog is unavailable right now. You can explore other ideas or ask on WhatsApp.",
+                "more": "{count, plural, one {Show # more place} other {Show # more places}}"
             }
         },
         "title": "Nomada Concierge",

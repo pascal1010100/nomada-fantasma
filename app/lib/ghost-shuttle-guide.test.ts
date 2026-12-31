@@ -1,0 +1,25 @@
+import { describe,expect,it } from 'vitest';
+import { matchingShuttles,shuttleDestinations,shuttleOrigins } from './ghost-shuttle-guide';
+import type { GhostSearchEntry } from './ghost-search';
+const route=(origin:string,destination:string,href:string):GhostSearchEntry=>({kind:'shuttle',title:origin+' → '+destination,terms:'shuttle',href,origin,destination});
+const lanquin=route('San Pedro La Laguna','Lanquín (Semuc Champey)','/es/shuttles/lanquin');
+const flores=route('Panajachel (Atitlán)','Flores','/es/shuttles/flores');
+const airport=route('Ciudad de Guatemala / Aeropuerto','San Pedro La Laguna','/es/shuttles/airport');
+const entries=[lanquin,flores,{...flores,href:flores.href+'?variant=second'},airport,{...airport,kind:'town' as const},{kind:'shuttle' as const,title:'Invalid',terms:'',href:'/invalid'}];
+describe('directional shuttle guide',()=>{
+ it('derives only actual origins and localizes their display labels',()=>{
+  expect(shuttleOrigins(entries,'en')).toEqual([{key:'ciudad-de-guatemala-aeropuerto',label:'Guatemala City / Airport'},{key:'panajachel-atitlan',label:'Panajachel (Atitlán)'},{key:'san-pedro-la-laguna',label:'San Pedro La Laguna'}]);
+  expect(shuttleOrigins([],'es')).toEqual([]);
+ });
+ it('offers only actual outbound destinations from the exact selected origin',()=>{
+  expect(shuttleDestinations(entries,'san-pedro-la-laguna','es')).toEqual([{key:'lanquin-semuc-champey',label:'Lanquín (Semuc Champey)'}]);
+  expect(shuttleDestinations(entries,'lanquin-semuc-champey','es')).toEqual([]);
+  expect(shuttleDestinations(entries,'panajachel-atitlan','es')).toHaveLength(1);
+ });
+ it('deduplicates public variant URLs and never manufactures reverse routes',()=>{
+  expect(matchingShuttles(entries,'panajachel-atitlan','flores')).toEqual([flores]);
+  expect(matchingShuttles(entries,'san-pedro-la-laguna','lanquin-semuc-champey')).toEqual([lanquin]);
+  expect(matchingShuttles(entries,'lanquin-semuc-champey','san-pedro-la-laguna')).toEqual([]);
+  expect(matchingShuttles(entries,'san-pedro-la-laguna','ciudad-de-guatemala-aeropuerto')).toEqual([]);
+ });
+});
