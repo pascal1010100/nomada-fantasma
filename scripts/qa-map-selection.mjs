@@ -15,8 +15,10 @@ const browser = await chromium.launch({
 });
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/fgZAAVBAqW3sas2AAAAAElFTkSuQmCC","base64");
 
+const widths = process.env.NF_QA_WIDTHS?.split(",").map(Number) || [320,390,1440];
+assert(widths.every(width => [320,390,1440].includes(width)));
 try {
-  for (const width of [320,390,1440]) {
+  for (const width of widths) {
     for (const locale of ["es","en"]) {
       for (const theme of ["dark","light"]) {
         const touch = width < 1024;
@@ -123,7 +125,7 @@ try {
           const docks=p.locator('[data-map-category="puerto"]');
           const stays=p.locator('[data-map-category="hospedaje"]');
           await p.evaluate(()=>{document.querySelector('[data-map-category="puerto"]').click();document.querySelector('[data-map-category="hospedaje"]').click();});
-          await p.waitForFunction(()=>{const cats=new URLSearchParams(location.search).get("cats")?.split(","); return cats&&!cats.includes("puerto")&&!cats.includes("hospedaje");});
+          await p.waitForFunction(()=>{const cats=new URLSearchParams(location.search).get("cats")?.split(","); return cats&&!cats.includes("puerto")&&!cats.includes("hospedaje") && document.querySelector('[data-map-category="puerto"]')?.getAttribute("aria-pressed")==="false" && document.querySelector('[data-map-category="hospedaje"]')?.getAttribute("aria-pressed")==="false" && document.querySelectorAll("#map-directory li").length===0;});
           assert.equal(await docks.getAttribute("aria-pressed"),"false");
           assert.equal(await stays.getAttribute("aria-pressed"),"false");
           assert.equal(await directory.locator("li").count(),0);
@@ -169,5 +171,5 @@ try {
       }
     }
   }
-  console.log("All 12 map selection scenarios passed");
+  console.log("All " + widths.length*4 + " map selection scenarios passed");
 } finally { await browser.close(); }
