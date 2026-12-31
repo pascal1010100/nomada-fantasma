@@ -1,4 +1,5 @@
 import { localizeShuttlePlace } from '@/app/[locale]/shuttles/utils/routeSlugs';
+import { getCanonicalTownSlug } from '@/app/[locale]/rutas-magicas/lib/townSlugs';
 import { ghostPath, type GhostSearchEntry } from './ghost-search';
 
 export type ShuttlePlaceChoice = { key: string; label: string };
@@ -35,4 +36,16 @@ export function matchingShuttles(entries:readonly GhostSearchEntry[],origin:stri
   const key=ghostPath(entry.href);if(!unique.has(key))unique.set(key,entry);
  }
  return [...unique.values()];
+}
+
+
+/** A town guide can recommend only departures whose actual origin is this town.
+ * Never infer proximity, reverse an arrival, or create a new connection. */
+export function townDepartureOrigins(entries:readonly GhostSearchEntry[],townSlug:string,locale:string) {
+ const town=getCanonicalTownSlug(townSlug);
+ return places(eligible(entries).filter(entry=>getCanonicalTownSlug(placeKey(entry.origin!.replace(/\s*\(atitl[aá]n\)\s*/i,'')))===town).map(entry=>entry.origin!),locale);
+}
+export function townLocalExperiences(entries:readonly GhostSearchEntry[],townSlug:string){
+ const town=getCanonicalTownSlug(townSlug);
+ return entries.filter(entry=>entry.kind==='experience'&&entry.townSlug&&getCanonicalTownSlug(entry.townSlug)===town);
 }

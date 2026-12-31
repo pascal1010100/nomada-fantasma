@@ -5,13 +5,13 @@ import { useTranslations } from 'next-intl';
 import { availableGhostInterests, ghostInterestGroups, type GhostInterest, type GhostSearchEntry } from '@/app/lib/ghost-search';
 
 const icons={sunrise:Sunrise,horseback:Footprints,diving:Waves,nature:Mountain,culture:Landmark,food:Utensils,wellness:Heart,other:Sparkles,experiences:Sparkles,shuttles:Bus,villages:Compass};
-export default function GhostExplore({entries,onChoose}:{entries:readonly GhostSearchEntry[];onChoose:(interest:GhostInterest)=>void}) {
+export default function GhostExplore({entries,onChoose,exclude=[]}:{exclude?:readonly GhostInterest[];entries:readonly GhostSearchEntry[];onChoose:(interest:GhostInterest)=>void}) {
  const t=useTranslations('Chat.guide.search');
  const available=availableGhostInterests(entries);
  if(!available.size)return null;
  return <div data-ghost-discovery className="space-y-2 border-t border-border/50 pt-2">
    {ghostInterestGroups.map(group=>{
-     const interests=group.interests.filter(interest=>available.has(interest));
+     const interests=group.interests.filter(interest=>available.has(interest)&&!exclude.includes(interest));
      if(!interests.length)return null;
      return <section key={group.key} aria-label={t('group.'+group.key)}>
        <p className="mb-1 flex items-center gap-1 text-[11px] font-medium text-muted-foreground">{group.key==='adventure'&&<TentTree aria-hidden="true" className="h-3 w-3 text-primary"/>}{t('group.'+group.key)}</p>
