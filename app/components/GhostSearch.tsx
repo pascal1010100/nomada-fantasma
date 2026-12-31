@@ -6,13 +6,13 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Bus, Compass, MapPin, Search, Sparkles, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { entryInterests, searchGhostIndex, type GhostInterest, type GhostSearchEntry } from '@/app/lib/ghost-search';
+import { entryInterests, excludeCurrentGhostEntry, ghostPath, ghostResultGroup, relatedGhostEntries, searchGhostIndex, type GhostInterest, type GhostSearchEntry } from '@/app/lib/ghost-search';
 import { useGhostSearchIndex } from './GhostGuideContext';
 import GhostExplore from './GhostExplore';
 
 const icons = { shuttle: Bus, town: MapPin, experience: Sparkles, guide: Compass };
 
-export default function GhostSearch({ children, onNavigate, onEngagementChange, reduced, choicesFirst }: { children: React.ReactNode; onNavigate: () => void; onEngagementChange: (active:boolean) => void; reduced:boolean|null; choicesFirst?:boolean }) {
+export default function GhostSearch({ children, onNavigate, onEngagementChange, reduced, choicesFirst, pathname }: { children: React.ReactNode; onNavigate: () => void; onEngagementChange: (active:boolean) => void; reduced:boolean|null; choicesFirst?:boolean; pathname:string }) {
   const t = useTranslations('Chat.guide.search');
   const index = useGhostSearchIndex();
   const [query, setQuery] = useState('');
@@ -20,7 +20,11 @@ export default function GhostSearch({ children, onNavigate, onEngagementChange, 
   const [limit, setLimit] = useState(5);
   const input = useRef<HTMLInputElement>(null);
   const active = query.trim().length > 0 || interest!==null;
-  const results = useMemo(()=>interest?(index?.entries??[]).filter(entry=>entryInterests(entry).includes(interest)):searchGhostIndex(index?.entries ?? [],query),[index,query,interest]);
+  const entries=useMemo(()=>excludeCurrentGhostEntry(index?.entries??[],pathname),[index,pathname]);
+  const results=useMemo(()=>interest?entries.filter(entry=>entryInterests(entry).includes(interest)):searchGhostIndex(entries,query),[entries,query,interest]);
+  const matchesHere=useMemo(()=>Boolean(query.trim()&&searchGhostIndex(index?.entries??[],query).some(entry=>ghostPath(entry.href)===ghostPath(pathname))),[index,query,pathname]);
+  const related=useMemo(()=>relatedGhostEntries(index?.entries??[],pathname),[index,pathname]);
+  const resultGroups=useMemo(()=>{const groups=new Map<string,GhostSearchEntry[]>();for(const entry of results.slice(0,limit)){const group=ghostResultGroup(entry);groups.set(group,[...(groups.get(group)??[]),entry]);}return [...groups.entries()];},[results,limit]);
   const resetScroll=()=>{const body=input.current?.closest<HTMLElement>('[data-ghost-panel-body]');if(body)body.scrollTop=0;};
   function change(value:string) {setQuery(value);setInterest(null);setLimit(5);onEngagementChange(Boolean(value.trim()));resetScroll();}
   function choose(value:GhostInterest) {setInterest(value);setQuery('');setLimit(5);onEngagementChange(true);resetScroll();}
@@ -30,15 +34,15 @@ export default function GhostSearch({ children, onNavigate, onEngagementChange, 
     if(typed) {input.current?.focus({preventScroll:true});onEngagementChange(false);}
     else {onEngagementChange(false);document.querySelector<HTMLElement>('[data-ghost-panel-heading]')?.focus({preventScroll:true});}
   }
-  function result(item:GhostSearchEntry) {
+  function result(item:GhostSearchEntry, isRelated=false) {
     const Icon=icons[item.kind];
-    return <Link key={item.href} data-ghost-search-result={item.kind} href={item.href} onClick={onNavigate} className="group flex min-h-[52px] items-center gap-2 rounded-xl border border-border/70 bg-background/50 px-2 py-1.5 text-left transition-colors hover:border-primary/45 hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none">
+    return <Link key={item.href} data-ghost-search-result={isRelated?undefined:item.kind} data-ghost-related={isRelated?item.kind:undefined} href={item.href} onClick={onNavigate} className="group flex min-h-[52px] items-center gap-2 rounded-xl border border-border/70 bg-background/50 px-2 py-1.5 text-left transition-colors hover:border-primary/45 hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none">
       {item.image?<span className="relative h-12 w-14 shrink-0 overflow-hidden rounded-lg bg-muted"><Image src={item.image} alt="" fill sizes="56px" className="object-cover motion-safe:transition-transform motion-safe:group-hover:scale-105"/></span>:<span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-primary/15 bg-primary/5 text-primary"><Icon aria-hidden="true" className="h-4 w-4" strokeWidth={1.8}/></span>}
       <span className="min-w-0 flex-1"><span className="block text-[13px] font-semibold leading-tight text-foreground">{item.title}</span><span className="mt-0.5 block text-[11px] text-muted-foreground">{t('kind.'+item.kind)}{item.illustrative?' · '+t('illustrative'):''}</span></span>
       <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 text-primary"/>
     </Link>;
   }
-  const choices=<GhostExplore entries={index?.entries??[]} onChoose={choose}/>;
+  const choices=<GhostExplore entries={entries} onChoose={choose}/>;
   return <>
     <div className="sticky top-0 z-10 bg-card pb-2"><div className="relative">
       <label className="sr-only" htmlFor="nf-ghost-search">{t('label')}</label>
@@ -48,9 +52,10 @@ export default function GhostSearch({ children, onNavigate, onEngagementChange, 
     </div></div>
     {active?<motion.div data-ghost-search-results initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.15,ease:"easeOut"}} className="min-w-0">
       {interest&&<p data-ghost-selected-interest className="mb-1 text-sm font-semibold text-primary">{t('interest.'+interest)}</p>}
-      <p role="status" className="mb-2 text-xs leading-snug text-muted-foreground">{index===null?t('loading'):results.length?t('matches',{count:results.length}):t('empty')}</p>
-      {results.length>0&&<div className="space-y-1.5">{results.slice(0,limit).map(result)}{results.length>limit&&<button type="button" data-ghost-search-more onClick={()=>setLimit(current=>current+5)} className="min-h-11 w-full rounded-xl border border-primary/25 text-sm font-medium text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{t('more')}</button>}</div>}
+      <p role="status" className="mb-2 text-xs leading-snug text-muted-foreground">{index===null?t('loading'):results.length?t('matches',{count:results.length}):matchesHere?t('alreadyHere'):t('empty')}</p>
+      {matchesHere&&results.length>0&&<p className="mb-2 text-[11px] text-muted-foreground">{t('alreadyHere')}</p>}
+      {results.length>0&&<div className="space-y-2">{resultGroups.map(([group,items])=><section key={group} data-ghost-result-group={group} aria-label={t('resultGroup.'+group)}><p className="mb-1 text-[11px] font-semibold text-primary">{t('resultGroup.'+group)}</p><div className="space-y-1.5">{items.map(item=>result(item))}</div></section>)}{results.length>limit&&<button type="button" data-ghost-search-more onClick={()=>setLimit(current=>current+5)} className="min-h-11 w-full rounded-xl border border-primary/25 text-sm font-medium text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{t('more')}</button>}</div>}
       {index?.shuttlesUnavailable&&<p className="mt-2 text-xs text-muted-foreground">{t('routesUnavailable')}</p>}
-    </motion.div>:<div className="space-y-2">{choicesFirst&&choices}{children}{!choicesFirst&&choices}</div>}
+    </motion.div>:<div className="space-y-2">{choicesFirst&&choices}{children}{related.length>0&&<section aria-label={t("related")} data-ghost-related-section className="space-y-1.5"><p className="text-[11px] font-semibold text-primary">{t("related")}</p>{related.map(item=>result(item,true))}</section>}{!choicesFirst&&choices}</div>}
   </>;
 }

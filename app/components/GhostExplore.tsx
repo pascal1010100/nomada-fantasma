@@ -4,7 +4,7 @@ import { Bus, Compass, Footprints, Landmark, Mountain, Sparkles, Sunrise, Utensi
 import { useTranslations } from 'next-intl';
 import { availableGhostInterests, ghostInterestGroups, type GhostInterest, type GhostSearchEntry } from '@/app/lib/ghost-search';
 
-const icons={sunrise:Sunrise,horseback:Footprints,diving:Waves,nature:Mountain,culture:Landmark,food:Utensils,wellness:Heart,other:Sparkles,shuttles:Bus,villages:Compass};
+const icons={sunrise:Sunrise,horseback:Footprints,diving:Waves,nature:Mountain,culture:Landmark,food:Utensils,wellness:Heart,other:Sparkles,experiences:Sparkles,shuttles:Bus,villages:Compass};
 export default function GhostExplore({entries,onChoose}:{entries:readonly GhostSearchEntry[];onChoose:(interest:GhostInterest)=>void}) {
  const t=useTranslations('Chat.guide.search');
  const available=availableGhostInterests(entries);

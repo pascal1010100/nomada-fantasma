@@ -7,6 +7,7 @@ const guideFixture = process.env.NF_QA_GHOST_DETAIL === '1';
 // Synthetic test data only; prices and schedules are not live commercial quotes.
 const town = { id:'qa-town-sp', slug:'san-pedro', title:'San Pedro La Laguna', summary:'QA only', cover_image:'/images/placeholder.svg', wifi_rating:0, rating:0, vibe:'', highlights:[], full_description:'QA only', weather:{}, activities:[], transport_schedule:[], services:{atms:[],essentials:[]}, guides:[], is_active:true, sort_order:1 };
 const variantFixtures = [
+  {id:'san-pedro-antigua',origin:'San Pedro La Laguna',destination:'Antigua Guatemala',price:245,schedule:['05:00 → 08:30 [QA]'],duration:'QA',image:'',type:'shared'},
   {id:'catalog-pana-flores-first',origin:'Panajachel (Atitlán)',destination:'Flores',price:950,schedule:['06:00 → 19:00 [QA]'],duration:'QA',image:'',type:'shared'},
   {id:'catalog-pana-flores-luxury',origin:'Panajachel (Atitlán)',destination:'Flores',price:1050,schedule:['07:00 → 20:00 [QA]'],duration:'QA',image:'',type:'shared'}
 ];
