@@ -38,7 +38,7 @@ describe('Ghost guide position', () => {
   it('anchors the panel away from the trigger and clamps all edges at phone and desktop widths', () => {
     for (const width of [320, 390, 430, 1440]) {
       const b = { left: 12, top: 76, right: width - 12, bottom: 800 };
-      for (const mode of ['help','map','search','browse','discovery','detail'] as const) for (const position of [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }, { x: 1, y: 1 }]) {
+      for (const mode of ['help','map','search','browse','discovery','detail','mapSearch'] as const) for (const position of [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }, { x: 1, y: 1 }]) {
         const point = pointFromPosition(position, b);
         const panel = guidePanelPlacement(point, b, 812, mode);
         expect(panel.left).toBeGreaterThanOrEqual(b.left);

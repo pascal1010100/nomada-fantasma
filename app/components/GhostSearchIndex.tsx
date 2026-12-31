@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { getShuttleCatalog } from '@/app/[locale]/shuttles/lib/catalog';
+import { getDestinationPhoto } from '@/app/[locale]/shuttles/utils/destinationImages';
 import { groupShuttleRoutes, localizeShuttlePlace } from '@/app/[locale]/shuttles/utils/routeSlugs';
 import { getActiveTownsFromDB } from '@/app/lib/supabase/towns';
 import { getActiveToursFromDB } from '@/app/lib/supabase/tours';
@@ -18,7 +19,9 @@ export default async function GhostSearchIndex({locale}:{locale:string}) {
   const entries:GhostSearchEntry[]=[];
   for (const [slug, group] of groupShuttleRoutes(routes??[])) {
     const route=group[0], from=localizeShuttlePlace(route.origin,lang), to=localizeShuttlePlace(route.destination,lang);
-    entries.push({kind:'shuttle',title:from+' → '+to,href:`/${lang}/shuttles/${slug}`,terms:[route.origin,route.destination,localizeShuttlePlace(route.origin,'en'),localizeShuttlePlace(route.destination,'en'),'shuttle shuttles traslado transporte transfer bus'].join(' '),origin:route.origin,destination:route.destination});
+    const photo=getDestinationPhoto(route.destination),src=safeGhostSearchPhoto(photo?.src);
+    const featuredPhoto=photo&&src?{src,alt:photo.alt[lang],author:photo.author,source:photo.source,license:photo.license,licenseUrl:photo.licenseUrl}:undefined;
+    entries.push({kind:'shuttle',title:from+' → '+to,href:`/${lang}/shuttles/${slug}`,terms:[route.origin,route.destination,localizeShuttlePlace(route.origin,'en'),localizeShuttlePlace(route.destination,'en'),'shuttle shuttles traslado transporte transfer bus'].join(' '),origin:route.origin,destination:route.destination,featuredPhoto});
   }
   const activeTowns=new Set(towns.filter(town=>town.is_active&&validSlug(town.slug)).map(town=>town.slug));
   for (const town of towns) {
