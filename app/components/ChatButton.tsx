@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { AnimatePresence, motion, useMotionValue, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, type Variants } from "framer-motion";
 import { ArrowUpRight, ChevronDown, Ghost, Mail, MessageCircle, RotateCcw, Ship, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
@@ -24,6 +24,13 @@ const subscribeHydration = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
 const NUDGE_KEY = "nf-ghost-greeting-seen-v1";
+// Spring feedback acts on the 24px mark only. Pointer motion never uses it.
+const markFeedback = {
+  rest: { scale: 1, y: 0, transition: { type: 'spring', stiffness: 540, damping: 34, mass: 0.62 } },
+  pressed: { scale: 0.94, y: 0.25, transition: { type: 'spring', stiffness: 540, damping: 34, mass: 0.62 } },
+  approach: { scale: [null, 1.10, 1], y: [null, -1, 0], transition: { duration: 0.44, times: [0, 0.42, 1], ease: [0.22, 1, 0.36, 1] } },
+  reduced: { scale: 1, y: 0, transition: { duration: 0 } },
+} satisfies Variants;
 const CONSENT_SELECTOR = 'aside[aria-label="Preferencias de medición"],aside[aria-label="Analytics preferences"]';
 
 function currentLayout(probe: HTMLElement | null): Layout {
@@ -74,6 +81,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const moved = position.x !== 1 || position.y !== 1;
   const [layout, setLayout] = useState<Layout | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const [greeting, setGreeting] = useState(false);
   const mounted = useSyncExternalStore(subscribeHydration, getClientSnapshot, getServerSnapshot);
   const reduce = useReducedMotion();
@@ -241,6 +249,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (!event.isPrimary || event.button !== 0 || !layout || !defaultPoint) return;
     suppressClick.current = false;
+    setPressed(true);
     liveX.stop();
     liveY.stop();
     dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, origin: { left: defaultPoint.left + liveX.get(), top: defaultPoint.top + liveY.get() }, moved: false };
@@ -254,6 +263,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     if (!drag.moved) {
       drag.moved = true;
       suppressClick.current = true;
+      setPressed(false);
       setDragging(true);
       setOpenedPath(null);
     }
@@ -269,6 +279,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
+    setPressed(false);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     if (!drag.moved || !layout) return;
     setDragging(false);
@@ -305,7 +316,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
         ref={btnRef}
         type="button"
         data-ghost-guide-trigger
-        data-ghost-idle={!reduce && !dragging && !open && !pathname.endsWith("/mapa")}
+        data-ghost-idle={!reduce && !pressed && !dragging && !open && !pathname.endsWith("/mapa")}
         aria-label={label || t("buttonLabel")}
         aria-describedby="ghost-guide-position-help"
         aria-controls={open ? "quick-contact-panel" : undefined}
@@ -337,11 +348,15 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
             x: liveX,
             y: liveY,
           }}
-        whileTap={reduce || dragging ? {} : { scale: 0.98 }}
       >
         <span aria-hidden="true" className="pointer-events-none absolute inset-1 rounded-full border border-primary/15" />
         <span aria-hidden="true" className={styles.haze} data-ghost-haze />
-        {variant === "ship" ? <Ship aria-hidden="true" className={`relative h-6 w-6 ${styles.mark}`} strokeWidth={1.8} /> : <Ghost aria-hidden="true" className={`relative h-6 w-6 ${styles.mark}`} strokeWidth={1.8} />}
+        <span aria-hidden="true" className={styles.response} data-ghost-response />
+        <motion.span aria-hidden="true" data-ghost-mark-feedback initial={false}
+          className="pointer-events-none relative grid h-6 w-6 shrink-0 place-items-center"
+          variants={markFeedback} animate={reduce ? 'reduced' : pressed && !dragging ? 'pressed' : open ? 'approach' : 'rest'}>
+          {variant === "ship" ? <Ship aria-hidden="true" className={`relative h-6 w-6 ${styles.mark}`} strokeWidth={1.8} /> : <Ghost aria-hidden="true" className={`relative h-6 w-6 ${styles.mark}`} strokeWidth={1.8} />}
+        </motion.span>
       </motion.button>
       <AnimatePresence>
         {greeting && !open && !dragging && !reduce && greetingPlacement && (

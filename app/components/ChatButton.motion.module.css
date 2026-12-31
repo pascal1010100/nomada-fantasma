@@ -45,3 +45,24 @@
 @media (prefers-reduced-motion: reduce) {
   .launcher .mark, .launcher .haze { animation: none !important; }
 }
+
+/* A single responsive halo on opening; the original ring and hitbox stay put. */
+.response {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  border: 1px solid hsl(var(--primary) / .52);
+  opacity: 0;
+  pointer-events: none;
+}
+.launcher[aria-expanded='true'] .response {
+  animation: ghost-response 440ms cubic-bezier(.22, 1, .36, 1) 1;
+}
+@keyframes ghost-response {
+  0% { opacity: 0; transform: scale(.42); }
+  30% { opacity: .72; transform: scale(.72); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launcher .response { animation: none !important; }
+}
