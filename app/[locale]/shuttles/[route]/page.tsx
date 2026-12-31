@@ -10,6 +10,7 @@ import { localizeShuttleSchedule, routeQuestions, safeJsonLd, shuttleRouteStruct
 import { archivedShuttleRoute } from '../lib/catalog-activation';
 import { GhostGuidePageRegistration } from '@/app/components/GhostGuideContext';
 import { routeGuideData } from '@/app/lib/ghost-guide';
+import { shuttleGuideRecommendations } from '@/app/lib/ghost-recommendations';
 
 type Params = { locale: string; route: string };
 const readRoute = cache(async (slug: string) => {
@@ -59,7 +60,7 @@ export default async function ShuttleRoutePage({ params }: { params: Promise<Par
     const structuredData = shuttleRouteStructuredData(p.locale, p.route, `${from} – ${to}`, questions);
     return (
         <div className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 pb-16 sm:px-6 lg:px-8">
-            <GhostGuidePageRegistration data={routeGuideData(`/${p.locale}/shuttles/${p.route}`, `${from} → ${to}`, routes.map(route => route.schedule.map(schedule => localizeShuttleSchedule(schedule, p.locale))))} />
+            <GhostGuidePageRegistration data={{...routeGuideData(`/${p.locale}/shuttles/${p.route}`, `${from} → ${to}`, routes.map(route => route.schedule.map(schedule => localizeShuttleSchedule(schedule, p.locale)))), recommendations:shuttleGuideRecommendations(routes,p.locale,true)}} />
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }} />
             <nav aria-label={en ? 'Breadcrumb' : 'Ruta de navegación'} className="mb-7 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 <Link href={listing} className="inline-flex min-h-11 items-center gap-2 text-primary hover:underline">

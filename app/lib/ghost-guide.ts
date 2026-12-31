@@ -1,3 +1,4 @@
+import type { GuideRecommendation } from './ghost-recommendations';
 export type GuidePosition = { x: number; y: number };
 export type GuideBounds = { left: number; top: number; right: number; bottom: number };
 export type GuidePoint = { left: number; top: number };
@@ -96,9 +97,11 @@ export function guideHelp(pathname: string, locale: string): GuideHelp {
     return answer('home');
 }
 
-export type GhostGuidePageData =
+export type GhostGuidePageData = (
   | { kind: 'route'; pathname: string; name: string; schedule: string | null; variants: number; departures: number }
-  | { kind: 'town'; pathname: string; name: string; townSlug: string; connection: string | null };
+  | { kind: 'town'; pathname: string; name: string; townSlug: string; connection: string | null }
+  | { kind: 'catalog'; pathname: string }
+) & { recommendations?: GuideRecommendation[] };
 
 /** Compact facts already rendered by the page. Do not abbreviate a schedule in a way that loses limitations. */
 export function routeGuideData(pathname: string, name: string, schedules: string[][]): GhostGuidePageData {

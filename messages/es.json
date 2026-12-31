@@ -1370,6 +1370,22 @@
                 "townAction": "Ubicar este pueblo en el mapa",
                 "townMessage": "Hola Nómada Fantasma, ¿me ayudan a organizar una visita a {name}?"
             },
+            "explore": {
+                "start": "¿Qué aventura buscás?",
+                "question": "¿Qué te gustaría explorar?",
+                "chooseHint": "Elegí una idea y te muestro opciones reales.",
+                "interest": {
+                    "water": "Buceo",
+                    "culture": "Cultura",
+                    "villages": "Pueblos",
+                    "shuttles": "Traslados"
+                },
+                "suggestionHint": "Confirmá detalles y disponibilidad.",
+                "illustrative": "Imagen ilustrativa",
+                "empty": "No hay una opción confirmada para mostrar. Consultanos y revisamos contigo.",
+                "back": "Volver",
+                "inquiry": "Hola Nómada Fantasma, me gustaría explorar opciones de {interest}."
+            },
             "help": {
                 "home": {
                     "title": "¿Listo para explorar más allá?",
