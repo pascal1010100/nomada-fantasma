@@ -1360,6 +1360,10 @@
             "reset": "Restablecer posición",
             "chatTeam": "Hablar por WhatsApp",
             "detail": {
+                "footerRoute": "Horarios y cupo",
+                "footerTour": "Solicitar cupo",
+                "footerTown": "Mapa del pueblo",
+                "thisPage": "Esta ficha",
                 "tourTip": "Duración publicada: {duration}. Confirmá los detalles y disponibilidad antes de pagar.",
                 "tourAction": "Ver experiencia y solicitar cupo",
                 "tourMessage": "Hola Nómada Fantasma, quisiera consultar sobre {name}.",
@@ -1378,6 +1382,13 @@
                 "placeholder": "Buscar viaje o lugar…",
                 "clear": "Limpiar búsqueda",
                 "suggested": "Para explorar",
+                "alreadyHere": "Ya estás en esa ficha. Explorá otra opción o usá la acción de abajo.",
+                "related": "Otras opciones publicadas",
+                "resultGroup": {
+                    "shuttles": "Rutas de shuttle publicadas",
+                    "experiences": "Tours y experiencias",
+                    "guides": "Guías de viaje y pueblos"
+                },
                 "group": {
                     "adventure": "Aventura y naturaleza",
                     "activities": "Cultura y actividades",
@@ -1391,7 +1402,8 @@
                     "culture": "Cultura",
                     "food": "Gastronomía",
                     "wellness": "Bienestar",
-                    "other": "Experiencias",
+                    "other": "Otras experiencias",
+                    "experiences": "Todos los tours",
                     "shuttles": "Traslados",
                     "villages": "Pueblos"
                 },
@@ -1402,9 +1414,9 @@
                 "more": "Ver más",
                 "routesUnavailable": "El catálogo de shuttles no está disponible por el momento. Probá más tarde.",
                 "kind": {
-                    "shuttle": "Shuttle",
-                    "town": "Pueblo",
-                    "experience": "Experiencia",
+                    "shuttle": "Ruta de shuttle",
+                    "town": "Guía de pueblo",
+                    "experience": "Tour / experiencia",
                     "guide": "Guía de viaje"
                 }
             },

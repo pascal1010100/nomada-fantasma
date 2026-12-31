@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, type Variants } from "framer-motion";
-import { ArrowUpRight, ChevronDown, Compass, Ghost, Mail, MessageCircle, RotateCcw, Ship, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Ghost, Mail, MessageCircle, RotateCcw, Ship, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -16,7 +16,6 @@ import {
 import { useGhostGuidePage } from "./GhostGuideContext";
 import MapQuickFilters from "@/app/[locale]/mapa/components/MapQuickFilters";
 import GhostSearch from "./GhostSearch";
-import { quickGhostSuggestion } from "@/app/lib/ghost-recommendations";
 import styles from "./ChatButton.motion.module.css";
 
 type ChatButtonProps = { variant?: "ghost" | "ship"; label?: string };
@@ -67,7 +66,6 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const guide = guideHelp(pathname, locale);
   const currentPage = currentGuidePage(pathname, useGhostGuidePage());
   const pageData = currentPage?.kind === "catalog" ? null : currentPage;
-  const quickSuggestion = quickGhostSuggestion(guide.context, locale, currentPage);
   const [searchEngaged, setSearchEngaged] = useState(false);
   const title = pageData?.name ?? t(`guide.help.${guide.context}.title`);
   const tip = pageData?.kind === 'route'
@@ -76,10 +74,10 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
       ? pageData.connection ? t('guide.detail.townConnection', { connection: pageData.connection }) : t('guide.detail.townCheck')
       : pageData?.kind === 'tour' ? t('guide.detail.tourTip', {duration: pageData.duration}) : t(`guide.help.${guide.context}.tip`);
   const detailAction = pageData?.kind === 'route'
-    ? { href: `${pageData.pathname}#route-options`, label: t('guide.detail.routeAction') }
+    ? { href: `${pageData.pathname}#route-options`, label: t('guide.detail.footerRoute') }
     : pageData?.kind === 'town'
-      ? { href: `/${locale}/mapa?town=${encodeURIComponent(pageData.townSlug)}`, label: t('guide.detail.townAction') }
-      : pageData?.kind === 'tour' ? { href: pageData.pathname+'#tour-reservation', label: t('guide.detail.tourAction') } : null;
+      ? { href: `/${locale}/mapa?town=${encodeURIComponent(pageData.townSlug)}`, label: t('guide.detail.footerTown') }
+      : pageData?.kind === 'tour' ? { href: pageData.pathname+'#tour-reservation', label: t('guide.detail.footerTour') } : null;
   const contextualMessage = pageData?.kind === 'route' ? t('guide.detail.routeMessage', { name: pageData.name })
     : pageData?.kind === 'town' ? t('guide.detail.townMessage', { name: pageData.name }) : pageData?.kind === 'tour' ? t('guide.detail.tourMessage',{name:pageData.name}) : t(`guide.help.${guide.context}.message`);
   const message = contextualMessage;
@@ -106,7 +104,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const open = openedPath === pathname;
   const point = layout ? pointFromPosition(position, layout.bounds) : null;
   const defaultPoint = layout ? pointFromPosition(DEFAULT_GHOST_POSITION, layout.bounds) : null;
-  const panelMode = searchEngaged ? "search" : guide.context === "map" ? "map" : guide.context==="home" ? "discovery" : "help";
+  const panelMode = searchEngaged ? "search" : guide.context === "map" ? "map" : guide.context==="home" ? "discovery" : pageData ? "detail" : "help";
   const placement = point && layout ? guidePanelPlacement(point, layout.bounds, layout.viewportHeight, panelMode) : null;
   const greetingPlacement = point && layout ? guideNudgePlacement(point, layout.bounds) : null;
 
@@ -405,16 +403,12 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
               <button type="button" onClick={() => close()} aria-label={t("guide.close")} className="-mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X aria-hidden className="h-4 w-4" /></button>
             </div>
             <div data-ghost-panel-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-2">
-              <GhostSearch onNavigate={() => close(false)} onEngagementChange={setSearchEngaged} reduced={reduce} choicesFirst={guide.context==="home"}>
+              <GhostSearch onNavigate={() => close(false)} onEngagementChange={setSearchEngaged} reduced={reduce} choicesFirst={guide.context==="home"} pathname={pathname}>
               {guide.context!=="home" && <div data-ghost-context-tip className="px-0.5 pb-1">
                 <p className="text-sm font-semibold leading-snug text-foreground">{title}</p>
                 {guide.action.kind !== "mapFilters" && <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{tip}</p>}
               </div>}
-              {guide.action.kind === "mapFilters" ? <MapQuickFilters surface="ghost" /> : detailAction ? (
-                <Link href={detailAction.href} onClick={() => close(false)} className="mt-1 flex min-h-11 items-center justify-between gap-2 rounded-lg border-b border-border/75 px-1 text-sm font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-                  {detailAction.label}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
-                </Link>
-              ) : guide.action.kind === 'answer' ? (
+              {guide.action.kind === "mapFilters" ? <MapQuickFilters surface="ghost" /> : detailAction ? null : guide.action.kind === 'answer' ? (
                 <details className="group mt-1 rounded-lg border-b border-border/75">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-sm font-medium text-foreground hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
                     {t(`guide.help.${guide.context}.action`)}<ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />
@@ -426,14 +420,14 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
                   {t(`guide.help.${guide.context}.action`)}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                 </Link>
               )}
-              {quickSuggestion && <Link href={quickSuggestion.href} onClick={() => close(false)} data-ghost-direct-suggestion className="mt-1 flex min-h-11 items-center gap-2 rounded-lg bg-background/60 px-2 text-left text-xs text-foreground hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none">
-                <Compass aria-hidden="true" className="h-4 w-4 shrink-0 text-primary"/><span className="min-w-0 flex-1"><span className="block text-[10px] font-medium text-muted-foreground">{t("guide.search.suggested")}</span><span className="block font-semibold leading-tight">{quickSuggestion.title}</span></span><ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 text-primary"/>
-              </Link>}
               </GhostSearch>
             </div>
-              <div className="flex shrink-0 items-center gap-2 border-t border-border/50 bg-card px-3.5 pb-3 pt-2">
-                <a href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => close()} className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-2 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                  <MessageCircle aria-hidden className="h-4 w-4 shrink-0" />{t("guide.chatTeam")}
+              <div data-ghost-action-footer className="flex shrink-0 items-center gap-2 border-t border-border/50 bg-card px-3.5 pb-3 pt-2">
+                {detailAction && <Link href={detailAction.href} onClick={() => close(false)} data-ghost-primary-action aria-label={detailAction.label+": "+title} className="group flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 py-1.5 text-center text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                  <span className="min-w-0"><span className="block text-[10px] font-medium leading-tight">{t("guide.detail.thisPage")}</span><span className="block text-xs font-bold leading-tight">{detailAction.label}</span></span><ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0"/>
+                </Link>}
+                <a data-ghost-contact-action href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => close()} aria-label={t("guide.chatTeam")} title={t("guide.chatTeam")} className={detailAction?"flex h-11 w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-primary/40 text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary":"flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-2 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"}>
+                  <MessageCircle aria-hidden className="h-4 w-4 shrink-0" />{detailAction?<span className="text-[9px] font-medium leading-none">WhatsApp</span>:t("guide.chatTeam")}
                 </a>
                 <a href={emailHref} onClick={() => close()} aria-label={t("emailAction")} title={t("emailAction")} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-border text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><Mail aria-hidden className="h-4 w-4" /></a>
               </div>

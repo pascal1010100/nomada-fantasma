@@ -38,9 +38,9 @@ export function hasDragged(startX: number, startY: number, x: number, y: number)
 }
 
 export type GuidePanelPlacement = { left: number; width: number; maxHeight: number; top?: number; bottom?: number };
-export type GuidePanelMode = 'help' | 'map' | 'search' | 'browse' | 'discovery';
+export type GuidePanelMode = 'help' | 'map' | 'search' | 'browse' | 'discovery' | 'detail';
 const panelSizes: Record<GuidePanelMode,{width:number;height:number}> = {
-  help:{width:320,height:400}, map:{width:320,height:350}, discovery:{width:340,height:480},
+  help:{width:320,height:400}, map:{width:320,height:350}, discovery:{width:340,height:480}, detail:{width:340,height:460},
   search:{width:360,height:480}, browse:{width:340,height:440},
 };
 /** Fit the content state to the real visual viewport, never the launcher's
