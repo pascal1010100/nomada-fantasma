@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Bus, Compass, MapPin, Search, Sparkles, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { entryInterests, excludeCurrentGhostEntry, ghostPath, ghostResultGroup, relatedGhostEntries, searchGhostIndex, type GhostInterest, type GhostSearchEntry } from '@/app/lib/ghost-search';
+import { excludeCurrentGhostEntry, ghostPath, ghostResultGroup, relatedGhostRecommendations, rankedGhostInterestEntries, searchGhostIndex, type GhostInterest, type GhostSearchEntry } from '@/app/lib/ghost-search';
 import { useGhostSearchIndex } from './GhostGuideContext';
 import GhostExplore from './GhostExplore';
 import GhostFactText from './GhostFactText';
@@ -27,9 +27,10 @@ export default function GhostSearch({ children, onNavigate, onEngagementChange, 
   const active = query.trim().length > 0 || interest!==null;
   const guidingShuttle=interest==='shuttles';
   const entries=useMemo(()=>excludeCurrentGhostEntry(index?.entries??[],pathname),[index,pathname]);
-  const results=useMemo(()=>interest?entries.filter(entry=>entryInterests(entry).includes(interest)):searchGhostIndex(entries,query),[entries,query,interest]);
+  const results=useMemo(()=>interest?rankedGhostInterestEntries(index?.entries??[],pathname,interest):searchGhostIndex(entries,query),[entries,query,interest,index,pathname]);
   const matchesHere=useMemo(()=>Boolean(query.trim()&&searchGhostIndex(index?.entries??[],query).some(entry=>ghostPath(entry.href)===ghostPath(pathname))),[index,query,pathname]);
-  const related=useMemo(()=>relatedGhostEntries(index?.entries??[],pathname),[index,pathname]);
+  const currentEntity=index?.entries.find(entry=>ghostPath(entry.href)===ghostPath(pathname));
+  const related=useMemo(()=>relatedGhostRecommendations(index?.entries??[],pathname),[index,pathname]);
   const resultGroups=useMemo(()=>{const groups=new Map<string,GhostSearchEntry[]>();for(const entry of results.slice(0,limit)){const group=ghostResultGroup(entry);groups.set(group,[...(groups.get(group)??[]),entry]);}return [...groups.entries()];},[results,limit]);
   const resetScroll=()=>{const body=document.querySelector<HTMLElement>('[data-ghost-panel-body]');if(body)body.scrollTop=0;};
   function change(value:string) {setQuery(value);setInterest(null);setLimit(5);onEngagementChange(Boolean(value.trim()));resetScroll();}
@@ -71,6 +72,6 @@ export default function GhostSearch({ children, onNavigate, onEngagementChange, 
       {matchesHere&&results.length>0&&<p className="mb-2 text-[11px] text-muted-foreground">{t('alreadyHere')}</p>}
       {results.length>0&&<div className="space-y-2">{resultGroups.map(([group,items])=><section key={group} data-ghost-result-group={group} aria-label={t('resultGroup.'+group)}><p className="mb-1 text-[11px] font-semibold text-primary">{t('resultGroup.'+group)}</p><div className="space-y-1.5">{items.map(item=>result(item))}</div></section>)}{results.length>limit&&<button type="button" data-ghost-search-more onClick={()=>setLimit(current=>current+5)} className="min-h-11 w-full rounded-xl border border-primary/25 text-sm font-medium text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{t('more')}</button>}</div>}
       {index?.shuttlesUnavailable&&<p className="mt-2 text-xs text-muted-foreground">{t('routesUnavailable')}</p>}
-    </motion.div>:<div className="space-y-2">{prompt}{catalogContext==='shuttles'&&index?.shuttlesUnavailable&&<p role="status" className="text-xs text-muted-foreground">{t('routesUnavailable')}</p>}{choicesFirst&&choices}{children}<GhostFeaturedRecommendation items={related} selectedHref={featuredHref} onSelect={setFeaturedHref} onNavigate={onNavigate} reduced={reduced}/>{!choicesFirst&&choices}</div>}
+    </motion.div>:<div className="space-y-2">{prompt}{catalogContext==='shuttles'&&index?.shuttlesUnavailable&&<p role="status" className="text-xs text-muted-foreground">{t('routesUnavailable')}</p>}{choicesFirst&&choices}{children}<GhostFeaturedRecommendation items={related} selectedHref={featuredHref} onSelect={setFeaturedHref} onNavigate={onNavigate} reduced={reduced}/>{currentEntity&&currentEntity.kind!=='guide'&&related.length===0&&<p data-ghost-no-related className="px-0.5 text-xs leading-snug text-muted-foreground">{t(currentEntity.kind==='shuttle'?'noRelatedRoute':'noRelatedLocal')}</p>}{!choicesFirst&&choices}</div>}
   </>;
 }

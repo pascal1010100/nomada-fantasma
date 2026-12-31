@@ -1477,6 +1477,18 @@
                     "experiences": "Which adventure calls to you?",
                     "shuttles": "Let’s hit the road!",
                     "villages": "Let’s discover new corners!"
+                },
+                "noRelatedRoute": "To keep travelling, choose where you want to go in Find a shuttle.",
+                "noRelatedLocal": "I have no other specific local suggestion. Explore other ideas or ask us.",
+                "viewGuide": "View village guide",
+                "relation": {
+                    "sameInterest": "A similar adventure here",
+                    "sameTownActivity": "Another experience in this village",
+                    "departTown": "Departing from this village",
+                    "arriveTown": "Arriving in this village",
+                    "arrivalGuide": "Discover your destination",
+                    "arrivalActivity": "What to do on arrival",
+                    "onward": "Another route from your arrival"
                 }
             },
             "explore": {

@@ -1477,6 +1477,18 @@
                     "experiences": "¿Qué aventura te llama?",
                     "shuttles": "¡Sigamos el camino!",
                     "villages": "¡Descubramos otros rincones!"
+                },
+                "noRelatedRoute": "Para seguir viajando, contame adónde querés ir en Encontrar shuttle.",
+                "noRelatedLocal": "No tengo otra sugerencia local concreta. Explorá otras ideas o consultanos.",
+                "viewGuide": "Ver guía del pueblo",
+                "relation": {
+                    "sameInterest": "Otra aventura similar aquí",
+                    "sameTownActivity": "Otra experiencia en este pueblo",
+                    "departTown": "Salida desde este pueblo",
+                    "arriveTown": "Llegada a este pueblo",
+                    "arrivalGuide": "Conocé tu destino",
+                    "arrivalActivity": "Qué hacer al llegar",
+                    "onward": "Otra ruta desde tu llegada"
                 }
             },
             "explore": {
