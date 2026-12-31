@@ -1350,6 +1350,32 @@
         }
     },
     "Chat": {
+        "guide": {
+            "title": "Your Ghost guide",
+            "menuLabel": "Nomada Fantasma quick guide",
+            "close": "Close guide",
+            "humanHelp": "Talk to our team",
+            "dragHint": "Drag the ghost to move it.",
+            "triggerTitle": "Your Ghost guide · drag to move",
+            "positionHelp": "Use the arrow keys to move the button, Home to reset its position, or press Enter to open the guide.",
+            "reset": "Reset position",
+            "context": {
+                "home": "Explore Atitlán at your own pace. Where to next?",
+                "shuttles": "Find your route and check availability before paying.",
+                "map": "Keep exploring the lake with village guides and transport connections.",
+                "destinations": "Discover local experiences and how to reach your next destination.",
+                "contact": "Plan your trip or learn how a reservation works."
+            },
+            "actions": {
+                "shuttles": "Find shuttles",
+                "schedule": "Times and bookings",
+                "destinations": "Explore destinations",
+                "map": "Open lake map",
+                "howItWorks": "How it works",
+                "contact": "Contact us",
+                "tour": "Request this experience"
+            }
+        },
         "title": "Nomada Concierge",
         "buttonLabel": "Open help options",
         "tooltip": "Contact the concierge",

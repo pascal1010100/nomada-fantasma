@@ -194,7 +194,10 @@ try {
     const panel = page.locator("#quick-contact-panel");
     await panel.waitFor({ state: "visible" });
     assert.equal(await panel.locator('a[href^="mailto:"]').count(), 1);
-    assert.equal(await panel.locator("a").count(), 2);
+    assert.equal(await panel.locator("a").count(), 5);
+    assert.equal(await panel.locator('a[href="/es/shuttles"]').count(), 1);
+    assert.equal(await panel.locator('a[href="/es/mapa"]').count(), 1);
+    assert.equal(await panel.locator('a[href="/es/rutas-magicas"]').count(), 1);
     await page.keyboard.press("Escape");
     await panel.waitFor({ state: "hidden" });
     assert(await trigger.evaluate(el => document.activeElement === el));

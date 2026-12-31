@@ -1350,6 +1350,32 @@
         }
     },
     "Chat": {
+        "guide": {
+            "title": "Tu guía Fantasma",
+            "menuLabel": "Guía rápida de Nómada Fantasma",
+            "close": "Cerrar guía",
+            "humanHelp": "Habla con nuestro equipo",
+            "dragHint": "Arrastra el fantasma para moverlo.",
+            "triggerTitle": "Tu guía Fantasma · arrastra para mover",
+            "positionHelp": "Usa las flechas para mover el botón, Inicio para devolverlo a su posición original, o pulsa Intro para abrir la guía.",
+            "reset": "Restablecer posición",
+            "context": {
+                "home": "Explora Atitlán a tu ritmo. ¿Adónde vamos?",
+                "shuttles": "Encuentra tu trayecto y consulta disponibilidad antes de pagar.",
+                "map": "Sigue explorando el lago con las guías y conexiones de cada pueblo.",
+                "destinations": "Descubre experiencias locales y cómo conectar con tu siguiente destino.",
+                "contact": "Organiza tu viaje o consulta cómo funciona una reserva."
+            },
+            "actions": {
+                "shuttles": "Encontrar shuttles",
+                "schedule": "Horarios y reservas",
+                "destinations": "Explorar destinos",
+                "map": "Abrir mapa del lago",
+                "howItWorks": "Cómo funciona",
+                "contact": "Contactar",
+                "tour": "Solicitar esta experiencia"
+            }
+        },
         "title": "Concierge Nómada",
         "buttonLabel": "Abrir opciones de ayuda",
         "tooltip": "Contactar al concierge",
