@@ -24,8 +24,14 @@ const server = createServer((request, response) => {
     price: 545, schedule: ["20:00 → 06:30 (día siguiente)"], duration: "10.5 horas", image: "", type: "shared",
     description: "Diario. Salida Talanquera, sin recogida de hotel. Paso por Antigua sin cambio de unidad; llegada al estacionamiento de buses."
   }, ...(guideFixture ? variantFixtures : [])]);
-  if (guideFixture && url.pathname === '/rest/v1/towns') return send(200, url.searchParams.get('slug') === 'eq.san-pedro' ? [town] : []);
-  if (guideFixture && ['/rest/v1/tours','/rest/v1/guides'].includes(url.pathname)) return send(200,[]);
+  if (guideFixture && url.pathname === '/rest/v1/towns') return send(200, (url.searchParams.get('slug') === 'eq.san-pedro'||url.searchParams.get('is_active')==='eq.true') ? [town] : []);
+  if (guideFixture && url.pathname === '/rest/v1/tours') {
+    // PostgREST single() returns 406 when no matching DB row exists. This
+    // exercises the published local-experience fallback instead of a fake row.
+    if ((request.headers.accept||'').includes('application/vnd.pgrst.object+json')) return send(406,{code:'PGRST116',message:'No matching rows'});
+    return send(200,[]);
+  }
+  if (guideFixture && url.pathname === '/rest/v1/guides') return send(200,[]);
   if (url.pathname !== "/rest/v1/places") return send(404, { code: "PGRST205", message: "This table is not part of the read-only QA fixture" });
   const rows = [...mapPlaces, inactiveMapPlace];
   const active = url.searchParams.get("is_active");

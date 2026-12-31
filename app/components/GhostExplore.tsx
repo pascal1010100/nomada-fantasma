@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import GhostSearch from './GhostSearch';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Bus, Compass, Landmark, Waves } from 'lucide-react';
@@ -23,14 +24,14 @@ export default function GhostExplore({ view, locale, page, reduced, onChoose, on
       {view === 'choose' ? <>
         <h3 data-ghost-explore-heading tabIndex={-1} className="mb-1 text-base font-semibold text-foreground outline-none">{t('question')}</h3>
         <p className="mb-3 text-xs leading-relaxed text-muted-foreground">{t('chooseHint')}</p>
-        <div className="grid grid-cols-2 gap-2">
+        <GhostSearch onNavigate={onNavigate}><div className="grid grid-cols-2 gap-2">
           {GUIDE_INTERESTS.map(interest=>{
             const Icon=interestIcons[interest];
             return <button type="button" key={interest} data-ghost-interest={interest} onClick={()=>onChoose(interest)} className="group flex min-h-[66px] flex-col items-start justify-center gap-1.5 rounded-xl border border-border bg-background/70 px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none">
               <Icon aria-hidden="true" className="h-4 w-4 text-primary" strokeWidth={1.8}/>{t(`interest.${interest}`)}
             </button>;
           })}
-        </div>
+        </div></GhostSearch>
       </> : <>
         <h3 data-ghost-explore-heading tabIndex={-1} className="text-sm font-semibold text-foreground outline-none">{t(`interest.${view}`)}</h3>
         <p className="mb-2 mt-1 text-xs leading-relaxed text-muted-foreground">{t('suggestionHint')}</p>

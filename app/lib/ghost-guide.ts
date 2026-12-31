@@ -99,6 +99,7 @@ export function guideHelp(pathname: string, locale: string): GuideHelp {
 export type GhostGuidePageData = (
   | { kind: 'route'; pathname: string; name: string; schedule: string | null; variants: number; departures: number }
   | { kind: 'town'; pathname: string; name: string; townSlug: string; connection: string | null }
+  | { kind: 'tour'; pathname: string; name: string; duration: string }
   | { kind: 'catalog'; pathname: string }
 ) & { recommendations?: GuideRecommendation[] };
 

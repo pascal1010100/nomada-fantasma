@@ -1,3 +1,4 @@
+import { GhostGuidePageRegistration } from '@/app/components/GhostGuideContext';
 import { notFound } from 'next/navigation';
 import { getTourBySlugFromDB } from '@/app/lib/supabase/tours';
 import { Clock, Users, MapPin, ArrowLeft, ArrowDown, CheckCircle2, XCircle } from 'lucide-react';
@@ -116,6 +117,7 @@ export default async function TourDetailPage({
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <GhostGuidePageRegistration data={{kind:"tour",pathname:`/${locale}/rutas-magicas/lago-atitlan/${pueblo}/tours/${tourSlug}`,name:localizedTitle,duration:localizedDurationLabel}}/>
       <section aria-labelledby="nf-tour-title" className="relative isolate flex min-h-[400px] overflow-hidden bg-[#101923] text-white sm:min-h-[550px]">
         <Image src={coverImage} alt="" fill priority sizes="100vw" className="object-cover object-center" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#08131f] via-[#08131f]/35 to-[#08131f]/60" />

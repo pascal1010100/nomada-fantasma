@@ -1360,6 +1360,9 @@
             "reset": "Restablecer posición",
             "chatTeam": "Hablar por WhatsApp",
             "detail": {
+                "tourTip": "Duración publicada: {duration}. Confirmá los detalles y disponibilidad antes de pagar.",
+                "tourAction": "Ver experiencia y solicitar cupo",
+                "tourMessage": "Hola Nómada Fantasma, quisiera consultar sobre {name}.",
                 "routeSchedule": "Horario publicado: {schedule}. Confirmá el cupo para tu fecha.",
                 "routeMultiple": "Hay varias opciones publicadas. Elegí el servicio y horario que te convengan antes de solicitar disponibilidad.",
                 "routeCheck": "Revisá los horarios publicados y confirmá la disponibilidad antes de pagar.",
@@ -1370,8 +1373,24 @@
                 "townAction": "Ubicar este pueblo en el mapa",
                 "townMessage": "Hola Nómada Fantasma, ¿me ayudan a organizar una visita a {name}?"
             },
+            "search": {
+                "label": "Buscar viajes y lugares publicados",
+                "placeholder": "Probá: Panajachel, buceo…",
+                "clear": "Limpiar búsqueda",
+                "loading": "Cargando opciones publicadas…",
+                "matches": "{count, plural, one {# opción encontrada} other {# opciones encontradas}}",
+                "empty": "Sin coincidencias. Probá otro lugar o actividad.",
+                "more": "Ver más",
+                "routesUnavailable": "El catálogo de shuttles no está disponible por el momento. Probá más tarde.",
+                "kind": {
+                    "shuttle": "Shuttle",
+                    "town": "Pueblo",
+                    "experience": "Experiencia",
+                    "guide": "Guía de viaje"
+                }
+            },
             "explore": {
-                "start": "¿Qué aventura buscás?",
+                "start": "Buscar o explorar",
                 "question": "¿Qué te gustaría explorar?",
                 "chooseHint": "Elegí una idea y te muestro opciones reales.",
                 "interest": {
