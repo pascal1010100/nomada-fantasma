@@ -66,3 +66,8 @@
 @media (prefers-reduced-motion: reduce) {
   .launcher .response { animation: none !important; }
 }
+
+/* A measured content height transitions about its existing anchor. The
+   launcher remains exactly fixed; viewport max-height clamps immediately. */
+.panel { transition: height 180ms cubic-bezier(.4,0,.2,1); }
+@media (prefers-reduced-motion: reduce) { .panel { transition: none; } }
