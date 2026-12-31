@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion } from "framer-motion";
-import { ArrowUpRight, Bus, Compass, Ghost, Info, Mail, Map, MessageCircle, Move, RotateCcw, Ship, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Ghost, Mail, MessageCircle, RotateCcw, Ship, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -10,8 +10,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { CONTACT_INFO } from "@/app/lib/constants";
 import {
   DEFAULT_GHOST_POSITION, GHOST_SIZE,
-  guideActions, guideNudgePlacement, guidePanelPlacement, hasDragged, pointFromPosition, positionFromPoint,
-  type GuideActionId, type GuideBounds, type GuidePoint, type GuidePosition
+  guideHelp, guideNudgePlacement, guidePanelPlacement, hasDragged, pointFromPosition, positionFromPoint,
+  type GuideBounds, type GuidePoint, type GuidePosition
 } from "@/app/lib/ghost-guide";
 
 type ChatButtonProps = { variant?: "ghost" | "ship"; label?: string };
@@ -21,7 +21,6 @@ type Layout = { bounds: GuideBounds; viewportHeight: number };
 const subscribeHydration = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
-const icons = { shuttles: Bus, schedule: Bus, destinations: Compass, map: Map, howItWorks: Info, contact: MessageCircle, tour: Compass };
 const NUDGE_KEY = "nf-ghost-greeting-seen-v1";
 const CONSENT_SELECTOR = 'aside[aria-label="Preferencias de medición"],aside[aria-label="Analytics preferences"]';
 
@@ -53,9 +52,10 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const t = useTranslations("Chat");
   const locale = useLocale();
   const pathname = usePathname() ?? '';
-  const guide = guideActions(pathname, locale);
+  const guide = guideHelp(pathname, locale);
   const [openedPath, setOpenedPath] = useState<string | null>(null);
   const [position, setPosition] = useState<GuidePosition>(DEFAULT_GHOST_POSITION);
+  const moved = position.x !== 1 || position.y !== 1;
   const [layout, setLayout] = useState<Layout | null>(null);
   const [dragging, setDragging] = useState(false);
   const [greeting, setGreeting] = useState(false);
@@ -180,7 +180,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
       setOpenedPath(null);
       btnRef.current?.focus();
     };
-    const frame = requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>("a[href]")?.focus({ preventScroll: true }));
+    const frame = requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>("summary, a[href]")?.focus({ preventScroll: true }));
     document.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
     return () => {
@@ -191,19 +191,14 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   }, [open]);
 
   const whatsappHref = useMemo(() => {
-    const message = locale === "en"
-      ? "Hi Nomada Fantasma, I need help planning or booking my trip."
-      : "Hola Nómada Fantasma, necesito ayuda para planificar o reservar mi viaje.";
-    return `${CONTACT_INFO.whatsappLink}?text=${encodeURIComponent(message)}`;
-  }, [locale]);
+    return `${CONTACT_INFO.whatsappLink}?text=${encodeURIComponent(t(`guide.help.${guide.context}.message`))}`;
+  }, [guide.context, t]);
 
   const emailHref = useMemo(() => {
-    const subject = locale === "en" ? "Trip planning help" : "Ayuda para planificar mi viaje";
-    const body = locale === "en"
-      ? "Hi Nomada Fantasma,\n\nI need help planning or booking my trip.\n\n"
-      : "Hola Nómada Fantasma,\n\nNecesito ayuda para planificar o reservar mi viaje.\n\n";
+    const subject = t(`guide.help.${guide.context}.title`);
+    const body = t(`guide.help.${guide.context}.message`);
     return `mailto:${CONTACT_INFO.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  }, [locale]);
+  }, [guide.context, t]);
 
   const applyPosition = (next: GuidePosition) => {
     previousPosition.current = next;
@@ -266,16 +261,6 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const close = (restoreFocus = true) => {
     setOpenedPath(null);
     if (restoreFocus) btnRef.current?.focus({ preventScroll: true });
-  };
-
-  const actionLink = (id: GuideActionId, href: string) => {
-    const Icon = icons[id];
-    return <Link key={id} href={href} onClick={() => close(false)}
-      className="group flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none">
-      <Icon aria-hidden className="h-5 w-5 shrink-0 text-primary" strokeWidth={1.7} />
-      <span className="min-w-0 flex-1">{t(`guide.actions.${id}`)}</span>
-      <ArrowUpRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
-    </Link>;
   };
 
   if (!mounted) return null;
@@ -353,35 +338,35 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
             style={{ ...placement, transformOrigin: point && placement.left < point.left ? "right center" : "left center" }}
             className="fixed z-40 flex flex-col overflow-auto overscroll-contain rounded-2xl border border-border bg-card text-card-foreground shadow-[0_18px_48px_-16px_rgba(0,0,0,0.48)]"
           >
-            <div className="flex items-start gap-2 border-b border-border/75 px-4 pb-3 pt-4">
-              <div className="min-w-0 flex-1">
-                <h2 className="text-base font-semibold tracking-tight text-foreground">{t("guide.title")}</h2>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t(`guide.context.${guide.context}`)}</p>
-              </div>
-              <button type="button" onClick={() => close()} aria-label={t("guide.close")} className="-mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-                <X aria-hidden className="h-5 w-5" />
-              </button>
+            <div className="flex items-center gap-2 px-3.5 pt-2.5">
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-primary" />
+              <h2 className="min-w-0 flex-1 text-sm font-semibold tracking-tight text-foreground">{t("guide.title")}</h2>
+              {moved && <button type="button" aria-label={t("guide.reset")} title={t("guide.reset")} onClick={() => applyPosition(DEFAULT_GHOST_POSITION)} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><RotateCcw aria-hidden className="h-4 w-4" /></button>}
+              <button type="button" onClick={() => close()} aria-label={t("guide.close")} className="-mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X aria-hidden className="h-4 w-4" /></button>
             </div>
-            <nav aria-label={t("guide.menuLabel")} className="p-2">
-              {guide.actions.map(({ id, href }) => actionLink(id, href))}
-            </nav>
-            <div className="border-t border-border/75 px-3 py-2">
-              <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">{t("guide.humanHelp")}</p>
-              <div className="grid grid-cols-2 gap-1">
-                <a href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => close()} className="flex min-h-12 items-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-                  <MessageCircle aria-hidden className="h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-300" />{t("whatsappAction")}
-                </a>
-                <a href={emailHref} onClick={() => close()} className="flex min-h-12 items-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-                  <Mail aria-hidden className="h-5 w-5 shrink-0 text-primary" />{t("emailAction")}
-                </a>
+            <div className="px-3.5 pb-3">
+              <div className="rounded-xl border border-primary/15 bg-primary/5 p-3">
+                <p className="text-sm font-semibold leading-snug text-foreground">{t(`guide.help.${guide.context}.title`)}</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t(`guide.help.${guide.context}.tip`)}</p>
               </div>
-            </div>
-            <div className="flex items-center gap-2 border-t border-border/75 bg-muted/30 pl-3 pr-2">
-              <Move aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <p className="min-w-0 flex-1 text-[11px] leading-snug text-muted-foreground">{t("guide.dragHint")}</p>
-              <button type="button" aria-label={t("guide.reset")} title={t("guide.reset")} onClick={() => applyPosition(DEFAULT_GHOST_POSITION)} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-                <RotateCcw aria-hidden className="h-4 w-4" />
-              </button>
+              {guide.action.kind === 'answer' ? (
+                <details className="group mt-1 rounded-lg border-b border-border/75">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-sm font-medium text-foreground hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+                    {t(`guide.help.${guide.context}.action`)}<ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                  </summary>
+                  <p className="px-1 pb-3 text-xs leading-relaxed text-muted-foreground">{t(`guide.help.${guide.context}.answer`)}</p>
+                </details>
+              ) : (
+                <Link href={guide.action.href} onClick={() => close(false)} className="mt-1 flex min-h-11 items-center justify-between gap-2 rounded-lg border-b border-border/75 px-1 text-sm font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  {t(`guide.help.${guide.context}.action`)}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                </Link>
+              )}
+              <div className="mt-3 flex items-center gap-2">
+                <a href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => close()} className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-2 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                  <MessageCircle aria-hidden className="h-4 w-4 shrink-0" />{t("guide.chatTeam")}
+                </a>
+                <a href={emailHref} onClick={() => close()} aria-label={t("emailAction")} title={t("emailAction")} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-border text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><Mail aria-hidden className="h-4 w-4" /></a>
+              </div>
             </div>
           </motion.div>
         )}

@@ -40,9 +40,13 @@ try {
           const panel = page.locator('#quick-contact-panel');
           await panel.waitFor();
           await inBounds(panel, width, height);
-          assert.equal(await panel.locator('a').count(), 5);
-          assert.equal(await panel.locator('a[href="/' + locale + '/shuttles#nf-shuttle-search"]').count(), 1);
-          assert.match(await panel.innerText(), locale === 'es' ? /Habla con nuestro equipo/ : /Talk to our team/);
+          assert.equal(await panel.locator('a').count(), 2);
+          assert((await panel.boundingBox()).width <= 300);
+          assert.match(await panel.innerText(), locale === 'es' ? /Antes de pagar/ : /Before you pay/);
+          await panel.locator('summary').click();
+          assert.equal(await panel.locator('details[open]').count(),1);
+          assert.match(await panel.locator('details').innerText(), locale === 'es' ? /equipaje especial/ : /special luggage/);
+          await panel.locator('summary').click();
           if ((width === 390 || width === 430 || width === 1440) && locale === 'es') {
             await page.screenshot({path:output+'/' + width + '-' + theme + '.png'});
             await trigger.screenshot({path:output+'/launcher-' + width + '-' + theme + '.png'});
@@ -124,8 +128,11 @@ try {
     const trigger = page.locator('[data-ghost-guide-trigger]');
     await trigger.click();
     await page.locator('#quick-contact-panel').waitFor();
-    assert.equal(await page.locator('#quick-contact-panel a[href="/es/rutas-magicas"]').count(),1);
-    await close(page,trigger);
+    const filterLink=page.locator('#quick-contact-panel a[href="/es/mapa?cats=banco,puerto"]');
+    assert.equal(await filterLink.count(),1);
+    await filterLink.click();
+    await page.waitForURL('**/mapa?cats=banco,puerto');
+    await page.locator('#quick-contact-panel').waitFor({state:'hidden'});
     await page.getByRole('button',{name:'Abrir menú',exact:true}).click();
     const drawer=page.getByRole('dialog');
     await drawer.waitFor();

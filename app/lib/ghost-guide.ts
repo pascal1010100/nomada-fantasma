@@ -39,24 +39,24 @@ export function hasDragged(startX: number, startY: number, x: number, y: number)
 export type GuidePanelPlacement = { left: number; width: number; maxHeight: number; top?: number; bottom?: number };
 export function guidePanelPlacement(point: GuidePoint, bounds: GuideBounds, viewportHeight: number): GuidePanelPlacement {
     const gap = 10;
-    const width = Math.min(344, Math.max(0, bounds.right - bounds.left));
+    const width = Math.min(300, Math.max(0, bounds.right - bounds.left));
     const availableHeight = Math.max(0, bounds.bottom - bounds.top);
     const roomLeft = point.left - bounds.left - gap;
     const roomRight = bounds.right - (point.left + GHOST_SIZE) - gap;
     if (roomLeft >= width || roomRight >= width) {
         return {
             left: roomLeft > roomRight ? point.left - gap - width : point.left + GHOST_SIZE + gap,
-            top: clamp(point.top + GHOST_SIZE / 2 - 190, bounds.top, bounds.bottom - Math.min(404, availableHeight)),
+            top: clamp(point.top + GHOST_SIZE / 2 - 125, bounds.top, bounds.bottom - Math.min(330, availableHeight)),
             width,
-            maxHeight: Math.min(404, availableHeight),
+            maxHeight: Math.min(330, availableHeight),
         };
     }
     const above = Math.max(0, point.top - bounds.top - gap);
     const below = Math.max(0, bounds.bottom - point.top - GHOST_SIZE - gap);
     const left = clamp(point.left + GHOST_SIZE / 2 - width / 2, bounds.left, bounds.right - width);
     return above >= below
-        ? { left, width, bottom: viewportHeight - point.top + gap, maxHeight: Math.min(404, above) }
-        : { left, width, top: point.top + GHOST_SIZE + gap, maxHeight: Math.min(404, below) };
+        ? { left, width, bottom: viewportHeight - point.top + gap, maxHeight: Math.min(330, above) }
+        : { left, width, top: point.top + GHOST_SIZE + gap, maxHeight: Math.min(330, below) };
 }
 
 /** Small, non-interactive greeting avoids the launcher and the safe-area edges. */
@@ -80,29 +80,18 @@ export function guideNudgePlacement(point: GuidePoint, bounds: GuideBounds) {
     };
 }
 
-export type GuideActionId = 'shuttles' | 'schedule' | 'destinations' | 'map' | 'howItWorks' | 'contact' | 'tour';
-export type GuideAction = { id: GuideActionId; href: string };
-export type GuideContext = 'home' | 'shuttles' | 'map' | 'destinations' | 'contact';
+export type GuideContext = 'home' | 'shuttles' | 'map' | 'destinations' | 'tour' | 'contact';
+export type GuideHelp = { context: GuideContext; action: { kind: 'answer' } | { kind: 'link'; href: string } };
 
-/** Only public, existing routes; never pass URL parameters or reservations to a provider. */
-export function guideActions(pathname: string, locale: string): { context: GuideContext; actions: GuideAction[] } {
+/** One useful local answer, or a verified map filter. No generic navigation menu. */
+export function guideHelp(pathname: string, locale: string): GuideHelp {
     const base = locale === 'en' ? '/en' : '/es';
     const path = pathname.replace(/^\/(?:es|en)(?=\/|$)/, '').replace(/\/$/, '') || '/';
-    const shuttles: GuideAction = { id: 'shuttles', href: base + '/shuttles' };
-    const destinations: GuideAction = { id: 'destinations', href: base + '/rutas-magicas' };
-    const map: GuideAction = { id: 'map', href: base + '/mapa' };
-    const howItWorks: GuideAction = { id: 'howItWorks', href: base + '/sobre-nosotros' };
-    if (path === '/shuttles' || path.startsWith('/shuttles/')) {
-        const schedule: GuideAction = { id: 'schedule', href: path === '/shuttles' ? base + '/shuttles#nf-shuttle-search' : base + path + '#route-options' };
-        return { context: 'shuttles', actions: [schedule, path === '/shuttles' ? map : shuttles, howItWorks] };
-    }
-    if (path === '/mapa') return { context: 'map', actions: [destinations, shuttles, howItWorks] };
-    if (path === '/rutas-magicas' || path.startsWith('/rutas-magicas/')) {
-        const first: GuideAction = path.includes('/tours/') ? { id: 'tour', href: base + path + '#tour-reservation' } : map;
-        return { context: 'destinations', actions: [first, shuttles, path === '/rutas-magicas' ? howItWorks : destinations] };
-    }
-    if (path === '/contacto' || path === '/sobre-nosotros' || path.startsWith('/reservas') || path.startsWith('/reservar')) {
-        return { context: 'contact', actions: [shuttles, destinations, path === '/sobre-nosotros' ? { id: 'contact', href: base + '/contacto' } : howItWorks] };
-    }
-    return { context: 'home', actions: [shuttles, destinations, map] };
+    const answer = (context: GuideContext): GuideHelp => ({ context, action: { kind: 'answer' } });
+    if (path === '/mapa') return { context: 'map', action: { kind: 'link', href: base + '/mapa?cats=banco,puerto' } };
+    if (path === '/shuttles' || path.startsWith('/shuttles/')) return answer('shuttles');
+    if (path.startsWith('/rutas-magicas/') && path.includes('/tours/')) return answer('tour');
+    if (path === '/rutas-magicas' || path.startsWith('/rutas-magicas/')) return answer('destinations');
+    if (path === '/contacto' || path === '/sobre-nosotros' || path.startsWith('/reservas') || path.startsWith('/reservar')) return answer('contact');
+    return answer('home');
 }

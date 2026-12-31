@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_GHOST_POSITION, GHOST_SIZE, guideActions, guideNudgePlacement, guidePanelPlacement, hasDragged, normalizeGhostPosition, pointFromPosition, positionFromPoint } from './ghost-guide';
+import { DEFAULT_GHOST_POSITION, GHOST_SIZE, guideHelp, guideNudgePlacement, guidePanelPlacement, hasDragged, normalizeGhostPosition, pointFromPosition, positionFromPoint } from './ghost-guide';
 
 describe('Ghost guide position', () => {
   const bounds = { left: 12, top: 76, right: 378, bottom: 832 };
@@ -51,13 +51,14 @@ describe('Ghost guide position', () => {
     }
   });
 });
-describe('Ghost guide contextual shortcuts', () => {
-  it('uses localized real public routes and existing anchors', () => {
-    expect(guideActions('/es', 'es').actions.map(x => x.href)).toEqual(['/es/shuttles', '/es/rutas-magicas', '/es/mapa']);
-    expect(guideActions('/en/shuttles', 'en').actions[0].href).toBe('/en/shuttles#nf-shuttle-search');
-    expect(guideActions('/es/shuttles/san-pedro-antigua', 'es').actions[0].href).toBe('/es/shuttles/san-pedro-antigua#route-options');
-    expect(guideActions('/en/mapa', 'en').context).toBe('map');
-    expect(guideActions('/es/rutas-magicas/lago-atitlan/san-pedro/tours/example', 'es').actions[0].href).toContain('#tour-reservation');
-    expect(guideActions('/en/contacto', 'en').context).toBe('contact');
+describe('Ghost guide contextual help', () => {
+  it('uses useful localized contextual answers rather than generic menu links', () => {
+    expect(guideHelp('/es', 'es')).toEqual({context:'home',action:{kind:'answer'}});
+    expect(guideHelp('/en/shuttles', 'en').context).toBe('shuttles');
+    expect(guideHelp('/es/shuttles/san-pedro-antigua', 'es').context).toBe('shuttles');
+    expect(guideHelp('/en/mapa', 'en')).toEqual({context:'map',action:{kind:'link',href:'/en/mapa?cats=banco,puerto'}});
+    expect(guideHelp('/es/rutas-magicas/lago-atitlan/san-pedro/tours/example', 'es').context).toBe('tour');
+    expect(guideHelp('/es/rutas-magicas/lago-atitlan/san-pedro', 'es').context).toBe('destinations');
+    expect(guideHelp('/en/contacto', 'en').context).toBe('contact');
   });
 });

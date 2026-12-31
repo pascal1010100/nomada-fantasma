@@ -1352,29 +1352,56 @@
     "Chat": {
         "guide": {
             "greeting": "Boo! Need a hand?",
-            "title": "Your Ghost guide",
+            "title": "Boo! Your Ghost guide",
             "menuLabel": "Nomada Fantasma quick guide",
             "close": "Close guide",
-            "humanHelp": "Talk to our team",
-            "dragHint": "Drag the ghost to move it.",
             "triggerTitle": "Your Ghost guide · drag to move",
             "positionHelp": "Use the arrow keys to move the button, Home to reset its position, or press Enter to open the guide.",
             "reset": "Reset position",
-            "context": {
-                "home": "Explore Atitlán at your own pace. Where to next?",
-                "shuttles": "Find your route and check availability before paying.",
-                "map": "Keep exploring the lake with village guides and transport connections.",
-                "destinations": "Discover local experiences and how to reach your next destination.",
-                "contact": "Plan your trip or learn how a reservation works."
-            },
-            "actions": {
-                "shuttles": "Find shuttles",
-                "schedule": "Times and bookings",
-                "destinations": "Explore destinations",
-                "map": "Open lake map",
-                "howItWorks": "How it works",
-                "contact": "Contact us",
-                "tour": "Request this experience"
+            "chatTeam": "Chat on WhatsApp",
+            "help": {
+                "home": {
+                    "title": "Ready to explore beyond?",
+                    "tip": "We check availability first. A request is not yet a confirmed booking.",
+                    "action": "How do I book?",
+                    "answer": "Choose a service and send your request. We confirm availability and the amount; if advance payment is required, we verify it before sending final confirmation.",
+                    "message": "Hi Nomada Fantasma, could you help me plan my trip?"
+                },
+                "shuttles": {
+                    "title": "Before you pay",
+                    "tip": "Confirm pickup, departure time and availability for your date.",
+                    "action": "Luggage or connections?",
+                    "answer": "If you have special luggage or an onward connection, tell us before paying. We can check space and the conditions for your journey.",
+                    "message": "Hi Nomada Fantasma, I would like to check shuttle availability."
+                },
+                "map": {
+                    "title": "Find your bearings",
+                    "tip": "See the docks and ATMs recorded on the map.",
+                    "action": "Show docks and ATMs",
+                    "answer": "",
+                    "message": "Hi Nomada Fantasma, I need help getting around Atitlán."
+                },
+                "destinations": {
+                    "title": "Discover at your own pace",
+                    "tip": "Check how to get there and arrange your return before setting off.",
+                    "action": "What should I prepare?",
+                    "answer": "Check access, opening times and return transport for the place and date of your visit. Conditions vary by route.",
+                    "message": "Hi Nomada Fantasma, could you help me plan a visit to Atitlán?"
+                },
+                "tour": {
+                    "title": "Plan your experience",
+                    "tip": "Confirm the meeting point and inclusions before paying.",
+                    "action": "What should I know?",
+                    "answer": "Check availability, requirements and applicable terms for the activity and your date.",
+                    "message": "Hi Nomada Fantasma, I would like to ask about an experience."
+                },
+                "contact": {
+                    "title": "We are here to help",
+                    "tip": "If you already sent a request, ask us about its status.",
+                    "action": "What details should I send?",
+                    "answer": "Provide the date, route or experience, and number of travelers. If you already booked, share your reference with our team through the contact channel.",
+                    "message": "Hi Nomada Fantasma, I need help with an inquiry or booking."
+                }
             }
         },
         "title": "Nomada Concierge",
