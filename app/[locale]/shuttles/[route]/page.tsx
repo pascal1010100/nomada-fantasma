@@ -60,6 +60,7 @@ export default async function ShuttleRoutePage({ params }: { params: Promise<Par
     const { en, from, to, ...generic } = routeCopy(p, routes[0].origin, routes[0].destination);
     const priority = priorityRouteCopy(p.route, routes, p.locale);
     const { title, description } = priority ?? generic;
+    const pilot = p.route === "san-pedro-la-laguna-to-lanquin-semuc-champey" && routes.some(route => route.id === "san-pedro-lanquin-night");
     const listing = `/${p.locale}/shuttles`;
     const questions = [...(priority?.questions ?? []), ...routeQuestions(routes, p.locale)];
     const structuredData = shuttleRouteStructuredData(p.locale, p.route, `${from} – ${to}`, questions);
@@ -67,18 +68,18 @@ export default async function ShuttleRoutePage({ params }: { params: Promise<Par
         <div className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 pb-16 sm:px-6 lg:px-8">
             <GhostGuidePageRegistration data={{...routeGuideData(`/${p.locale}/shuttles/${p.route}`, `${from} → ${to}`, routes.map(route => route.schedule.map(schedule => localizeShuttleSchedule(schedule, p.locale)))), facts:routeGuideFacts(routes,p.locale),recommendations:shuttleGuideRecommendations(routes,p.locale,true)}} />
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }} />
-            <nav aria-label={en ? 'Breadcrumb' : 'Ruta de navegación'} className="mb-7 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <nav aria-label={en ? 'Breadcrumb' : 'Ruta de navegación'} className={`${pilot ? "mb-3" : "mb-7"} flex flex-wrap items-center gap-2 text-sm text-muted-foreground`}>
                 <Link href={listing} className="inline-flex min-h-11 items-center gap-2 text-primary hover:underline">
                     <ArrowLeft aria-hidden="true" size={16} />{en ? 'All shuttles' : 'Todos los shuttles'}
                 </Link>
                 <span aria-hidden="true">/</span><span>{from} – {to}</span>
             </nav>
-            <header className="mb-10 max-w-3xl">
-                <h1 className="text-[clamp(2.3rem,5vw,4.5rem)] font-semibold leading-[1.08] tracking-[-0.045em]">{title}</h1>
-                <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">{description}</p>
+            <header className={`${pilot ? "mb-5" : "mb-10"} max-w-3xl`}>
+                <h1 className={`${pilot ? "text-[clamp(1.75rem,4vw,3.3rem)]" : "text-[clamp(2.3rem,5vw,4.5rem)]"} font-semibold leading-[1.08] tracking-[-0.045em]`}>{title}</h1>
+                <p className={`${pilot ? "mt-2 text-sm" : "mt-4 text-base sm:text-lg"} leading-relaxed text-muted-foreground`}>{description}</p>
             </header>
-            <section aria-labelledby="route-options" className="border-t border-border/70 pt-7">
-                <h2 id="route-options" tabIndex={-1} className="mb-6 text-2xl font-semibold tracking-tight">{en ? 'Schedules and booking options' : 'Horarios y opciones de reserva'}</h2>
+            <section aria-labelledby="route-options" className={`${pilot ? "pt-4" : "pt-7"} border-t border-border/70`}>
+                <h2 id="route-options" tabIndex={-1} className={`${pilot ? "mb-3 text-lg" : "mb-6 text-2xl"} font-semibold tracking-tight`}>{en ? 'Schedules and booking options' : 'Horarios y opciones de reserva'}</h2>
                 <RouteBookingOptions routes={routes} pathname={`/${p.locale}/shuttles/${p.route}`} />
             </section>
             <section aria-labelledby="route-questions" className="mt-12 max-w-3xl space-y-5">

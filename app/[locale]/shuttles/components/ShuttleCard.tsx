@@ -52,9 +52,18 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
         isOvernight ? (isEnglish ? 'Overnight' : 'Pernocta') : null,
     ].filter(Boolean);
 
+    // Pilot only: exact published overnight service on its detail page.
+    // Any changed or ambiguous itinerary retains the ordinary card.
+    const nightTimes = !showRouteLink && shuttle.id === 'san-pedro-lanquin-night' &&
+        shuttle.description?.trim() === 'Diario. Salida Talanquera, sin recogida de hotel. Paso por Antigua sin cambio de unidad; llegada al estacionamiento de buses.' &&
+        shuttle.schedule.length === 1
+        ? shuttle.schedule[0].match(/^\s*(\d{2}:\d{2})\s*→\s*(\d{2}:\d{2})(?:\s*\((?:día siguiente|next day)\))?\s*$/i)
+        : null;
+    const journey = nightTimes && nightTimes[1] > nightTimes[2] ? nightTimes : null;
+
     return (
-        <article data-shuttle-card className={`${cardSurface} nf-shuttle-card ${showRouteLink ? 'cursor-pointer' : ''} transition-[border-color,box-shadow] motion-reduce:transition-none`}>
-            <div className="relative aspect-[4/3] overflow-hidden bg-muted sm:aspect-[5/4]">
+        <article data-shuttle-card data-shuttle-journey={journey ? 'overnight' : undefined} className={`${cardSurface} nf-shuttle-card ${showRouteLink ? 'cursor-pointer' : ''} ${journey ? 'md:col-span-2 xl:col-span-3 lg:grid lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]' : ''} transition-[border-color,box-shadow] motion-reduce:transition-none`}>
+            <div className={`relative overflow-hidden bg-muted ${journey ? "aspect-[16/8] sm:aspect-[16/7] lg:aspect-auto lg:min-h-[340px]" : "aspect-[4/3] sm:aspect-[5/4]"}`}>
                 <Image
                     src={destinationImage}
                     alt={photo && !imageError ? photo.alt[isEnglish ? 'en' : 'es'] : ''}
@@ -87,8 +96,30 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                     <span className="sr-only">{isEnglish ? 'Resized and displayed cropped.' : 'Redimensionada y mostrada con recorte.'}</span>
                 </div>}
             </div>
-            <div className="flex flex-1 flex-col gap-3 p-4 sm:gap-5 sm:p-6">
-                <header className="min-w-0">
+            <div className={`flex min-w-0 flex-1 flex-col gap-3 p-4 sm:gap-5 sm:p-6 ${journey ? "lg:p-8" : ""}`}>
+                {journey ? <header className="min-w-0">
+                    <div className="mb-4 flex flex-wrap items-center gap-2">
+                        <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{isEnglish ? 'Overnight shuttle' : 'Shuttle nocturno'}</span>
+                        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Clock aria-hidden="true" size={14} />{translateDuration(shuttle.duration || '')}</span>
+                        <span className="text-xs text-muted-foreground">{isEnglish ? 'Daily' : 'Diario'}</span>
+                    </div>
+                    <ol aria-label={isEnglish ? 'Journey itinerary' : 'Itinerario del viaje'} className="relative space-y-4 pl-5 before:absolute before:bottom-6 before:left-[5px] before:top-3 before:border-l before:border-dashed before:border-primary/55">
+                        <li className="relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                            <span aria-hidden="true" className="absolute -left-5 top-2 h-3 w-3 rounded-full border-2 border-primary bg-card" />
+                            <div className="min-w-0"><p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{isEnglish ? 'Departure' : 'Salida'}</p><h3 className="mt-1 text-lg font-semibold leading-tight">{localizeShuttlePlace(shuttle.origin, locale)}</h3><p className="mt-1 text-sm text-muted-foreground">Talanquera · {isEnglish ? 'No hotel pickup' : 'Sin recogida en hotel'}</p></div>
+                            <span className="text-xl font-semibold tracking-tight tabular-nums">{journey[1]}</span>
+                        </li>
+                        <li className="relative">
+                            <span aria-hidden="true" className="absolute -left-[17px] top-2 h-1.5 w-1.5 rounded-full bg-primary/65" />
+                            <div className="rounded-xl border border-border/70 bg-muted/40 px-3 py-2.5 text-sm"><span className="font-medium">{isEnglish ? 'Via Antigua' : 'Vía Antigua'}</span><span className="ml-2 text-xs text-muted-foreground">{isEnglish ? 'No vehicle change' : 'Sin cambio de vehículo'}</span></div>
+                        </li>
+                        <li className="relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                            <span aria-hidden="true" className="absolute -left-5 top-2 h-3 w-3 rounded-full bg-primary" />
+                            <div className="min-w-0"><p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{isEnglish ? 'Arrival · next day' : 'Llegada · día siguiente'}</p><h3 className="mt-1 text-lg font-semibold leading-tight">{localizeShuttlePlace(shuttle.destination, locale)}</h3><p className="mt-1 text-sm text-muted-foreground">{isEnglish ? 'Bus parking lot' : 'Estacionamiento de buses'}</p></div>
+                            <span className="text-xl font-semibold tracking-tight tabular-nums">{journey[2]}</span>
+                        </li>
+                    </ol>
+                </header> : <header className="min-w-0">
                     <p className="mb-1 text-xs font-medium text-muted-foreground sm:mb-2">{isEnglish ? 'Route' : 'Trayecto'}</p>
                     <h3 className="relative grid gap-1.5 pl-6 text-lg sm:gap-3 font-semibold leading-snug tracking-[-0.025em] sm:text-xl">
                         <span aria-hidden="true" className="absolute bottom-3 left-[5px] top-3 border-l border-dashed border-primary/60" />
@@ -96,10 +127,10 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                         <span className="relative break-words"><span aria-hidden="true" className="absolute -left-6 top-2 h-3 w-3 rounded-full bg-primary" />{localizeShuttlePlace(shuttle.destination, locale)}</span>
                     </h3>
                     {flags.length > 0 && <div className="mt-2 flex flex-wrap gap-2 sm:mt-3">{flags.map(flag => <span key={flag} className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">{flag}</span>)}</div>}
-                </header>
-                <div className="flex flex-wrap items-center justify-between gap-2 sm:order-last sm:mt-auto sm:gap-3">
+                </header>}
+                <div className={`flex flex-wrap items-center justify-between gap-2 sm:mt-auto sm:gap-3 ${journey ? "border-t border-border/70 pt-4" : "sm:order-last"}`}>
                     <button type="button" onClick={() => onBook(shuttle)}
-                        className={`${cardAction} relative z-20 border-[#a9eaf0] bg-[#97e5ec] text-[#080f13] hover:bg-[#b4eef0]`}>
+                        className={`${cardAction} ${journey ? "w-full justify-center" : ""} relative z-20 border-[#a9eaf0] bg-[#97e5ec] text-[#080f13] hover:bg-[#b4eef0]`}>
                         {isEnglish ? 'Request booking' : 'Solicitar reserva'}
                         <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                     </button>
@@ -108,7 +139,7 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                     </Link>}
                     <p className="basis-full text-xs leading-relaxed text-muted-foreground">{shuttle.finalPrice ? (isEnglish ? 'We confirm availability before payment.' : 'Confirmamos disponibilidad antes del pago.') : (isEnglish ? 'Availability and the final total are confirmed before payment.' : 'Confirmamos disponibilidad e importe final antes del pago.')}</p>
                 </div>
-                <dl className="space-y-2 border-y border-border/70 py-3 sm:space-y-3 sm:py-4">
+                {!journey && <dl className="space-y-2 border-y border-border/70 py-3 sm:space-y-3 sm:py-4">
                     {shuttle.duration && <div className="flex items-start gap-3">
                         <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                         <div className="min-w-0">
@@ -125,8 +156,8 @@ export default function ShuttleCard({ shuttle, onBook, showRouteLink = true }: S
                             </dd>
                         </div>
                     </div>
-                </dl>
-                {shuttle.description && <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>{localizeShuttleDescription(shuttle.description, locale)}</span></p>}
+                </dl>}
+                {!journey && shuttle.description && <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>{localizeShuttleDescription(shuttle.description, locale)}</span></p>}
 
             </div>
         </article>
