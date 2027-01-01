@@ -9,7 +9,7 @@ describe('booking confidence guidance', () => {
   it.each(['es', 'en'] as const)('explains the shuttle sequence and offers direct human contact in %s', locale => {
     const { container } = render(<BookingConfidenceNote locale={locale} service="shuttle" />);
     const note = container.querySelector('[data-booking-confidence="shuttle"]');
-    expect(note?.textContent).toMatch(locale === 'es' ? /No pagas al enviar.*Confirmamos disponibilidad.*enlace de pago.*confirmación oficial por correo después de verificar el pago y tu cupo/ : /No payment is due.*confirm availability.*payment link.*official confirmation by email after payment and your spot are verified/);
+    expect(note?.textContent).toMatch(locale === 'es' ? /Sin pago ahora.*Confirmamos disponibilidad.*enlace de pago.*Confirmación oficial por correo tras verificar el pago y asegurar tu cupo/ : /No payment now.*confirm availability.*payment link.*Official confirmation by email after we verify payment and secure your spot/);
     expect(screen.getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).toBe(CONTACT_INFO.whatsappLink);
     expect(screen.getByRole('link', { name: locale === 'es' ? 'Correo' : 'Email' }).getAttribute('href')).toBe(`mailto:${CONTACT_INFO.email}`);
     expect(screen.queryByRole('button')).toBeNull();
@@ -22,7 +22,7 @@ describe('booking confidence guidance', () => {
     const { container } = render(<BookingConfidenceNote locale={locale} service="tour" terms={terms} />);
     expect(screen.getByText(terms)).toBeTruthy();
     const content = container.textContent ?? '';
-    expect(content).toMatch(locale === 'es' ? /después de verificar el pago y tu cupo/ : /after payment and your spot are verified/);
+    expect(content).toMatch(locale === 'es' ? /tras verificar el pago y asegurar tu cupo/ : /after we verify payment and secure your spot/);
     expect(content).not.toMatch(/cancelación gratuita|free cancellation|guaranteed/i);
   });
 });
