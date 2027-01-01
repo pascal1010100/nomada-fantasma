@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { CONTACT_INFO } from "@/app/lib/constants";
+import { recordGhostOpen } from "@/app/lib/public-analytics";
 import {
   DEFAULT_GHOST_POSITION, GHOST_SIZE,
   currentGuidePage, guideHelp, guideNudgePlacement, guidePanelPlacement, hasDragged, pointFromPosition, positionFromPoint,
@@ -423,7 +424,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
         onClick={event => {
           if (suppressClick.current && event.detail !== 0) { suppressClick.current = false; return; }
           dismissGreeting();
-          if (!open) { setSearchEngaged(false); setPanelNaturalHeight(null); setIntent(null); setStartGuided(false); setGuideSession(session=>session+1); pendingBooking.current=null; startCurrentRoute(); }
+          if (!open) { recordGhostOpen(pageData?.kind ?? guide.context); setSearchEngaged(false); setPanelNaturalHeight(null); setIntent(null); setStartGuided(false); setGuideSession(session=>session+1); pendingBooking.current=null; startCurrentRoute(); }
           setOpenedPath(open ? null : pathname);
         }}
         className={`
@@ -526,7 +527,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
           </motion.div>
         )}
       </AnimatePresence>
-      {booking?.pathname===pathname&&<ShuttleBookingModal key={booking.selection.route.id} isOpen shuttle={booking.selection.route} initialTrip={booking.selection.trip} onClose={()=>setBooking(null)}/>}
+      {booking?.pathname===pathname&&<ShuttleBookingModal key={booking.selection.route.id} isOpen shuttle={booking.selection.route} initialTrip={booking.selection.trip} analyticsOrigin="ghost" onClose={()=>setBooking(null)}/>}
     </>,
     document.body
   );

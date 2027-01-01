@@ -1,16 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
+import { StrictMode } from 'react';
 import type { ShuttleRoute } from '@/types/shuttle';
 import es from '@/messages/es.json';
 import en from '@/messages/en.json';
 import ShuttleBookingModal from './ShuttleBookingModal';
-import { recordShuttleLead } from '@/app/lib/public-analytics';
+import { recordGhostAvailabilityOpen, recordShuttleLead, type RequestOrigin } from '@/app/lib/public-analytics';
 
 vi.mock('../../../lib/analytics',()=>({trackEvent:vi.fn()}));
-vi.mock('@/app/lib/public-analytics',()=>({recordShuttleLead:vi.fn()}));
+vi.mock('@/app/lib/public-analytics',()=>({recordShuttleLead:vi.fn(),recordGhostAvailabilityOpen:vi.fn()}));
 const route: ShuttleRoute={id:'san-pedro-chichi-market',origin:'San Pedro La Laguna',destination:'Chichicastenango (Market)',price:245,finalPrice:true,schedule:['Solo jueves y domingos: 07:30 → 09:45 | regreso 14:00 → 16:00'],duration:'Día completo',image:'',type:'shared',description:'4 h en mercado. Solo transporte, no incluye guía. Regreso desde el punto de llegada. Punto de encuentro confirmado con la reserva.'};
-function open(locale:'es'|'en', shuttle=route){return render(<NextIntlClientProvider locale={locale} messages={locale==='es'?es:en} timeZone="America/Guatemala"><ShuttleBookingModal isOpen onClose={()=>{}} shuttle={shuttle}/></NextIntlClientProvider>)}
+function open(locale:'es'|'en', shuttle=route, origin:RequestOrigin='direct'){return render(<StrictMode><NextIntlClientProvider locale={locale} messages={locale==='es'?es:en} timeZone="America/Guatemala"><ShuttleBookingModal isOpen onClose={()=>{}} shuttle={shuttle} analyticsOrigin={origin}/></NextIntlClientProvider></StrictMode>)}
 afterEach(()=>{cleanup();vi.unstubAllGlobals();vi.clearAllMocks()});
 describe('shuttle form, no actual requests sent',()=>{
     it.each(['es','en'] as const)('shows a live all-inclusive price and pending meeting point in %s',locale=>{
@@ -38,7 +39,7 @@ describe('shuttle form, no actual requests sent',()=>{
         const body=JSON.parse(fetchMock.mock.calls[0][1].body);
         expect(body).toMatchObject({routeId:'san-pedro-lanquin-night',displayedUnitPrice:545,passengers:2,time:'20:00 → 06:30',pickupLocation:'Talanquera, San Pedro La Laguna'});
         expect(body).not.toHaveProperty('total');
-        await waitFor(()=>expect(recordShuttleLead).toHaveBeenCalledExactlyOnceWith('san-pedro-lanquin-night'));
+        await waitFor(()=>expect(recordShuttleLead).toHaveBeenCalledExactlyOnceWith('san-pedro-lanquin-night','direct'));
     });
     it('keeps multiple departures unselected',()=>{
         open('en',{...route,schedule:['08:00 → 11:00','13:00 → 16:00']});
@@ -50,4 +51,30 @@ describe('shuttle form, no actual requests sent',()=>{
         expect((screen.getByLabelText('Pasajeros') as HTMLSelectElement).value).toBe('3');
         expect(screen.getByText('Q1,650')).toBeTruthy();
     });
+    it('attributes a Ghost modal once, records no failed attempt and never duplicates the existing lead on success',async()=>{
+        const fetchMock=vi.fn()
+            .mockResolvedValueOnce({ok:false,json:async()=>({error:'QA temporary failure'})})
+            .mockResolvedValue({ok:true,json:async()=>({email:{status:'not_requested'}})});
+        vi.stubGlobal('fetch',fetchMock);
+        const shuttle={...route,id:'san-pedro-lanquin-night',price:545,destination:'Lanquín',description:'Diario. Salida Talanquera, sin recogida de hotel.',schedule:['20:00 → 06:30']};
+        open('es',shuttle,'ghost');
+        expect(recordGhostAvailabilityOpen).toHaveBeenCalledTimes(1);
+        expect(recordShuttleLead).not.toHaveBeenCalled();
+        fireEvent.change(screen.getByLabelText('Nombre Completo'),{target:{value:'QA Visitante'}});
+        fireEvent.change(screen.getByLabelText('Email de Contacto'),{target:{value:'qa@example.invalid'}});
+        fireEvent.change(screen.getByLabelText('WhatsApp'),{target:{value:'50200000000'}});
+        fireEvent.change(screen.getByLabelText('Fecha del Viaje'),{target:{value:'2099-05-03'}});
+        const form=screen.getByRole('button',{name:'Solicitar Reserva'}).closest('form')!;
+        fireEvent.submit(form);
+        await waitFor(()=>expect(screen.getByText('QA temporary failure')).toBeTruthy());
+        expect(recordShuttleLead).not.toHaveBeenCalled();
+        // Two mocked responses in the same mounted modal must never create
+        // two analytics leads. This does not change the booking API.
+        fireEvent.submit(form);
+        fireEvent.submit(form);
+        await waitFor(()=>expect(fetchMock).toHaveBeenCalledTimes(3));
+        await waitFor(()=>expect(recordShuttleLead).toHaveBeenCalledExactlyOnceWith('san-pedro-lanquin-night','ghost'));
+        expect(recordGhostAvailabilityOpen).toHaveBeenCalledTimes(1);
+    });
+
 });

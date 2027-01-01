@@ -33,7 +33,7 @@ describe('consent-gated public analytics', () => {
         configurePublicAnalytics('preview', publicPath);
         recordShuttleLead('catalog-guatemala-sp'); recordWhatsAppClick();
         expect(events().map(e => e[1])).toEqual(['page_view', 'generate_lead', 'whatsapp_click']);
-        expect(events()[1][2]).toEqual({ page_location: 'https://nomadafantasma.com' + publicPath, language: 'en', service: 'shuttle', route_id: 'catalog-guatemala-sp' });
+        expect(events()[1][2]).toEqual({ page_location: 'https://nomadafantasma.com' + publicPath, language: 'en', service: 'shuttle', route_id: 'catalog-guatemala-sp', request_origin: 'direct' });
         expect(JSON.stringify(commands())).not.toContain('private%40example.com');
         expect(document.getElementById('nf-google-analytics')).toBeNull();
     });
@@ -60,4 +60,53 @@ describe('consent-gated public analytics', () => {
         expect((window as TestWindow)['ga-disable-G-XGN9KCYNRV']).toBe(true);
         expect(document.getElementById('nf-google-analytics')).toBeNull();
     });
+    it('records only the three approved Ghost events and an existing attributed lead after consent', async () => {
+        const a = await import('./public-analytics');
+        const context = { page_location: 'https://nomadafantasma.com' + publicPath, language: 'en' };
+        a.configurePublicAnalytics('preview', publicPath);
+        a.recordGhostOpen('route'); a.recordGhostResultSelected('shuttle', 'guided'); a.recordGhostAvailabilityOpen();
+        a.recordShuttleLead('catalog-guatemala-sp', 'ghost');
+        expect(events()).toEqual([]);
+        a.setAnalyticsConsent('granted'); a.configurePublicAnalytics('preview', publicPath);
+        a.recordGhostOpen('route');
+        a.recordGhostResultSelected('shuttle', 'guided');
+        a.recordGhostAvailabilityOpen();
+        a.recordShuttleLead('catalog-guatemala-sp', 'ghost');
+        expect(events().slice(1)).toEqual([
+            ['event','ghost_open',{...context,ghost_context:'route'}],
+            ['event','ghost_result_selected',{...context,service:'shuttle',selection_source:'guided'}],
+            ['event','ghost_availability_open',{...context,service:'shuttle'}],
+            ['event','generate_lead',{...context,service:'shuttle',route_id:'catalog-guatemala-sp',request_origin:'ghost'}],
+        ]);
+        expect(document.getElementById('nf-google-analytics')).toBeNull();
+        expect(JSON.stringify(events())).not.toContain('private%40example.com');
+    });
+    it('rejects invalid enums, private pages and revoked consent without leaking values', async () => {
+        const a = await import('./public-analytics');
+        a.setAnalyticsConsent('granted'); a.configurePublicAnalytics('preview', publicPath);
+        a.recordGhostOpen('qa@example.invalid' as never);
+        a.recordGhostResultSelected('50200000000' as never,'search');
+        a.recordGhostResultSelected('experience','qa@example.invalid' as never);
+        expect(events()).toHaveLength(1);
+        window.history.replaceState(null,'','/es/reservas/private-id?phone=50200000000');
+        a.recordGhostOpen('contact'); a.recordGhostResultSelected('shuttle','search'); a.recordGhostAvailabilityOpen();
+        expect(events()).toHaveLength(1);
+        window.history.replaceState(null,'',publicPath);
+        a.setAnalyticsConsent('denied');
+        a.recordGhostOpen('route'); a.recordGhostAvailabilityOpen(); a.recordShuttleLead('private-id','ghost');
+        expect(events()).toHaveLength(1);
+        expect(JSON.stringify(commands())).not.toMatch(/qa@example.invalid|50200000000|private-id/);
+    });
+    it('does not expand the public page allowlist or send Ghost records on an unrelated host', async () => {
+        const a = await import('./public-analytics');
+        a.setAnalyticsConsent('granted'); a.configurePublicAnalytics('production',publicPath);
+        a.recordGhostOpen('route'); a.recordGhostAvailabilityOpen();
+        expect(events()).toEqual([]);
+        window.history.replaceState(null,'','/en/rutas-magicas/lago-atitlan/san-pedro/tours/learn-to-dive');
+        a.configurePublicAnalytics('preview',location.pathname);
+        a.recordGhostOpen('tour');
+        expect(events()).toEqual([]);
+        expect(document.getElementById('nf-google-analytics')).toBeNull();
+    });
+
 });

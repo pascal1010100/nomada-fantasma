@@ -1,11 +1,13 @@
 'use client';
 
+import { useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Bus, ChevronRight, Compass, MapPin, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import GhostFactText from './GhostFactText';
+import { recordGhostResultSelected } from '@/app/lib/public-analytics';
 import type { GhostRelatedRecommendation } from '@/app/lib/ghost-search';
 
 const icons={shuttle:Bus,town:MapPin,experience:Sparkles,guide:Compass};
@@ -16,6 +18,7 @@ export default function GhostFeaturedRecommendation({items,selectedHref,onSelect
  items:readonly GhostRelatedRecommendation[]; selectedHref:string|null; onSelect:(href:string)=>void; onNavigate:()=>void; reduced:boolean|null;
 }) {
  const t=useTranslations('Chat.guide.search');
+ const recordedResults=useRef(new Set<string>());
  const position=Math.max(0,items.findIndex(item=>item.entry.href===selectedHref));
  const recommendation=items[position];
  if(!recommendation)return null;
@@ -32,7 +35,12 @@ export default function GhostFeaturedRecommendation({items,selectedHref,onSelect
    </div>
    <div className="overflow-hidden rounded-2xl border border-primary/20 bg-background/50">
      <motion.div key={item.href} initial={reduced?false:{opacity:0,y:3}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.17,ease:'easeOut'}} data-ghost-featured-card>
-       <Link href={item.href} data-ghost-related={item.kind} onClick={onNavigate} className="group block text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]">
+       <Link href={item.href} data-ghost-related={item.kind} onClick={()=>{
+         if ((item.kind==='shuttle'||item.kind==='experience')&&!recordedResults.current.has(item.href)) {
+           recordedResults.current.add(item.href); recordGhostResultSelected(item.kind,'recommendation');
+         }
+         onNavigate();
+       }} className="group block text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]">
          <div className="relative h-[88px] overflow-hidden bg-muted">
            {image?<Image src={image} alt={photo?.alt??''} fill sizes="(max-width: 640px) 320px, 340px" className="object-cover motion-safe:transition-transform motion-safe:group-hover:scale-[1.035]"/>:<div className="grid h-full place-items-center bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.16),transparent_70%)]"><Icon aria-hidden="true" className="h-9 w-9 text-primary/80" strokeWidth={1.5}/></div>}
            <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-[#0a1727]/90 px-2 py-1 text-[10px] font-semibold text-white"><Icon aria-hidden="true" className="h-3.5 w-3.5 text-[#80eefd]"/>{t('kind.'+item.kind)}</span>
