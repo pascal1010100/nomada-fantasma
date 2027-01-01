@@ -22,6 +22,20 @@ describe('public shuttle card and form, no actual requests sent',()=>{
         expect(screen.getByText(locale==='es'?'Confirmamos disponibilidad antes del pago.':'We confirm availability before payment.')).toBeTruthy();
         expect(container.textContent).not.toMatch(/comisiones|commissions|fees included|recargo|surcharge/i);
     });
+    it.each(['es','en'] as const)('renders the pilot itinerary with its real price and original booking object in %s',locale=>{
+        const night: ShuttleRoute={...route,id:'san-pedro-lanquin-night',destination:'Lanquín (Semuc Champey)',price:545,duration:'10.5 horas',schedule:['20:00 → 06:30 (día siguiente)'],description:'Diario. Salida Talanquera, sin recogida de hotel. Paso por Antigua sin cambio de unidad; llegada al estacionamiento de buses.'};
+        const book=vi.fn();
+        const {container,rerender}=render(<NextIntlClientProvider locale={locale} messages={locale==='es'?es:en} timeZone="America/Guatemala"><ShuttleCard shuttle={night} showRouteLink={false} onBook={book} /></NextIntlClientProvider>);
+        expect(container.querySelector('[data-shuttle-journey="overnight"]')).toBeTruthy();
+        expect(screen.getByText('Q545')).toBeTruthy();
+        expect(screen.getByText('20:00')).toBeTruthy();
+        expect(screen.getByText('06:30')).toBeTruthy();
+        expect(screen.getByText(locale==='es'?'Sin cambio de vehículo':'No vehicle change')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button',{name:locale==='es'?'Solicitar reserva':'Request booking'}));
+        expect(book).toHaveBeenCalledWith(night);
+        rerender(<NextIntlClientProvider locale={locale} messages={locale==='es'?es:en} timeZone="America/Guatemala"><ShuttleCard shuttle={{...night,description:'Changed'}} showRouteLink={false} onBook={book} /></NextIntlClientProvider>);
+        expect(container.querySelector('[data-shuttle-journey]')).toBeNull();
+    });
     it.each(['es','en'] as const)('shows a live all-inclusive price and pending meeting point in %s',locale=>{
         open(locale);
         expect(screen.getByText('Q245')).toBeTruthy();
