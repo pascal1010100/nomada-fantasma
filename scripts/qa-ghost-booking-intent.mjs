@@ -14,7 +14,7 @@ try{
    await c.addInitScript(()=>{localStorage.setItem('nf_analytics_consent_v1','denied');sessionStorage.setItem('nf-ghost-greeting-seen-v1','1');});
    await c.route('**/*',route=>{const req=route.request(),url=new URL(req.url());if(!['GET','HEAD'].includes(req.method()))writes++;if(/google-analytics|googletagmanager|vercel-insights/.test(url.href))analytics++;return url.origin===base.origin&&['GET','HEAD'].includes(req.method())?route.continue():route.abort();});
    const p=await c.newPage();p.setDefaultTimeout(15000);
-   const trigger=p.locator('[data-ghost-guide-trigger]'),panel=p.locator('#quick-contact-panel'),wizard=panel.locator('[data-ghost-shuttle-guide]'),primary=panel.locator('[data-ghost-primary-action]'),date=wizard.locator('[data-ghost-trip-date]'),pax=wizard.locator('[data-ghost-trip-passengers]'),request=wizard.locator('[data-ghost-trip-request]'),dialog=p.getByRole('dialog');
+   const trigger=p.locator('[data-ghost-guide-trigger]'),panel=p.locator('#quick-contact-panel'),wizard=panel.locator('[data-ghost-shuttle-guide]'),primary=panel.locator('[data-ghost-primary-action]'),date=wizard.locator('[data-ghost-trip-date]'),pax=wizard.locator('[data-ghost-trip-passengers]'),request=panel.locator('[data-ghost-trip-request]'),dialog=p.getByRole('dialog');
    const choose=k=>wizard.locator('[data-ghost-shuttle-place="'+k+'"]').click();
    const back=()=>wizard.locator('[data-ghost-shuttle-back]').click();
    const visit=(route)=>p.goto(new URL('/'+locale+route,base).href,{waitUntil:'domcontentloaded'});
@@ -25,6 +25,9 @@ try{
    const readModal=async(d,n,route,schedule)=>{await panel.waitFor({state:'hidden'});await dialog.waitFor();await p.waitForFunction(()=>document.querySelector('[role="dialog"]')?.contains(document.activeElement));assert.match(await dialog.innerText(),route);assert.equal(await dialog.locator('input[type="date"]').inputValue(),d);assert.equal(await dialog.locator('select').last().inputValue(),String(n));assert.match(await dialog.locator('select').first().inputValue(),schedule);await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert(await trigger.evaluate(el=>document.activeElement===el));};
    // Home → published direction → single actual service defaults → trip details.
    await visit('');await open();await start();await choose('san-pedro-la-laguna');await choose('lanquin-semuc-champey');await date.waitFor();assert.match(await contact(),/Lanquín/);assert(await request.isDisabled());
+   assert.equal(await panel.locator('[data-ghost-action-footer] [data-ghost-trip-request]').count(),1);assert.equal(await wizard.locator('[data-ghost-trip-request]').count(),0);
+   const visibleBox=await request.boundingBox(),panelBox=await panel.boundingBox();assert(visibleBox&&panelBox&&visibleBox.y>=panelBox.y&&visibleBox.y+visibleBox.height<=panelBox.y+panelBox.height+.5,'Sticky request must be visible without scrolling');
+   assert(await request.evaluate(el=>{const r=el.getBoundingClientRect(),target=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return target===el||el.contains(target);}), 'Request is covered');
    const future=await date.getAttribute('min');await enterTrip(future,3);
    await request.focus();await p.keyboard.press('Enter');await readModal(future,3,/Lanquín/,/20:00/);
    // Current detail defaults to current true service, change journey clears selections.

@@ -35,6 +35,17 @@ describe('Ghost guide position', () => {
     expect(hasDragged(0, 0, 3, 3)).toBe(false);
     expect(hasDragged(0, 0, 8, 0)).toBe(true);
   });
+  it('keeps the desktop side anchor stable when panel content mode changes',()=>{
+    const b={left:16,top:80,right:1424,bottom:884};
+    const point=pointFromPosition(DEFAULT_GHOST_POSITION,b);
+    const map=guidePanelPlacement(point,b,900,'map');
+    const search=guidePanelPlacement(point,b,900,'mapSearch');
+    expect(map.bottom).toBe(search.bottom);
+    expect(map.left).toBe(search.left);
+    expect(search.maxHeight).toBeGreaterThan(map.maxHeight);
+    const upper=pointFromPosition({x:1,y:0},b);
+    expect(guidePanelPlacement(upper,b,900,'map').top).toBe(guidePanelPlacement(upper,b,900,'mapSearch').top);
+  });
   it('anchors the panel away from the trigger and clamps all edges at phone and desktop widths', () => {
     for (const width of [320, 390, 430, 1440]) {
       const b = { left: 12, top: 76, right: width - 12, bottom: 800 };
