@@ -409,6 +409,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
         ref={btnRef}
         type="button"
         data-ghost-guide-trigger
+        data-ghost-surface={variant === "ghost" ? (open ? "open" : "closed") : undefined}
         data-ghost-idle={!reduce && !pressed && !dragging && !open && !pathname.endsWith("/mapa")}
         aria-label={label || t("buttonLabel")}
         aria-describedby="ghost-guide-position-help"
@@ -443,7 +444,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
             y: liveY,
           }}
       >
-        <span aria-hidden="true" className="pointer-events-none absolute inset-1 rounded-full border border-primary/15" />
+        <span aria-hidden="true" data-ghost-inner-ring className="pointer-events-none absolute inset-1 rounded-full border border-primary/15" />
         <span aria-hidden="true" className={styles.haze} data-ghost-haze />
         <span aria-hidden="true" className={styles.response} data-ghost-response />
         <motion.span aria-hidden="true" data-ghost-mark-feedback initial={false}
