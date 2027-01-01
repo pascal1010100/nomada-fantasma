@@ -2,9 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Bus, Compass, Map, ArrowUpRight } from "lucide-react";
+import { getShuttleCatalog } from "@/app/[locale]/shuttles/lib/catalog";
+import { priorityRouteLinks } from "@/app/[locale]/shuttles/utils/priorityRouteSeo";
 
 export default async function HomeConversionSections({ locale }: { locale: string }) {
-  const t = await getTranslations({ locale, namespace: "HomeConversion" });
+  const [t, catalog] = await Promise.all([getTranslations({ locale, namespace: "HomeConversion" }), getShuttleCatalog()]);
+  const priorityLinks = priorityRouteLinks(catalog ?? [], locale);
 
   const quickCards = [
     {
@@ -120,6 +123,16 @@ export default async function HomeConversionSections({ locale }: { locale: strin
           );
         })}
       </div>
+      {priorityLinks.length > 0 && <nav aria-labelledby="nf-priority-routes" className="mt-8 border-t border-border/70 pt-6">
+        <h3 id="nf-priority-routes" className="mb-3 text-sm font-semibold text-muted-foreground">{locale === "en" ? "Explore shuttle routes" : "Explora rutas de shuttle"}</h3>
+        <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+          {priorityLinks.map(({ href, title }) => <li key={href}>
+            <Link href={href} prefetch={false} className="group inline-flex min-h-11 items-center gap-2 text-sm font-medium text-foreground hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4">
+              {title}<ArrowUpRight aria-hidden="true" size={14} className="shrink-0 text-primary" />
+            </Link>
+          </li>)}
+        </ul>
+      </nav>}
     </section>
   );
 }
