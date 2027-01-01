@@ -22,6 +22,33 @@ describe('public shuttle card and form, no actual requests sent',()=>{
         expect(screen.getByText(locale==='es'?'Confirmamos disponibilidad antes del pago.':'We confirm availability before payment.')).toBeTruthy();
         expect(container.textContent).not.toMatch(/comisiones|commissions|fees included|recargo|surcharge/i);
     });
+    it.each(['es','en'] as const)('renders the pilot itinerary with its real price and original booking object in %s',locale=>{
+        const night: ShuttleRoute={...route,id:'san-pedro-lanquin-night',destination:'Lanquín (Semuc Champey)',price:545,duration:'10.5 horas',schedule:['20:00 → 06:30 (día siguiente)'],description:'Diario. Salida Talanquera, sin recogida de hotel. Paso por Antigua sin cambio de unidad; llegada al estacionamiento de buses.'};
+        const book=vi.fn();
+        const {container,rerender}=render(<NextIntlClientProvider locale={locale} messages={locale==='es'?es:en} timeZone="America/Guatemala"><ShuttleCard shuttle={night} showRouteLink={false} onBook={book} /></NextIntlClientProvider>);
+        expect(container.querySelector('[data-shuttle-journey="overnight"]')).toBeTruthy();
+        expect(screen.getByText('Q545')).toBeTruthy();
+        expect(screen.getByText('20:00')).toBeTruthy();
+        expect(screen.getByText('06:30')).toBeTruthy();
+        expect(screen.getByText(locale==='es'?'Sin cambio de vehículo':'No vehicle change')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button',{name:locale==='es'?'Solicitar reserva':'Request booking'}));
+        expect(book).toHaveBeenCalledWith(night);
+        rerender(<NextIntlClientProvider locale={locale} messages={locale==='es'?es:en} timeZone="America/Guatemala"><ShuttleCard shuttle={{...night,description:'Changed'}} showRouteLink={false} onBook={book} /></NextIntlClientProvider>);
+        expect(container.querySelector('[data-shuttle-journey]')).toBeNull();
+    });
+    it.each(['es','en'] as const)('renders all detail variants in a readable journey layout without changing booking payload in %s',locale=>{
+        const sample: ShuttleRoute={...route,id:'catalog-guatemala-sp',origin:'Ciudad de Guatemala / Aeropuerto',destination:'San Pedro La Laguna',price:400,schedule:['05:00 → 08:30','10:30 → 12:00 Antigua | 14:00 → 18:00 San Pedro']};
+        const book=vi.fn();
+        const {container}=render(<NextIntlClientProvider locale={locale} messages={locale==='es'?es:en} timeZone="America/Guatemala"><ShuttleCard shuttle={sample} showRouteLink={false} onBook={book}/></NextIntlClientProvider>);
+        expect(container.querySelector('[data-shuttle-detail="true"]')).toBeTruthy();
+        expect(container.querySelectorAll('[data-shuttle-simple-schedule]')).toHaveLength(1);
+        expect(screen.getByText('Q400')).toBeTruthy();
+        expect(screen.getByText(/10:30 → 12:00 Antigua/)).toBeTruthy();
+        expect(screen.getByText(/14:00 → 18:00 San Pedro/)).toBeTruthy();
+        expect(container.textContent).not.toMatch(/No vehicle change|Sin cambio de vehículo/);
+        fireEvent.click(screen.getByRole('button',{name:locale==='es'?'Solicitar reserva':'Request booking'}));
+        expect(book).toHaveBeenCalledWith(sample);
+    });
     it.each(['es','en'] as const)('shows a live all-inclusive price and pending meeting point in %s',locale=>{
         open(locale);
         expect(screen.getByText('Q245')).toBeTruthy();
