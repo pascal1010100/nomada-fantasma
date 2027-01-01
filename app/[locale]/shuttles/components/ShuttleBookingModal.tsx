@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useId, FormEvent } from 'react';
 import { createPortal } from 'react-dom';
+import BookingConfidenceNote from '@/app/components/BookingConfidenceNote';
 import { ShuttleRoute } from '@/types/shuttle';
 import { X, CheckCircle2, Loader2, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -578,7 +579,8 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle, initialT
                                         </p>
                                     )}
 
-                                    <div className="pt-2 md:pt-6">
+                                    <div className="space-y-3 pt-2 md:pt-6">
+                                        <BookingConfidenceNote locale={locale} service="shuttle" />
                                         <motion.button
                                             whileHover={reducedMotion ? undefined : { scale: 1.02 }}
                                             whileTap={reducedMotion ? undefined : { scale: 0.98 }}
@@ -595,9 +597,6 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle, initialT
                                                 </>
                                             )}
                                         </motion.button>
-                                        <p className="mt-5 text-center text-[9px] font-black uppercase tracking-[0.28em] text-muted-foreground">
-                                            {locale.startsWith('en') ? 'Booking subject to confirmation.' : 'Reserva sujeta a confirmación.'}
-                                        </p>
                                     </div>
                                 </form>
                             </>
