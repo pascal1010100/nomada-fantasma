@@ -842,7 +842,12 @@ try {
             }
           }
           await p.goto(new URL("/" + locale + "/rutas-magicas/experiencias-aliadas/altitude-diver",base).href);
-          assert.equal(new URL(p.url()).pathname,prefix+"san-pedro/tours/altitude-diver");
+          // Next can deliver the redirect as streamed metadata after the first
+          // response; wait for real destination navigation and usable content.
+          const canonical = prefix + "san-pedro/tours/altitude-diver";
+          await p.waitForURL(url => url.pathname === canonical);
+          await p.locator("#tour-reservation form").waitFor({state:"visible"});
+          assert.equal(new URL(p.url()).pathname, canonical);
         } finally { await ctx.close(); }
       });
     }
