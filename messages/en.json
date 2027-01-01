@@ -126,12 +126,12 @@
             "bookNow": "Book Now"
         },
         "modal": {
-            "successTitle": "Reservation received",
+            "successTitle": "Request received",
             "successDesc": "We’re checking availability and final details for your shuttle.",
-            "successSubDesc": "We’ll email the operational confirmation and next steps to {email} shortly.",
+            "successSubDesc": "We’ll email the next steps to {email}. Your booking is not confirmed yet.",
             "successEmailSent": "Email sent successfully",
-            "successEmailPending": "We’re finalizing your email confirmation",
-            "successEmailProcessing": "Preparing confirmation",
+            "successEmailPending": "We’re preparing your request email",
+            "successEmailProcessing": "Preparing request email",
             "successBtn": "Got it, thanks",
             "title": "Booking Request",
             "titlePrivate": "Private Transfer Inquiry",
@@ -151,7 +151,7 @@
             "totalFinal": "Trip total",
             "totalReference": "Reference total",
             "priceBreakdown": "{unit} × {count, plural, one {# passenger} other {# passengers}}",
-            "priceFinalNote": "Fees included. No payment is due when you request.",
+            "priceFinalNote": "No payment is due when you request.",
             "priceReferenceNote": "We will confirm the amount before payment.",
             "quoteNote": "We will confirm the price before payment.",
             "passengerCount": "{count, plural, one {# passenger} other {# passengers}}",
@@ -207,7 +207,7 @@
                 },
                 "coordinate": {
                     "title": "We coordinate",
-                    "desc": "We check availability, schedules and special arrangements with the operator before requesting payment."
+                    "desc": "We check availability, schedules and special arrangements before requesting payment."
                 },
                 "pay": {
                     "title": "Review and pay",
@@ -215,7 +215,7 @@
                 },
                 "travel": {
                     "title": "Travel",
-                    "desc": "After verifying payment and coordinating with the operator, we send confirmation and final instructions."
+                    "desc": "After verifying payment and securing your spot, we send confirmation and final instructions."
                 }
             }
         },
@@ -241,7 +241,6 @@
                 "passengers": "Passengers",
                 "passengersValue": "1 traveler",
                 "fare": "Service",
-                "fee": "Card fee ({percent}%)",
                 "total": "Total",
                 "checkout": "Payment via Recurrente",
                 "note": "This is not a booking, a live quote or a payment link."
@@ -249,7 +248,7 @@
         },
         "local": {
             "title": "Real people behind your trip.",
-            "description": "We are a local team connecting travelers with operators, guides and experiences in Guatemala. We coordinate each request with the service provider, and you can reach us if you need help.",
+            "description": "We are a local team connecting travelers with transport services, guides and experiences in Guatemala. We help coordinate your trip, and you can reach us if you need help.",
             "contact": "Talk to us",
             "map": "Explore the map"
         },
@@ -258,7 +257,7 @@
             "items": {
                 "availability": {
                     "q": "Is my booking confirmed when I send a request?",
-                    "a": "No. We check availability first. If advance payment is required, we verify that it was received before confirming with the operator and sending your final instructions."
+                    "a": "No. We check availability first. If advance payment is required, we verify it was received and secure your spot before sending the final confirmation."
                 },
                 "payments": {
                     "q": "How do I pay for my service?",
@@ -266,15 +265,15 @@
                 },
                 "pickup": {
                     "q": "Where will I be picked up?",
-                    "a": "Pickup depends on the route and operator. Provide your accommodation or location when requesting the service; we will confirm the place and time before you travel."
+                    "a": "Pickup depends on the service. If pickup is available, provide your accommodation or location; we will confirm the place and time before you travel."
                 },
                 "luggage": {
                     "q": "Can I bring special luggage or make a stop?",
-                    "a": "Tell us before you pay. We will check with the operator whether they can accommodate your luggage, connections or itinerary changes and whether any extra cost applies."
+                    "a": "Tell us before you pay. We will check options for your luggage, connections or itinerary changes and whether any extra cost applies."
                 },
                 "changes": {
                     "q": "What if I need to change or cancel?",
-                    "a": "Conditions depend on the service and operator. Ask for the applicable terms before paying and contact us as soon as possible if you need to change your booking."
+                    "a": "Conditions depend on the service. Ask for the applicable terms before paying and contact us as soon as possible if you need to change your booking."
                 }
             }
         },
@@ -1878,7 +1877,7 @@
         "totalLabel": "Total",
         "taxesIncluded": "Taxes included",
         "paymentMethodTitle": "Payment method",
-        "paymentMethodDesc": "We’ll email you the payment options. Note: Card payments include a 10% administrative fee.",
+        "paymentMethodDesc": "We’ll email the final total and payment options after confirming availability. No payment has been made yet.",
         "tipsTitle": "Tips for your adventure",
         "tipArriveTitle": "Arrive early",
         "tipArriveDesc": "We recommend arriving 15 minutes before the scheduled time for check-in.",

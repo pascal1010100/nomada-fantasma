@@ -126,12 +126,12 @@
             "bookNow": "Reservar Ahora"
         },
         "modal": {
-            "successTitle": "Reserva recibida",
-            "successDesc": "Estamos validando los últimos detalles de tu shuttle.",
-            "successSubDesc": "Te enviaremos la confirmación y los siguientes pasos a {email} en breve.",
+            "successTitle": "Solicitud recibida",
+            "successDesc": "Comprobaremos disponibilidad y los detalles de tu shuttle.",
+            "successSubDesc": "Te escribiremos a {email} con los siguientes pasos. Tu reserva aún no está confirmada.",
             "successEmailSent": "Correo enviado correctamente",
-            "successEmailPending": "Estamos terminando de preparar tu confirmación por correo",
-            "successEmailProcessing": "Preparando confirmación",
+            "successEmailPending": "Estamos preparando el correo de tu solicitud",
+            "successEmailProcessing": "Preparando correo de solicitud",
             "successBtn": "Entendido, gracias",
             "title": "Solicitud de reserva",
             "titlePrivate": "Consulta Traslado Privado",
@@ -151,7 +151,7 @@
             "totalFinal": "Total del viaje",
             "totalReference": "Total de referencia",
             "priceBreakdown": "{unit} × {count, plural, one {# pasajero} other {# pasajeros}}",
-            "priceFinalNote": "Comisiones incluidas. No pagas al enviar la solicitud.",
+            "priceFinalNote": "No pagas al enviar la solicitud.",
             "priceReferenceNote": "Confirmaremos el importe antes del pago.",
             "quoteNote": "Te confirmaremos el precio antes del pago.",
             "passengerCount": "{count, plural, one {# pasajero} other {# pasajeros}}",
@@ -207,7 +207,7 @@
                 },
                 "coordinate": {
                     "title": "Coordinamos",
-                    "desc": "Verificamos disponibilidad con el operador, horarios y detalles especiales antes de solicitarte el pago."
+                    "desc": "Comprobamos disponibilidad, horarios y detalles especiales antes de solicitarte el pago."
                 },
                 "pay": {
                     "title": "Revisa y paga",
@@ -215,7 +215,7 @@
                 },
                 "travel": {
                     "title": "Viaja",
-                    "desc": "Tras verificar el pago y coordinar con el operador, te enviamos la confirmación y los detalles definitivos."
+                    "desc": "Tras verificar el pago y asegurar tu cupo, te enviamos la confirmación y los detalles definitivos."
                 }
             }
         },
@@ -241,7 +241,6 @@
                 "passengers": "Pasajeros",
                 "passengersValue": "1 persona",
                 "fare": "Servicio",
-                "fee": "Recargo con tarjeta ({percent}%)",
                 "total": "Total",
                 "checkout": "Pago mediante Recurrente",
                 "note": "No es una reserva, una cotización vigente ni un enlace de cobro."
@@ -249,7 +248,7 @@
         },
         "local": {
             "title": "Hay personas detrás de tu viaje.",
-            "description": "Somos un equipo local que conecta viajeros con operadores, guías y experiencias en Guatemala. Coordinamos cada solicitud con el proveedor del servicio y puedes contactarnos si necesitas ayuda.",
+            "description": "Somos un equipo local que te conecta con servicios de transporte, guías y experiencias en Guatemala. Coordinamos tu viaje y puedes contactarnos si necesitas ayuda.",
             "contact": "Habla con nosotros",
             "map": "Explorar el mapa"
         },
@@ -258,7 +257,7 @@
             "items": {
                 "availability": {
                     "q": "¿Mi reserva está confirmada al enviar la solicitud?",
-                    "a": "No. Primero consultamos disponibilidad. En caso de requerir pago previo, verificamos que se haya recibido antes de confirmar con el operador y enviarte las instrucciones definitivas."
+                    "a": "No. Primero comprobamos disponibilidad. Si se requiere pago previo, verificamos que se haya recibido y aseguramos tu cupo antes de enviarte la confirmación definitiva."
                 },
                 "payments": {
                     "q": "¿Cómo pago mi servicio?",
@@ -266,15 +265,15 @@
                 },
                 "pickup": {
                     "q": "¿Dónde me recogerán?",
-                    "a": "La recogida depende de la ruta y del operador. Indica tu alojamiento o ubicación al solicitar el servicio; confirmaremos el lugar y la hora antes de que viajes."
+                    "a": "La recogida depende del servicio. Si está disponible, indica tu alojamiento o ubicación; confirmaremos el lugar y la hora antes de que viajes."
                 },
                 "luggage": {
                     "q": "¿Puedo llevar equipaje especial o hacer una parada?",
-                    "a": "Cuéntanos antes de pagar. Consultaremos con el operador si puede acomodar tu equipaje, conexiones o cambios de itinerario y si hay algún costo adicional."
+                    "a": "Cuéntanos antes de pagar. Comprobaremos qué opciones hay para tu equipaje, conexiones o cambios de itinerario y si hay algún costo adicional."
                 },
                 "changes": {
                     "q": "¿Qué pasa si necesito cambiar o cancelar?",
-                    "a": "Las condiciones dependen del servicio y del operador. Solicita las condiciones aplicables antes de pagar y contáctanos lo antes posible si necesitas modificar tu reserva."
+                    "a": "Las condiciones dependen del servicio. Solicita las condiciones aplicables antes de pagar y contáctanos lo antes posible si necesitas modificar tu reserva."
                 }
             }
         },
@@ -1878,7 +1877,7 @@
         "totalLabel": "Total",
         "taxesIncluded": "Impuestos incluidos",
         "paymentMethodTitle": "Método de pago",
-        "paymentMethodDesc": "Te enviaremos las opciones de pago. Nota: Los pagos con tarjeta incluyen un 10% de recargo administrativo.",
+        "paymentMethodDesc": "Te enviaremos el importe final y las opciones de pago tras confirmar disponibilidad. Todavía no se ha realizado ningún cobro.",
         "tipsTitle": "Consejos para tu aventura",
         "tipArriveTitle": "Llega con tiempo",
         "tipArriveDesc": "Te recomendamos llegar 15 minutos antes de la hora programada para el check-in.",

@@ -214,7 +214,7 @@ export default async function TourDetailPage({
             <section className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-8">
               <h2 className="text-[clamp(1.5rem,2.8vw,2rem)] font-semibold tracking-[-0.035em] text-foreground mb-6">{t('includesTitle')}</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {localizedIncluded.length === 0 && <p className="text-sm text-muted-foreground">{locale === "es" ? "Detalles por confirmar con el operador." : "Details to be confirmed with the operator."}</p>}
+                {localizedIncluded.length === 0 && <p className="text-sm text-muted-foreground">{locale === "es" ? "Te confirmaremos los detalles antes de pagar." : "We will confirm the details before payment."}</p>}
                 {localizedIncluded.map((item, index) => (
                   <div key={`inc-${index}`} className="flex items-start">
                     <CheckCircle2 className="w-5 h-5 text-green-500 mt-0.5 mr-2 flex-shrink-0" />

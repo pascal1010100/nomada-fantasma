@@ -20,6 +20,12 @@ describe('future shuttle transactional mail',()=>{
     expect(html).toContain(locale==='es'?'importe final':'final total');
     expect(html).toContain(locale==='es'?'no hay un pago ni una reserva confirmada':'No payment has been made');
   });
+  it.each(['es','en'] as const)('availability %s speaks as Nómada without agency or operator wording',locale=>{
+    const html=renderToStaticMarkup(buildCustomerActionEmail({...common,template:'availability_confirmed',locale,confirmedDepartureTime:'20:00'}).react);
+    expect(html).toContain(locale==='es'?'Confirmamos disponibilidad para tu viaje.':'We have confirmed availability for your requested trip.');
+    expect(html).not.toMatch(/agencia|operator|proveedor|commission|comisi[oó]n/i);
+    expect(html).toContain('20:00');
+  });
   it.each([['es',952],['en',952],['es',784],['en',784]] as const)('payment %s shows approved %d only, no re-pricing', (locale,total)=>{
     const base=total===952?850:700;
     const record=makeReviewRecord(row,checkout,{base,fee:total-base,total},{pickupTime:'20:00',connection:'Antigua 15:00',dropoff:'Terminal Test'})!;
