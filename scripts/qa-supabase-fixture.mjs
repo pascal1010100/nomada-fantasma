@@ -20,6 +20,7 @@ const directionalFixtures = [
   {id:'catalog-guatemala-sp',origin:'Ciudad de Guatemala / Aeropuerto',destination:'San Pedro La Laguna',price:400,schedule:['13:30 → 19:30 [QA]'],duration:'QA',image:'',type:'shared'},
 ];
 const sparseTown={...town,id:'qa-town-sm',slug:'san-marcos',title:'San Marcos La Laguna',sort_order:2};
+const santiagoTown={...town,id:'qa-town-santiago',slug:'santiago',title:'Santiago Atitlán',sort_order:2};
 // Actual published names/slugs only; isolated synthetic descriptions with no commercial offers.
 const experienceFixtures = [
  {id:'qa-horse',slug:'cabalgata-panoramica-san-pedro',pueblo_slug:'san-pedro',title:'Free Riders Horseback Volcano View Trail Adventure',title_en:'Free Riders Horseback Volcano View Trail Adventure',description:'Cabalgata panorámica QA',description_en:'Horseback ride QA',category:'adventure',is_active:true,cover_image:'/images/tours/san-pedro/cabalgata-panoramica-san-pedro.png',images:[]},
@@ -40,19 +41,24 @@ const server = createServer((request, response) => {
     price: 545, schedule: ["20:00 → 06:30 (día siguiente)"], duration: "10.5 horas", image: "", type: "shared",
     description: "Diario. Salida Talanquera, sin recogida de hotel. Paso por Antigua sin cambio de unidad; llegada al estacionamiento de buses."
   }, ...(guideFixture ? variantFixtures : []), ...(relationFixture?directionalFixtures:[]),...(guidedFixture?[{id:'san-pedro-chichi-market',origin:'San Pedro La Laguna',destination:'Chichicastenango (Market)',price:245,schedule:['Solo jueves y domingos: 07:30 → 09:45 | regreso 14:00 → 16:00'],duration:'Día completo',image:'',type:'shared',description:'4 h en mercado. Solo transporte, no incluye guía. Regreso desde el punto de llegada. Punto de encuentro confirmado con la reserva.'}]:[])]);
-  if (guideFixture && url.pathname === '/rest/v1/towns') {
-    const towns=relationFixture?[town,sparseTown]:[town];
-    return send(200,towns.filter(row=>!url.searchParams.has('slug')||url.searchParams.get('slug')==='eq.'+row.slug));
+  if (url.pathname === '/rest/v1/towns') {
+    // The default Home QA follows the native San Pedro and Santiago town links.
+    // Preserve the isolated Ghost fixture variants and never query a live DB.
+    const towns=guideFixture?(relationFixture?[town,sparseTown]:[town]):[town,santiagoTown];
+    const slugFilter=url.searchParams.get('slug');
+    const rows=towns.filter(row=>slugFilter?.startsWith('eq.')?slugFilter==='eq.'+row.slug:slugFilter?.startsWith('neq.')?slugFilter!=='neq.'+row.slug:true);
+    if ((request.headers.accept||'').includes('application/vnd.pgrst.object+json')) return rows.length===1?send(200,rows[0]):send(406,{code:'PGRST116',message:'No matching rows'});
+    return send(200,rows);
   }
-  if (guideFixture && url.pathname === '/rest/v1/tours') {
+  if (url.pathname === '/rest/v1/tours') {
     // PostgREST single() returns 406 when no matching DB row exists. This
     // exercises the published local-experience fallback instead of a fake row.
-    const fixtures=tourFunnelFixture?experienceFixtures.map(row=>row.id==='qa-horse'?{...row,id:'00000000-0000-4000-8000-000000000001',price_min:350,min_guests:1,max_guests:10,available_days:['Todos los días'],start_times:['10:00'],pickup_time:null}:row.id==='qa-sunrise'?{...row,id:'00000000-0000-4000-8000-000000000002',price_min:150,min_guests:1,max_guests:15,available_days:['Todos los días'],start_times:[],pickup_time:'04:00'}:row):experienceFixtures;
+    const fixtures=tourFunnelFixture?experienceFixtures.map(row=>row.id==='qa-horse'?{...row,id:'00000000-0000-4000-8000-000000000001',price_min:350,min_guests:1,max_guests:10,available_days:['Todos los días'],start_times:['10:00'],pickup_time:null}:row.id==='qa-sunrise'?{...row,id:'00000000-0000-4000-8000-000000000002',price_min:150,min_guests:1,max_guests:15,available_days:['Todos los días'],start_times:[],pickup_time:'04:00'}:row):guideFixture?experienceFixtures:[];
     const rows=fixtures.filter(row=>(!url.searchParams.has('id')||url.searchParams.get('id')==='eq.'+row.id)&&(!url.searchParams.has('slug')||url.searchParams.get('slug')==='eq.'+row.slug)&&(!url.searchParams.has('pueblo_slug')||url.searchParams.get('pueblo_slug')==='eq.'+row.pueblo_slug)&&(!url.searchParams.has('is_active')||row.is_active));
     if ((request.headers.accept||'').includes('application/vnd.pgrst.object+json')) return rows.length===1?send(200,rows[0]):send(406,{code:'PGRST116',message:'No matching rows'});
     return send(200,rows);
   }
-  if (guideFixture && url.pathname === '/rest/v1/guides') return send(200,[]);
+  if (url.pathname === '/rest/v1/guides') return send(200,[]);
   if (url.pathname !== "/rest/v1/places") return send(404, { code: "PGRST205", message: "This table is not part of the read-only QA fixture" });
   const rows = [...mapPlaces, inactiveMapPlace];
   const active = url.searchParams.get("is_active");
