@@ -43,8 +43,9 @@ function createSelectThenUpdateQuery(rowResult: unknown, updateResult: unknown, 
     }),
     update: updateSpy.mockReturnValue({
       eq: vi.fn().mockReturnThis(),
+      is: vi.fn().mockReturnThis(),
       select: vi.fn().mockReturnValue({
-        single: vi.fn().mockResolvedValue(updateResult),
+        maybeSingle: vi.fn().mockResolvedValue(updateResult),
       }),
     }),
     updateSpy,
@@ -134,6 +135,9 @@ describe('PATCH /api/internal/requests/payment', () => {
           admin_notes: null,
           payment_amount: 448,
           payment_status: 'payment_requested',
+          status: 'processing',
+          payment_updated_at: null,
+          payment_receipt_reference: null,
           payment_method: 'card',
           payment_confirmed_at: null,
           price: 200,
@@ -158,7 +162,7 @@ describe('PATCH /api/internal/requests/payment', () => {
       throw new Error(`Unexpected table ${table}`);
     });
 
-    const body = { kind: 'shuttle', id: 'shuttle-1', paymentStatus: 'paid', paymentMethod: 'card', verifiedGuateRaw: true };
+    const body = { kind: 'shuttle', id: 'shuttle-1', paymentStatus: 'paid', paymentMethod: 'card', verifiedGuateRaw: true, receiptReference: '#RECEIPT-448' };
     expect((await PATCH(createRequest(body))).status).toBe(409);
     expect((await PATCH(createRequest({ ...body, paymentAmount: 400 }))).status).toBe(409);
     expect(updateSpy).not.toHaveBeenCalled();
@@ -168,7 +172,65 @@ describe('PATCH /api/internal/requests/payment', () => {
     expect(updateSpy).toHaveBeenCalledWith(expect.objectContaining({
       payment_status: 'paid',
       payment_amount: 448,
+      payment_receipt_reference: 'RECEIPT-448',
       payment_confirmed_at: expect.any(String),
     }));
   });
+  const externalRow = {
+    id: 'shuttle-legacy', status: 'pending', price: 425, passengers: 2, type: 'shared',
+    payment_status: 'unpaid', payment_method: null, payment_amount: null,
+    payment_updated_at: null, payment_confirmed_at: null, payment_receipt_reference: null, admin_notes: null,
+  };
+  const externalBody = {
+    kind: 'shuttle', id: 'shuttle-legacy', paymentStatus: 'paid', paymentMethod: 'card',
+    paymentAmount: 952, verifiedGuateRaw: true, receiptReference: '#QA-RCPT-01',
+  };
+
+  it('reconciles an external legacy payment at original frozen quote without a checkout or status change', async () => {
+    const query = createSelectThenUpdateQuery({data: externalRow, error: null}, {data: {id: externalRow.id}, error: null});
+    mocks.from.mockReturnValue(query);
+    const response = await PATCH(createRequest(externalBody));
+    expect(response.status).toBe(200);
+    const update = query.updateSpy.mock.calls[0][0];
+    expect(update).toMatchObject({ payment_status: 'paid', payment_amount: 952, payment_receipt_reference: 'QA-RCPT-01' });
+    expect(update).not.toHaveProperty('status');
+    expect(update).not.toHaveProperty('price');
+    const guarded = query.updateSpy.mock.results[0].value;
+    expect(guarded.eq).toHaveBeenCalledWith('payment_status', 'unpaid');
+    expect(guarded.eq).toHaveBeenCalledWith('status', 'pending');
+    expect(guarded.is).toHaveBeenCalledWith('payment_receipt_reference', null);
+    expect(guarded.is).toHaveBeenCalledWith('admin_notes', null);
+  });
+
+  it('requires the verified receipt and exact total, cannot overwrite paid history', async () => {
+    const query = createSelectThenUpdateQuery({ data: externalRow, error: null }, { data: null, error: null });
+    mocks.from.mockReturnValue(query);
+    for (const body of [
+      { ...externalBody, paymentAmount: 1090 },
+      { ...externalBody, paymentAmount: 952.001 },
+      { ...externalBody, receiptReference: '' },
+      { ...externalBody, verifiedGuateRaw: false },
+    ]) expect((await PATCH(createRequest(body))).status).toBe(409);
+    expect(query.updateSpy).not.toHaveBeenCalled();
+    mocks.from.mockReturnValue(createSelectThenUpdateQuery({ data: { ...externalRow, payment_status: 'paid' }, error: null }, { data: null, error: null }));
+    expect((await PATCH(createRequest(externalBody))).status).toBe(409);
+  });
+
+  it('returns conflict instead of misleading success for duplicate receipt and concurrent change', async () => {
+    const duplicate = createSelectThenUpdateQuery({data: externalRow,error:null},{data:null,error:{code:'23505'}});
+    mocks.from.mockReturnValue(duplicate);
+    expect((await PATCH(createRequest(externalBody))).status).toBe(409);
+    const changed = createSelectThenUpdateQuery({data: externalRow,error:null},{data:null,error:null});
+    mocks.from.mockReturnValue(changed);
+    expect((await PATCH(createRequest(externalBody))).status).toBe(409);
+  });
+
+  it('never writes a payment from a deployed preview', async () => {
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    try {
+      expect((await PATCH(createRequest(externalBody))).status).toBe(403);
+      expect(mocks.from).not.toHaveBeenCalled();
+    } finally { vi.unstubAllEnvs(); }
+  });
+
 });

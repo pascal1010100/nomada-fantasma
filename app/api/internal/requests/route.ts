@@ -71,6 +71,7 @@ type InternalRequestItem = {
     paymentMethod: string | null;
     paymentAmount: number | null;
     paymentConfirmedAt: string | null;
+    paymentReceiptReference?: string | null;
     details: string;
     status: string | null;
     emailStatus: string | null;
@@ -171,7 +172,7 @@ function mapShuttle(row: ShuttleBookingRow, provider: ProviderInfo | null = null
     const serviceName = `${row.route_origin ?? ''} → ${row.route_destination ?? ''}`;
     const shuttleType = row.type === 'private' ? 'Privado' : row.type === 'shared' ? 'Compartido' : 'Shuttle';
     const metadata = parseRequestMetadata(row.admin_notes);
-    const unitOrTotalPrice = typeof row.price === 'number' ? row.price : metadata.shuttlePricePolicy === 'final_v1' ? metadata.price ?? null : null;
+    const unitOrTotalPrice = typeof row.price === 'number' ? row.price : metadata.price ?? null;
     const totalPrice = calculateShuttleTotal(unitOrTotalPrice, row.passengers, row.type);
     return {
         id: row.id,
@@ -192,6 +193,7 @@ function mapShuttle(row: ShuttleBookingRow, provider: ProviderInfo | null = null
         // A booking quote is not a requested or received payment.
         paymentAmount: row.payment_amount ?? null,
         paymentConfirmedAt: row.payment_confirmed_at ?? null,
+        paymentReceiptReference: row.payment_receipt_reference ?? null,
         details: `${shuttleType} · ${row.route_origin ?? ''} -> ${row.route_destination ?? ''}`,
         status: row.status,
         emailStatus: row.email_delivery_status,

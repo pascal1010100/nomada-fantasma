@@ -4,9 +4,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { stripRequestMetadata } from '@/app/lib/request-metadata';
 import { canRequestRecurrentePayment, getRecurrenteQuote, getShuttlePaymentQuote, normalizeRecurrentePaymentUrl, RECURRENTE_CARD_FEE_PERCENT } from '@/app/lib/recurrente-payment';
+import { getExpectedShuttleReceiptAmount } from '@/app/lib/shuttle-payment-reconciliation';
 import { findLocalExperience } from '@/app/lib/local-experiences';
 import { supabase } from '@/app/lib/supabase/client';
 import TransitionModal, { ModalStatus } from './components/TransitionModal';
+import ShuttleReceiptForm from './components/ShuttleReceiptForm';
 
 type InternalRequestItem = {
     id: string;
@@ -27,6 +29,7 @@ type InternalRequestItem = {
     paymentMethod: PaymentMethod | null;
     paymentAmount: number | null;
     paymentConfirmedAt: string | null;
+    paymentReceiptReference?: string | null;
     details: string;
     status: string | null;
     emailStatus: string | null;
@@ -634,6 +637,7 @@ export default function RecepcionRequestsPage() {
     const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
     const [emailActionLoadingId, setEmailActionLoadingId] = useState<string | null>(null);
     const [paymentActionLoadingId, setPaymentActionLoadingId] = useState<string | null>(null);
+    const [receiptDraftKey, setReceiptDraftKey] = useState<string | null>(null);
     const [paymentDraft, setPaymentDraft] = useState<PaymentDraft | null>(null);
     const [availabilityDraft, setAvailabilityDraft] = useState<{ key: string; time: string; reviewed: boolean } | null>(null);
     const [quoteDrafts, setQuoteDrafts] = useState<Record<string, { amount: string; reviewed: boolean }>>({});
@@ -1261,23 +1265,12 @@ export default function RecepcionRequestsPage() {
         }
     };
 
-    const registerShuttleCustomerPayment = (item: InternalRequestItem) => {
-        if (typeof item.paymentAmount !== 'number' || item.paymentAmount <= 0) return;
-        const raw = window.prompt(`Verifica la transacción en GuateRaw. Total esperado: ${formatMoney(item.paymentAmount)} GTQ. Escribe el importe recibido.`);
-        if (raw === null) return;
-        const amount = Number(raw.trim());
-        if (!Number.isFinite(amount) || amount <= 0 || amount !== item.paymentAmount) {
-            pushToast('error', 'El pago no coincide', 'Comprueba el importe exacto antes de registrar el pago.');
-            return;
-        }
-        void updatePaymentStatus(item, 'paid', 'card', amount);
-    };
-
     const updatePaymentStatus = async (
         item: InternalRequestItem,
         paymentStatus: PaymentStatus,
         paymentMethod?: PaymentMethod,
-        verifiedAmount?: number
+        verifiedAmount?: number,
+        receiptReference?: string
     ) => {
         const loadingKey = `${item.kind}-${item.id}-${paymentStatus}`;
         setPaymentActionLoadingId(loadingKey);
@@ -1296,7 +1289,8 @@ export default function RecepcionRequestsPage() {
                     paymentStatus,
                     paymentMethod: paymentMethod ?? item.paymentMethod ?? undefined,
                     paymentAmount: item.kind === 'shuttle' ? (paymentStatus === 'paid' ? verifiedAmount : item.paymentAmount ?? undefined) : item.paymentAmount ?? item.totalPrice ?? undefined,
-                    verifiedGuateRaw: item.kind === 'shuttle' && paymentStatus === 'paid' && typeof verifiedAmount === 'number',
+                    verifiedGuateRaw: item.kind === 'shuttle' && paymentStatus === 'paid' && typeof verifiedAmount === 'number' && Boolean(receiptReference),
+                    receiptReference,
                 }),
             });
 
@@ -1314,6 +1308,7 @@ export default function RecepcionRequestsPage() {
             }
 
             pushToast('success', 'Pago actualizado', getPaymentStatusLabel(paymentStatus));
+            if (item.kind === 'shuttle' && paymentStatus === 'paid') setReceiptDraftKey(null);
             await fetchRequests();
         } catch (requestError) {
             const message = requestError instanceof Error ? requestError.message : 'Error de red';
@@ -1744,10 +1739,15 @@ export default function RecepcionRequestsPage() {
                     const showTiming = shouldShowTiming(item);
                     const locationSummary = summarizeLocationLabel(item.locationLabel, item.kind);
                     const agencyWhatsapp = item.kind === 'shuttle' ? item.agencyAvailabilityUrl ?? null : null;
-                    const primaryActions = getActions(normalizedStatus).filter(action => item.kind !== 'shuttle' || (action.to !== 'confirmed' || item.paymentStatus === 'paid') && !(action.to === 'processing' && agencyWhatsapp));
+                    const primaryActions = getActions(normalizedStatus).filter(action => item.kind !== 'shuttle' || (action.to !== 'confirmed' || item.paymentStatus === 'paid') && !(action.to === 'processing' && agencyWhatsapp && item.paymentStatus !== 'paid'));
                     const shuttleNext = normalizedStatus === 'pending' ? 'Consultar disponibilidad con la agencia' : normalizedStatus === 'processing' ? (item.paymentStatus === 'paid' ? 'Paga manualmente a la agencia y espera que asegure los cupos' : ['payment_requested', 'proof_received'].includes(item.paymentStatus) ? 'Esperar y verificar el pago del cliente en GuateRaw' : 'Con disponibilidad confirmada, prepara el enlace de GuateRaw') : getChecklist(normalizedStatus);
                     const manualEmailActions = getEmailActions(item, normalizedStatus);
                     const paymentQuote = item.kind === 'shuttle' ? getShuttlePaymentQuote(item.totalPrice, item.adminNotes) : getRecurrenteQuote(item.totalPrice);
+                    const expectedReceiptAmount = item.kind === 'shuttle' ? getExpectedShuttleReceiptAmount({
+                        status: normalizedStatus, paymentStatus: item.paymentStatus, paymentMethod: item.paymentMethod,
+                        paymentAmount: item.paymentAmount, totalPrice: item.totalPrice, adminNotes: item.adminNotes,
+                    }) : null;
+                    const activeReceiptDraft = receiptDraftKey === itemKey;
                     const isLocalExperience = item.kind === 'tour' && Boolean(findLocalExperience(item.serviceSlug ?? undefined));
                     const quoteDraft = quoteDrafts[item.id] ?? { amount: '', reviewed: false };
                     const activePaymentDraft = paymentDraft?.key === itemKey ? paymentDraft : null;
@@ -2091,10 +2091,17 @@ export default function RecepcionRequestsPage() {
                                                         {paymentActionLoadingId === `${item.kind}-${item.id}-proof_received` ? 'Guardando...' : 'Comprobante recibido'}
                                                     </button>
                                                 ) : null}
-                                                {item.paymentStatus !== 'paid' && (!(isLocalExperience || item.kind === 'shuttle') || (['payment_requested', 'proof_received'].includes(item.paymentStatus) && Boolean(item.paymentAmount))) ? (
+                                                {item.kind === 'shuttle' && expectedReceiptAmount !== null && !item.paymentReceiptReference ? (
+                                                    <button type="button" onClick={() => setReceiptDraftKey(itemKey)}
+                                                        disabled={Boolean(paymentActionLoadingId) || authLoading}
+                                                        className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-left text-sm leading-snug text-emerald-800 transition disabled:opacity-50 dark:text-emerald-100">
+                                                        Registrar pago ya recibido
+                                                    </button>
+                                                ) : null}
+                                                {item.kind !== 'shuttle' && item.paymentStatus !== 'paid' && (!isLocalExperience || (['payment_requested', 'proof_received'].includes(item.paymentStatus) && Boolean(item.paymentAmount))) ? (
                                                     <button
                                                         type="button"
-                                                        onClick={() => { if (item.kind === 'shuttle') registerShuttleCustomerPayment(item); else if (!isLocalExperience || window.confirm('¿Verificaste en Recurrente el pago de esta reserva por el importe exacto?')) void updatePaymentStatus(item, 'paid', isLocalExperience ? 'card' : undefined); }}
+                                                        onClick={() => { if (!isLocalExperience || window.confirm('¿Verificaste en Recurrente el pago de esta reserva por el importe exacto?')) void updatePaymentStatus(item, 'paid', isLocalExperience ? 'card' : undefined); }}
                                                         disabled={Boolean(paymentActionLoadingId) || authLoading}
                                                         className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-left text-sm leading-snug text-emerald-800 transition hover:border-emerald-400/40 disabled:opacity-50 dark:text-emerald-100"
                                                     >
@@ -2102,6 +2109,17 @@ export default function RecepcionRequestsPage() {
                                                     </button>
                                                 ) : null}
                                             </div>
+                                            {item.paymentReceiptReference ? (
+                                                <p className="mt-2 text-xs text-muted-foreground">Recibo GuateRaw: {item.paymentReceiptReference}</p>
+                                            ) : null}
+                                            {item.kind === 'shuttle' && item.paymentStatus === 'paid' ? <p className="mt-2 text-xs text-muted-foreground">Coste de agencia, comisiones y ganancia neta: pendientes de conciliación.</p> : null}
+                                            {activeReceiptDraft && expectedReceiptAmount !== null ? (
+                                                <ShuttleReceiptForm key={itemKey} expectedAmount={expectedReceiptAmount}
+                                                    busy={Boolean(paymentActionLoadingId) || authLoading}
+                                                    onSave={(amount, reference) => updatePaymentStatus(item, 'paid', 'card', amount, reference)}
+                                                    onCancel={() => setReceiptDraftKey(null)} />
+                                            ) : null}
+
                                         </div>
 
                                         <div className={item.kind === 'shuttle' ? 'hidden' : 'rounded-2xl border border-cyan-400/10 bg-cyan-500/[0.04] p-3'}>
