@@ -201,7 +201,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
   const visibleCount = points.length;
   const unavailable = catalog.status === 'unavailable' && totalCount === 0;
   const selectedTown = selectedSlug && tRoutes.has(`${selectedSlug}.title`) ? tRoutes(`${selectedSlug}.title`) : getMapTownName(selectedSlug);
-  const ghostMapFocus=allCats?'all':activeCats.has('banco')&&activeCats.has('puerto')?'both':activeCats.has('banco')?'banks':activeCats.has('puerto')?'docks':'other';
+  const ghostMapFocus=allCats?'all':activeCats.has('salud')?'health':activeCats.has('banco')&&activeCats.has('puerto')?'both':activeCats.has('banco')?'banks':activeCats.has('puerto')?'docks':'other';
   const selectedName=selectedPoint?(tPoints.has(selectedPoint.id+'.name')?tPoints(selectedPoint.id+'.name'):en?selectedPoint.nameEn||selectedPoint.name:selectedPoint.name):undefined;
   const mapGuideData=useMemo<GhostGuidePageData>(()=>({kind:'map',pathname,name:selectedTown??tRoutes('lago-atitlan.title'),visiblePlaces:visibleCount,focus:ghostMapFocus,selectedName,nearbyCount:hasNearby?nearbyPoints.length:undefined}),[pathname,selectedTown,tRoutes,visibleCount,ghostMapFocus,selectedName,hasNearby,nearbyPoints.length]);
   const townLabel = (slug: string) => tRoutes.has(`${slug}.title`) ? tRoutes(`${slug}.title`) : getMapTownName(slug) ?? slug.replaceAll('-', ' ');
@@ -241,7 +241,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
             <h1 className="text-[clamp(1.75rem,6.5vw,2.15rem)] font-semibold leading-[1.08] tracking-[-0.045em] sm:text-[clamp(2.15rem,3.5vw,3.65rem)]">
               {en ? 'Lake Atitlán map' : 'Mapa del Lago de Atitlán'}<span className="text-primary">.</span>
             </h1>
-            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground sm:mt-2 sm:text-base">{en ? 'Boat docks, ATMs and useful places in the towns around Lake Atitlán.' : 'Muelles, cajeros y lugares útiles de los pueblos del Lago de Atitlán.'}</p>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground sm:mt-2 sm:text-base">{en ? 'Boat docks, ATMs, healthcare and useful places in the towns around Lake Atitlán.' : 'Muelles, cajeros, centros de salud y lugares útiles de los pueblos del Lago de Atitlán.'}</p>
           </div>
           <div className="hidden flex-wrap gap-x-4 sm:flex">
           <Link href={`/${locale}/rutas-magicas/lago-atitlan`} className="inline-flex min-h-11 w-fit items-center gap-2 text-sm font-medium text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary hover:underline">
@@ -322,7 +322,7 @@ export default function MapPageClient({ catalog }: { catalog: MapCatalog }) {
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-            <span>{en ? 'Locations are references. Check dock access and ATM availability before traveling.' : 'Ubicaciones de referencia. Confirma el acceso a los muelles y la disponibilidad de los cajeros antes de desplazarte.'} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">© OpenStreetMap contributors</a>.</span>
+            <span>{en ? 'Locations are references. Check dock access, ATM availability and medical services before traveling.' : 'Ubicaciones de referencia. Confirma el acceso a muelles, la disponibilidad de cajeros y los servicios de salud antes de desplazarte.'} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">© OpenStreetMap contributors</a>.</span>
             <Link href={`/${locale}/contacto`} className="inline-flex min-h-11 items-center gap-1.5 font-medium text-primary hover:underline">
               {en ? 'Suggest a correction' : 'Sugerir una corrección'}<ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
             </Link>

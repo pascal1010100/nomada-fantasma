@@ -7,6 +7,7 @@ const categoryNames: Record<CategoryKey, readonly [string, string]> = {
     wifi: ['Wi-Fi', 'Wi-Fi'], hospedaje: ['Hospedaje', 'Accommodation'],
     cowork: ['Coworking', 'Coworking'], banco: ['Banco/ATM', 'Bank/ATM'],
     puerto: ['Muelle', 'Dock'], landmark: ['Lugar de interés', 'Landmark'],
+    salud: ['Salud', 'Healthcare'],
     activity: ['Actividad', 'Activity'],
 };
 

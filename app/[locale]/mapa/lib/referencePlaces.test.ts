@@ -6,9 +6,9 @@ import { filterMapPoints, selectMapPoints } from './mapPoints';
 const towns = ['panajachel', 'san-juan', 'san-marcos', 'santiago', 'santa-cruz'];
 
 describe('Atitlán practical place references', () => {
-    it('adds fifteen distinct sourced reference locations with both essential categories for each new town', () => {
+    it('adds twenty distinct sourced reference locations with both essential categories for each new town', () => {
         const points = mergeReferencePlaces([]);
-        expect(points).toHaveLength(15);
+        expect(points).toHaveLength(20);
         expect(new Set(points.map(p => p.id)).size).toBe(points.length);
         for (const town of towns) {
             const townPoints = selectMapPoints(points, town, null);
@@ -22,7 +22,7 @@ describe('Atitlán practical place references', () => {
             expect(record.lng).toBeLessThan(-91.14);
             expect(record.sourceUrl).toMatch(/^https:\/\//);
             expect(record.corroboratingSources.length).toBeGreaterThan(0);
-            expect(record.reviewedDate).toBe('2026-12-30');
+            expect(['2026-12-30','2026-12-31']).toContain(record.reviewedDate);
             expect(record.nameEn).not.toBe('');
         }
     });
@@ -30,21 +30,32 @@ describe('Atitlán practical place references', () => {
         const dock = mergeReferencePlaces([]).find(p => p.id === 'ref-san-juan-muelle')!;
         const db = { ...dock, id: 'db-dock', name: 'Muelle principal', townSlug: 'san-juan-la-laguna', lat: dock.lat + 0.00005 };
         const result = mergeReferencePlaces([db]);
-        expect(result).toHaveLength(15);
+        expect(result).toHaveLength(20);
         expect(result[0]).toEqual(db);
         expect(result.some(p => p.id === dock.id)).toBe(false);
+    });
+    it('keeps five public healthcare references with bilingual uncertainty notes', () => {
+        const points = mergeReferencePlaces([]).filter(p => p.category === 'salud');
+        expect(points).toHaveLength(5);
+        for (const point of points) {
+            expect(point.isGhost).not.toBe(true);
+            expect(point.accessNote?.es).toContain('no es información de urgencias en tiempo real');
+            expect(point.accessNote?.en).toContain('not real-time emergency information');
+        }
+        expect(points.find(p => p.id === 'ref-santiago-hospitalito')?.accessNote?.es).toContain('privado sin fines de lucro');
+        expect(selectMapPoints(points, 'solola', null)).toHaveLength(1);
     });
     it('retains different docks and distinct cash machines in the same town', () => {
         const pana = selectMapPoints(mergeReferencePlaces([]), 'panajachel', null);
         expect(pana.filter(p => p.category === 'puerto')).toHaveLength(2);
         expect(pana.filter(p => p.category === 'banco')).toHaveLength(2);
     });
-    it('supports English and Spanish search terms and preserves empty San Pedro filter when primary data is unavailable', () => {
+    it('supports English and Spanish search terms and shows sourced healthcare even when primary data is unavailable', () => {
         const points = mergeReferencePlaces([]);
         expect(filterMapPoints(points, 'ATM')).toHaveLength(6);
         expect(filterMapPoints(points, 'Cajero')).toHaveLength(6);
-        expect(selectMapPoints(points, 'san-pedro', null)).toEqual([]);
-        expect(selectMapPoints(points, 'santa-cruz-la-laguna', null)).toHaveLength(2);
+        expect(selectMapPoints(points, 'san-pedro', null)).toHaveLength(1);
+        expect(selectMapPoints(points, 'santa-cruz-la-laguna', null)).toHaveLength(3);
         expect(selectMapPoints(points, 'tzununa', null)).toHaveLength(1);
         const jaibalito = selectMapPoints(points, 'jaibalito', null);
         expect(jaibalito).toHaveLength(2);

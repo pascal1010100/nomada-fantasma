@@ -10,10 +10,10 @@ describe('sourced optional exploration places', () => {
     const categories = new Set<CategoryKey>(CATEGORIES.map(category => category.key));
 
     it('keeps practical places unchanged and only reveals three new references in Ghost Mode', () => {
-        expect(points).toHaveLength(18);
+        expect(points).toHaveLength(23);
         expect(filterMapVisibility(points, categories, false, false)).toEqual(practical);
         const revealed = filterMapVisibility(points, categories, true, false);
-        expect(revealed).toHaveLength(18);
+        expect(revealed).toHaveLength(23);
         expect(revealed.filter(p => p.isGhost)).toHaveLength(3);
         expect(mergeGhostPlaces(points)).toEqual(points);
     });

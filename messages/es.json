@@ -358,6 +358,7 @@
             "hospedaje": "Hospedaje",
             "cowork": "Cowork",
             "banco": "Banco/ATM",
+            "salud": "Salud",
             "puerto": "Puerto",
             "landmark": "Punto de interés",
             "activity": "Actividad"
@@ -1388,6 +1389,7 @@
                 "mapFocus": {
                     "all": "Elegí lo que necesitás abajo.",
                     "banks": "Antes de ir, confirmá que el cajero esté operativo.",
+                    "health": "Confirmá el horario, acceso y servicios de salud; no es información de urgencias en tiempo real.",
                     "docks": "Antes de salir, confirmá la última lancha.",
                     "both": "Ubicá tu muelle y un cajero para el camino.",
                     "other": "¿Querés ver todo? Quitá los filtros."
@@ -1578,6 +1580,7 @@
                 "tourDuration": "¿Tenés tiempo para esta aventura?",
                 "townConnection": "¿Cómo te movés por {name}?",
                 "mapBanks": "¿Vamos por efectivo?",
+                "mapHealth": "¿Necesitás ubicar atención médica?",
                 "mapDocks": "¿Buscás la lancha?",
                 "mapBoth": "¿Preparamos el camino?"
             },
