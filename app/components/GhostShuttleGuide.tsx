@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Bus, MapPin } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLocale,useTranslations } from 'next-intl';
@@ -16,7 +17,7 @@ const PAGE_SIZE=6;
 const fieldClass='min-h-11 min-w-0 w-full rounded-lg border border-border bg-background px-2 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 const buttonClass='min-h-11 w-full rounded-lg border border-border px-2 text-xs font-medium text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 
-export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,onIntentChange,onBook,reduced,initialEntry,initialOriginKeys}:{entries:readonly GhostSearchEntry[];unavailable:boolean;onCancel:()=>void;onStep:()=>void;onIntentChange:(intent:GhostJourneyIntent)=>void;onBook:(selection:GhostBookingSelection)=>void;reduced:boolean|null;initialEntry?:GhostSearchEntry;initialOriginKeys?:readonly string[]}){
+export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,onIntentChange,onBook,reduced,initialEntry,initialOriginKeys,tripFooterHost}:{entries:readonly GhostSearchEntry[];unavailable:boolean;onCancel:()=>void;onStep:()=>void;onIntentChange:(intent:GhostJourneyIntent)=>void;onBook:(selection:GhostBookingSelection)=>void;reduced:boolean|null;initialEntry?:GhostSearchEntry;initialOriginKeys?:readonly string[];tripFooterHost:HTMLDivElement|null}){
  const t=useTranslations('Chat.guide.shuttleGuide'),locale=useLocale(),fieldId=useId();
  const [origin,setOrigin]=useState<string|null>(()=>initialEntry?.origin?placeKey(initialEntry.origin):initialOriginKeys?.length===1?initialOriginKeys[0]:null);
  const [destination,setDestination]=useState<string|null>(()=>initialEntry?.destination?placeKey(initialEntry.destination):null);
@@ -92,7 +93,7 @@ export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,o
        <p className="text-xs leading-snug text-muted-foreground">{pickupForRequest(getPickupPresentation(service),'',locale)||t('pickupAddress')}</p>
        {service.description&&<p className="text-xs leading-snug text-muted-foreground">{localizeShuttleDescription(service.description,locale)}</p>}
        <p className="text-xs leading-snug text-muted-foreground">{t('availabilityNotice')}</p>
-       <button type="button" data-ghost-trip-request disabled={!valid} onClick={()=>{if(valid)onBook({route:service,trip});}} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-2 text-xs font-bold text-primary-foreground disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{t('request')}<ArrowRight aria-hidden className="h-4 w-4"/></button>
+       {tripFooterHost&&createPortal(<button type="button" data-ghost-trip-request disabled={!valid} onClick={()=>{if(valid)onBook({route:service,trip});}} className="flex min-h-11 min-w-0 w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-2 py-1 text-center text-xs font-bold leading-tight text-primary-foreground disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><span className="min-w-0">{t('request')}</span><ArrowRight aria-hidden className="h-4 w-4 shrink-0"/></button>,tripFooterHost)}
      </>}
    </motion.div>
  </div>;

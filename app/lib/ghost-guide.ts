@@ -50,7 +50,6 @@ export function guidePanelPlacement(point: GuidePoint, bounds: GuideBounds, view
     const gap=10;
     const target=panelSizes[mode];
     const width=Math.min(target.width,Math.max(0,bounds.right-bounds.left));
-    const availableHeight=Math.max(0,bounds.bottom-bounds.top);
     const roomLeft=point.left-bounds.left-gap;
     const roomRight=bounds.right-(point.left+GHOST_SIZE)-gap;
     const above=Math.max(0,point.top-bounds.top-gap);
@@ -61,10 +60,14 @@ export function guidePanelPlacement(point: GuidePoint, bounds: GuideBounds, view
     const useSide=sideRoom>=width || (sideRoom>=240 && Math.max(above,below)<230);
     if(useSide) {
       const sideWidth=Math.min(width,sideRoom);
-      const height=Math.min(target.height,availableHeight);
-      return {left:roomLeft>roomRight?point.left-gap-sideWidth:point.left+GHOST_SIZE+gap,
-        top:clamp(point.top+GHOST_SIZE/2-height/2,bounds.top,bounds.bottom-height),
-        width:sideWidth,maxHeight:height};
+      const left=roomLeft>roomRight?point.left-gap-sideWidth:point.left+GHOST_SIZE+gap;
+      // Anchor to the near edge of the launcher instead of centering on the
+      // target maximum height (which moves when search or map mode changes).
+      const topAnchor=clamp(point.top,bounds.top,bounds.bottom-GHOST_SIZE);
+      const bottomAnchor=clamp(point.top+GHOST_SIZE,bounds.top+GHOST_SIZE,bounds.bottom);
+      return bottomAnchor-bounds.top>=bounds.bottom-topAnchor
+        ? {left,width:sideWidth,bottom:viewportHeight-bottomAnchor,maxHeight:Math.min(target.height,bottomAnchor-bounds.top)}
+        : {left,width:sideWidth,top:topAnchor,maxHeight:Math.min(target.height,bounds.bottom-topAnchor)};
     }
     const left=clamp(point.left+GHOST_SIZE/2-width/2,bounds.left,bounds.right-width);
     return above>=below
