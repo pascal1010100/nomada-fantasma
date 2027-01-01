@@ -369,8 +369,8 @@ export function buildCustomerActionEmail(data: BuildCustomerActionEmailInput): C
                 eyebrow,
                 title: isEnglish ? 'Availability confirmed' : 'Disponibilidad confirmada',
                 subtitle: isEnglish
-                    ? 'The operator has confirmed availability for your requested trip.'
-                    : 'El operador confirmó disponibilidad para tu viaje solicitado.',
+                    ? 'We have confirmed availability for your requested trip.'
+                    : 'Confirmamos disponibilidad para tu viaje.',
                 greeting: isEnglish ? `Hi ${data.customerName},` : `Hola ${data.customerName},`,
                 intro: isEnglish
                     ? `The available departure is at ${data.confirmedDepartureTime} (Guatemala local time). Please confirm that this time works for you.`

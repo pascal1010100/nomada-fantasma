@@ -684,6 +684,8 @@ try {
             }
             const firstCard = p.locator("[data-shuttle-card]").first();
             await firstCard.waitFor();
+            assert.doesNotMatch(await firstCard.innerText(), /comisiones|commissions|fees included|recargo|surcharge/i);
+            assert.match(await firstCard.innerText(), /disponibilidad.*antes del pago|availability.*before payment/i);
             const detail = firstCard.locator('a[href*="/shuttles/"]');
             const detailHref = await detail.getAttribute("href");
             const photo = firstCard.locator("img").first();
@@ -696,6 +698,7 @@ try {
             await booking.click();
             const shuttleDialog = p.getByRole("dialog", { name: locale === "es" ? "Solicitud de reserva" : "Booking Request" });
             await shuttleDialog.waitFor();
+            assert.doesNotMatch(await shuttleDialog.innerText(), /comisiones|commissions|fees included|recargo|surcharge/i);
             assert.equal(await shuttleDialog.getByLabel(locale === "es" ? "Hora" : "Time", { exact: true }).inputValue(), "20:00 → 06:30 (día siguiente)");
             await shuttleDialog.getByLabel(locale === "es" ? "Pasajeros" : "Passengers", { exact: true }).selectOption("2");
             assert(await shuttleDialog.getByText("Q1,090", { exact: true }).isVisible(), "Incorrect price for two passengers");
@@ -801,6 +804,7 @@ try {
             const exampleText = await example.innerText();
             assert.equal((exampleText.match(/250[.,]00/g) || []).length, 2, "Service and total must be the same");
             assert.doesNotMatch(exampleText, /280[.,]00|12%/, "Illustrative final price must not add a surcharge");
+            assert.doesNotMatch(await p.locator("main").innerText(), /comisiones|commission|recargo|card fee|fees included|administrative fee|operational confirmation|\b(?:operator|operador|operadores|proveedor)\b/i);
             assert.equal(await p.locator('main a[href*="recurrente.com"]').count(), 0);
             const faq = p.locator('section[aria-labelledby="nf-how-faq-title"]');
             assert.equal(await faq.locator("details").count(), 5);
@@ -808,7 +812,7 @@ try {
             await question.focus();
             await question.press("Enter");
             assert.equal(await faq.locator("details").first().getAttribute("open"), "");
-            assert.match(await faq.locator("details").first().innerText(), locale === "es" ? /No\. Primero consultamos disponibilidad/ : /No\. We check availability first/);
+            assert.match(await faq.locator("details").first().innerText(), locale === "es" ? /No\. Primero comprobamos disponibilidad/ : /No\. We check availability first/);
             await question.press("Enter");
             assert.equal(await faq.locator("details").first().getAttribute("open"), null);
             const layout = await p.evaluate(() => ({

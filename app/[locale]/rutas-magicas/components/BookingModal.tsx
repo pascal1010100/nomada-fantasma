@@ -126,8 +126,8 @@ export default function BookingModal({
         ? 'Your request has been received. We will confirm availability and payment by email.'
         : 'Recibimos tu solicitud. Confirmaremos disponibilidad y pago por correo.',
       fallbackNote: isEnglish
-        ? 'This guide is still finishing setup inside the platform, so we will open WhatsApp to avoid losing the request.'
-        : 'Este guía aún está terminando su configuración en la plataforma, así que abriremos WhatsApp para no perder tu solicitud.',
+        ? 'Continue on WhatsApp to check availability and arrange the details.'
+        : 'Continúa por WhatsApp para consultar disponibilidad y coordinar los detalles.',
       morning: isEnglish ? 'Morning' : 'Mañana',
       afternoon: isEnglish ? 'Afternoon' : 'Tarde',
       sunrise: isEnglish ? 'Sunrise / early' : 'Temprano / amanecer',
