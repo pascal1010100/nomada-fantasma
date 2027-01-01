@@ -468,11 +468,17 @@ try {
           assert(await search.evaluate(el => document.activeElement === el), "Search focus not restored");
           if (touch) await p.locator('[data-map-view="places"]').click();
           await directory.getByRole("button", { name: "QA Dock", exact: true }).click();
-          await p.locator(".nf-place-popup").waitFor({ state: "visible" });
+          const selection = p.locator("#map-selection");
+          await selection.waitFor({ state: "visible" });
+          assert.equal(await selection.getAttribute("data-selected-place"), "qa-dock");
+          assert.equal(await selection.locator("h2").textContent(), "QA Dock");
+          assert.equal(await p.locator(".nf-place-popup").count(), 0, "Explorer selection must be outside Leaflet");
           assert.equal(await directory.locator("button[aria-pressed=true]").textContent(), "QA Dock");
           if (touch) assert.equal(await p.locator('[data-map-view="map"]').getAttribute("aria-pressed"), "true", "Selecting a place must return to the map");
           await p.getByRole("button", { name: locale === "es" ? "Acercar" : "Zoom in", exact: true }).click();
           await p.getByRole("button", { name: locale === "es" ? "Volver al inicio" : "Back to start", exact: true }).click();
+          await selection.waitFor({ state: "detached" });
+          assert.equal(await directory.locator("button[aria-pressed=true]").count(), 0, "Recenter must clear selection");
           const map = p.locator(".leaflet-container").first();
           await map.scrollIntoViewIfNeeded();
           const waitFallbackTile = () => p.waitForFunction(() =>
@@ -528,15 +534,31 @@ try {
             await gesture.tap();
             await p.waitForFunction(() => document.querySelector(".leaflet-container")?.classList.contains("nf-map-page-scroll"));
             await p.getByRole("button", { name: locale === "es" ? "Volver al inicio" : "Back to start", exact: true }).tap();
-            const marker = map.locator(".leaflet-marker-icon.nf-map-point").filter({ visible: true }).first();
+            const marker = map.locator('.leaflet-marker-icon.nf-map-point[title="QA Dock"]');
+            await marker.waitFor({ state: "visible" });
             assert(await marker.evaluate(el => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44), "Marker touch target below 44px");
-            await marker.tap({ force: true });
-            const popup = map.locator(".nf-place-popup");
-            await popup.waitFor({ state: "visible" });
-            const close = popup.locator(".leaflet-popup-close-button");
-            assert(await close.evaluate(el => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44), "Popup close touch target below 44px");
+            await marker.scrollIntoViewIfNeeded();
+            const bounds = await marker.boundingBox();
+            assert(bounds, "Dock marker has no layout");
+            await p.touchscreen.tap(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+            const nearby = p.locator("#map-nearby-places");
+            await selection.or(nearby).waitFor({ state: "visible" });
+            if (await nearby.isVisible()) {
+              await nearby.getByRole("button", { name: /QA Dock/ }).tap();
+            }
+            await selection.waitFor({ state: "visible" });
+            assert.equal(await selection.getAttribute("data-selected-place"), "qa-dock");
+            assert.equal(await selection.locator("h2").textContent(), "QA Dock");
+            assert.equal(await p.locator(".nf-place-popup").count(), 0, "Explorer must not open a Leaflet popup");
+            const close = selection.getByRole("button", { name: locale === "es" ? "Quitar selección" : "Clear selected place", exact: true });
+            await close.scrollIntoViewIfNeeded();
+            assert(await close.evaluate(el => {
+              const r = el.getBoundingClientRect();
+              return r.width >= 44 && r.height >= 44 && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+            }), "Selection dismiss control is obstructed or below 44px");
             await close.tap();
-            await popup.waitFor({ state: "hidden" });
+            await selection.waitFor({ state: "detached" });
+            assert.equal(await directory.locator("button[aria-pressed=true]").count(), 0);
             // The fixed assistance button must not cover any of the map move control.
             const help = p.getByRole("button", { name: locale === "es" ? "Abrir opciones de ayuda" : "Open help options" });
             const g = await gesture.boundingBox(), h = await help.boundingBox();
@@ -803,8 +825,12 @@ try {
           const prefix = "/" + locale + "/rutas-magicas/lago-atitlan/";
           for (const [town, slugs] of [["san-pedro",["altitude-diver","learn-to-dive"]],["santiago",["santiago-adventure"]]]) {
             assert((await p.goto(new URL(prefix + town, base).href, {waitUntil:"domcontentloaded"}))?.ok());
+            await p.locator("#nf-town-title").waitFor({state:"visible"});
             const tab = p.getByRole("tab", {name: /experiencias|experiences/i});
-            if (await tab.count()) await tab.click();
+            await tab.waitFor({state:"visible"});
+            await tab.click();
+            await p.waitForFunction(() => new URLSearchParams(location.search).get("tab") === "experiences");
+            assert.equal(await tab.getAttribute("aria-selected"), "true");
             for (const slug of slugs) await p.locator('a[href="' + prefix + town + '/tours/' + slug + '"]').waitFor({state:"visible"});
             assert.equal(await p.locator('#experiencias-aliadas').count(),0);
             for (const slug of slugs) {
