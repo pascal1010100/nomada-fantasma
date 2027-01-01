@@ -53,7 +53,7 @@ const server = createServer((request, response) => {
   if (url.pathname === '/rest/v1/tours') {
     // PostgREST single() returns 406 when no matching DB row exists. This
     // exercises the published local-experience fallback instead of a fake row.
-    const fixtures=tourFunnelFixture?experienceFixtures.map(row=>row.id==='qa-horse'?{...row,id:'00000000-0000-4000-8000-000000000001',price_min:350,min_guests:1,max_guests:10,available_days:['Todos los días'],start_times:['10:00'],pickup_time:null}:row.id==='qa-sunrise'?{...row,id:'00000000-0000-4000-8000-000000000002',price_min:150,min_guests:1,max_guests:15,available_days:['Todos los días'],start_times:[],pickup_time:'04:00'}:row):guideFixture?experienceFixtures:[];
+    const fixtures=(tourFunnelFixture || !guideFixture)?experienceFixtures.map(row=>row.id==='qa-horse'?{...row,id:'00000000-0000-4000-8000-000000000001',price_min:350,min_guests:1,max_guests:10,available_days:['Todos los días'],start_times:['10:00'],pickup_time:null}:row.id==='qa-sunrise'?{...row,id:'00000000-0000-4000-8000-000000000002',price_min:150,min_guests:1,max_guests:15,available_days:['Todos los días'],start_times:[],pickup_time:'04:00'}:row):experienceFixtures;
     const rows=fixtures.filter(row=>(!url.searchParams.has('id')||url.searchParams.get('id')==='eq.'+row.id)&&(!url.searchParams.has('slug')||url.searchParams.get('slug')==='eq.'+row.slug)&&(!url.searchParams.has('pueblo_slug')||url.searchParams.get('pueblo_slug')==='eq.'+row.pueblo_slug)&&(!url.searchParams.has('is_active')||row.is_active));
     if ((request.headers.accept||'').includes('application/vnd.pgrst.object+json')) return rows.length===1?send(200,rows[0]):send(406,{code:'PGRST116',message:'No matching rows'});
     return send(200,rows);
