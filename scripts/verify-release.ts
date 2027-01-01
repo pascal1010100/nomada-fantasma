@@ -33,6 +33,8 @@ if (RUN_E2E) {
     args: ['test:e2e:booking'],
     env: {
       RESEND_API_KEY: '',
+      PLUNK_SECRET_KEY: '',
+      PLUNK_QA_SECRET_KEY: '',
     },
   });
 }
