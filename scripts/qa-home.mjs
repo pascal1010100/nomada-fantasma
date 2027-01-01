@@ -699,6 +699,15 @@ try {
             assert.equal(await shuttleDialog.getByLabel(locale === "es" ? "Hora" : "Time", { exact: true }).inputValue(), "20:00 → 06:30 (día siguiente)");
             await shuttleDialog.getByLabel(locale === "es" ? "Pasajeros" : "Passengers", { exact: true }).selectOption("2");
             assert(await shuttleDialog.getByText("Q1,090", { exact: true }).isVisible(), "Incorrect price for two passengers");
+            const confidence = shuttleDialog.locator('[data-booking-confidence="shuttle"]');
+            await confidence.scrollIntoViewIfNeeded();
+            assert.match(await confidence.innerText(), locale === "es" ? /No pagas al enviar.*confirmación oficial por correo/s : /No payment is due.*official confirmation by email/s);
+            assert.match(await confidence.getByRole("link", {name:"WhatsApp",exact:true}).getAttribute("href"), /^https:\/\/wa\.me\/\d+$/);
+            assert.match(await confidence.getByRole("link", {name:locale === "es" ? "Correo" : "Email",exact:true}).getAttribute("href"), /^mailto:[^?]+$/);
+            for (const link of await confidence.getByRole("link").all()) {
+              assert(await link.evaluate(el => el.getBoundingClientRect().height >= 44), "Confidence contact link below 44px");
+            }
+            assert(await shuttleDialog.getByText("Q1,090", { exact: true }).isVisible(), "Total disappears while reviewing next steps");
             await shuttleDialog.getByRole("button", { name: locale === "es" ? "Cerrar" : "Close", exact: true }).click();
             await shuttleDialog.waitFor({ state: "hidden" });
             const trigger = p.getByRole("button", { name: locale === "es" ? "Solicitar Cotización Privada" : "Request Private Quote", exact: true });
@@ -838,6 +847,15 @@ try {
               await p.locator("#tour-reservation form").waitFor();
               assert.match(await p.locator("#tour-reservation").innerText(), /Recurrente/);
               assert(!/Q0(?:[.,]00)?\b/.test(await p.locator("#tour-reservation").innerText()));
+              const confidence = p.locator('#tour-reservation [data-booking-confidence="tour"]');
+              await confidence.scrollIntoViewIfNeeded();
+              assert.match(await confidence.innerText(), /confirmación oficial por correo|official confirmation by email/);
+              assert.match(await confidence.getByRole("link", {name:"WhatsApp",exact:true}).getAttribute("href"), /^https:\/\/wa\.me\/\d+$/);
+              assert.match(await confidence.getByRole("link", {name:locale === "es" ? "Correo" : "Email",exact:true}).getAttribute("href"), /^mailto:[^?]+$/);
+              assert.match(await confidence.innerText(), /condiciones de cambios y cancelación|Change and cancellation terms/);
+              for (const link of await confidence.getByRole("link").all()) {
+                assert(await link.evaluate(el => el.getBoundingClientRect().height >= 44), "Confidence contact link below 44px");
+              }
               assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth+1));
             }
           }
