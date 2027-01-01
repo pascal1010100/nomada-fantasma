@@ -62,7 +62,7 @@ export default function TownPracticalInfoPanel({
             </h3>
           </div>
 
-          <p className="mb-4 text-xs leading-relaxed text-muted-foreground">{locale === "es" ? "Conexiones orientativas. Confirma horarios, tarifas y disponibilidad antes de salir." : "Indicative connections. Confirm schedules, fares and availability before departure."}</p>
+          <p className="mb-4 text-xs leading-relaxed text-muted-foreground">{locale === "es" ? "Conexiones orientativas. Confirma horarios, tarifas y disponibilidad antes de salir. En lancha, usa chaleco salvavidas y confirma tu regreso." : "Indicative connections. Confirm schedules, fares and availability before departure. On boats, wear a life jacket and confirm your return trip."}</p>
           {transportSchedule.length === 0 && <p className="text-sm text-muted-foreground">{locale === "es" ? "Consulta las opciones de transporte con nuestro equipo." : "Ask our team about transport options."}</p>}
           <div className="grid gap-3 sm:grid-cols-2">
             {transportSchedule.map((schedule, index) => (
@@ -88,6 +88,10 @@ export default function TownPracticalInfoPanel({
           <section className="rounded-[24px] border border-border/80 bg-card p-5">
             <h3 className="mb-2 text-lg font-semibold text-foreground">{locale === 'es' ? 'Clima y preparación' : 'Weather and preparation'}</h3>
             <p className="text-sm leading-relaxed text-muted-foreground">{locale === 'es' ? 'Consulta el pronóstico actualizado antes de viajar. Las condiciones del lago pueden cambiar durante el día.' : 'Check an updated forecast before traveling. Lake conditions can change throughout the day.'}</p>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              {locale === 'es' ? 'Asistencia turística las 24 horas: ' : '24-hour tourist assistance: '}
+              <a href="https://inguat.gob.gt/es/" target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-2">ASISTUR 1500 (INGUAT)</a>.
+            </p>
           </section>
 
           <section className="rounded-2xl border border-cyan-400/20 bg-cyan-50/70 p-5 shadow-sm dark:bg-cyan-950/20">
@@ -137,6 +141,13 @@ export default function TownPracticalInfoPanel({
               </div>
             ) : (
               <p className="text-sm text-gray-500 dark:text-gray-400 italic">{locale === 'es' ? 'Sin información confirmada sobre cajeros.' : 'No confirmed ATM information.'}</p>
+            )}
+            {townSlug === 'santa-cruz' && (
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                {locale === 'es' ? 'Referencia en el ' : 'Listed in the '}
+                <a href="https://www.bancopromerica.com.gt/media/772820/agencias-bp-y-agentes-bancarios-2024-mayo-web.pdf#page=156" target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-2">{locale === 'es' ? 'directorio bancario de 2024' : '2024 bank directory'}</a>
+                {locale === 'es' ? '. Funcionamiento y efectivo disponible sin confirmar; retira efectivo antes de llegar.' : '. Current operation and cash availability are unconfirmed; bring cash before arriving.'}
+              </p>
             )}
           </div>
 
