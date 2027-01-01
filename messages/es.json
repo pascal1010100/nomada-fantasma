@@ -23,10 +23,11 @@
         "skip": "Saltar al contenido"
     },
     "Hero": {
-        "badge": "MAPA VERIFICADO · SAN PEDRO LA LAGUNA",
+        "badge": "VIAJA A TU RITMO",
         "title1": "Nómada",
         "title2": "Fantasma",
-        "description": "Explora Guatemala con información clara, transporte seguro y experiencias locales fáciles de reservar.",
+        "invitation": "Guatemala te espera.",
+        "description": "Descubre lugares extraordinarios, vive experiencias locales y encuentra tu próximo destino.",
         "magicalRoutes": "Rutas Mágicas",
         "shuttles": "Transporte / Shuttles",
         "stats": {

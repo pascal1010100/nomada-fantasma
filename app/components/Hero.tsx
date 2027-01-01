@@ -173,18 +173,21 @@ export default function Hero() {
               </span>
             </h1>
 
-            <p className="mx-auto mt-4 text-lg font-medium tracking-wide text-foreground sm:mt-5 sm:text-2xl">
+            <p className="mx-auto mt-4 flex items-center justify-center gap-2.5 text-lg font-semibold tracking-[0.045em] text-foreground sm:mt-5 sm:gap-4 sm:text-2xl">
+              <span aria-hidden="true" className="h-px w-5 shrink-0 bg-primary/55 sm:w-9" />
               {locale === "es" ? "Explora más allá" : "Explore Beyond"}
+              <span aria-hidden="true" className="h-px w-5 shrink-0 bg-primary/55 sm:w-9" />
             </p>
 
-            <motion.p
+            <motion.div data-hero-invitation
               initial={reduce ? false : { y: 6 }}
               animate={{ y: 0 }}
               transition={{ duration: reduce ? 0 : 0.55, ease: EASE }}
-              className="mx-auto mt-3 max-w-[38rem] text-pretty text-base font-normal leading-[1.65] text-foreground/85 sm:mt-4 sm:text-lg"
+              className="mx-auto mt-4 max-w-[34rem] text-pretty sm:mt-5"
             >
-              {t("description")}
-            </motion.p>
+              <p className="text-[clamp(1.125rem,2.5vw,1.65rem)] font-semibold leading-tight tracking-[-0.025em] text-primary">{t("invitation")}</p>
+              <p className="mt-2 text-sm font-normal leading-relaxed text-foreground/85 sm:mt-2.5 sm:text-base">{t("description")}</p>
+            </motion.div>
 
             <motion.div
               initial={reduce ? false : { y: 10 }}
@@ -212,7 +215,7 @@ export default function Hero() {
         </div>
 
         <div className="absolute inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 px-5 pb-4 sm:px-8 sm:pb-5">
-          <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">Atitlán · Guatemala</span>
+          <span data-hero-country className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">Guatemala</span>
           {!reduce && (
             <button type="button" aria-label={sonarLabel} title={sonarLabel} onClick={() => setPaused(value => !value)}
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-background/70 text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
