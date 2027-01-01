@@ -4,7 +4,7 @@ import { useState, useEffect, ChangeEvent, FormEvent, useRef, useMemo, useId } f
 import { useRouter } from 'next/navigation';
 import { Calendar, Loader2, CheckCircle2, AlertCircle, ChevronDown, Info, User, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { trackEvent } from '../../../lib/analytics';
+import { recordTourFormStart,recordTourSubmitAttempt,recordTourRequestAccepted,recordTourRequestError } from '@/app/lib/public-analytics';
 import { useTranslations, useLocale } from 'next-intl';
 import { formatTourTimeDisplay } from '@/app/lib/tours';
 import {
@@ -62,12 +62,16 @@ export default function ReservationForm({
       startTimes,
       pickupTime,
       minCapacity,
-      maxCapacity,
+      maxCapacity,quoteRequired,
     }),
-    [selectedOption, availableDays, startTimes, pickupTime, minCapacity, maxCapacity]
+    [selectedOption, availableDays, startTimes, pickupTime, minCapacity, maxCapacity,quoteRequired]
   );
-  const selectedAvailabilityMode = quoteRequired ? 'request_based' : optionConfig.availabilityMode;
+  const selectedAvailabilityMode = optionConfig.availabilityMode;
   const activeAvailableDays = optionConfig.availableDates;
+  // A contiguous preference window is better served by the native date picker;
+  // keep the exact selectable list when published operating days are restricted.
+  const requestCalendar=selectedAvailabilityMode==='request_based'&&activeAvailableDays.length===90&&
+    activeAvailableDays.every((day,i)=>i===0||Date.parse(day)-Date.parse(activeAvailableDays[i-1])===86400000);
   const activeAvailableDaysKey = useMemo(
     () => activeAvailableDays.join('|'),
     [activeAvailableDays]
@@ -92,10 +96,13 @@ export default function ReservationForm({
   // Estados del formulario
   const [date, setDate] = useState(activeAvailableDays[0] || '');
   const [selectedTime, setSelectedTime] = useState(activePickupTime || activeStartTimes[0] || '');
+  const requestedTime=activePickupTime||(hasStartTimes&&activeStartTimes.includes(selectedTime)?selectedTime:'');
   const [guests, setGuests] = useState(minGuests);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const submittingRef=useRef(false);
+  const acceptedRef=useRef(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -126,16 +133,11 @@ export default function ReservationForm({
       phone: false
     });
 
-    // Track form view
-    trackEvent('view_reservation_form', {
-      tour_id: tourId,
-      price: price
-    });
   }, [tourId, price]);
 
   useEffect(() => {
     const nextDate = activeAvailableDays[0] || '';
-    if (!date || !activeAvailableDays.includes(date)) {
+    if (!requestCalendar && (!date || !activeAvailableDays.includes(date))) {
       setDate(nextDate);
     }
 
@@ -160,6 +162,7 @@ export default function ReservationForm({
   }, [
     activeAvailableDays,
     activeAvailableDaysKey,
+    requestCalendar,
     activeStartTimes,
     activeStartTimesKey,
     activePickupTime,
@@ -185,15 +188,6 @@ export default function ReservationForm({
     setGuests(minGuests);
   }, [selectedOptionId, minGuests]);
 
-  // Track when user starts filling the form
-  useEffect(() => {
-    if (formData.name || formData.email || formData.phone) {
-      trackEvent('start_reservation_form', {
-        tour_id: tourId
-      });
-    }
-  }, [formData.name, formData.email, formData.phone, tourId]);
-
   // Validaciones
   const validateEmail = (email: string) => {
     const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -207,6 +201,7 @@ export default function ReservationForm({
 
   const validateForm = () => {
     const errors = [];
+    if(!date||!activeAvailableDays.includes(date))errors.push(t('errors.invalidDate'));
 
     if (!formData.name.trim()) errors.push(t('errors.requiredName'));
     if (!formData.email) {
@@ -219,7 +214,7 @@ export default function ReservationForm({
     } else if (!validatePhone(formData.phone)) {
       errors.push(t('errors.invalidPhone'));
     }
-    if (hasStartTimes && !hasPickupWindow && !selectedTime) {
+    if (hasStartTimes && !hasPickupWindow && !requestedTime) {
       errors.push(t('errors.requiredTime'));
     }
     if (effectiveMaxGuests < 1) {
@@ -276,6 +271,7 @@ export default function ReservationForm({
   // Manejar el envío del formulario
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if(submittingRef.current||acceptedRef.current)return;
 
     // Validar formulario
     const errors = validateForm();
@@ -290,25 +286,16 @@ export default function ReservationForm({
         phoneRef.current?.focus();
       }
 
-      // Track validation error
-      trackEvent('reservation_validation_error', {
-        tour_id: tourId,
-        error: errors[0]
-      });
       return;
     }
 
+    submittingRef.current=true;
+    const submissionPath=location.pathname;
     try {
       setIsLoading(true);
       setError('');
 
-      // Track submission attempt
-      trackEvent('submit_reservation', {
-        tour_id: tourId,
-        total: calculateTotal(),
-        date: date,
-        booking_option: selectedOption?.id ?? null
-      });
+      recordTourSubmitAttempt();
 
       // Llamada real a la API
       const response = await fetch('/api/reservations', {
@@ -321,7 +308,7 @@ export default function ReservationForm({
           ...(catalogSlug ? { tourSlug: catalogSlug } : { tourId }),
           tourName,
           date,
-          time: (activePickupTime || selectedTime) || undefined,
+          time: requestedTime || undefined,
           guests,
           type: 'tour',
           totalPrice: quoteRequired ? null : calculateTotal(),
@@ -336,15 +323,12 @@ export default function ReservationForm({
 
       const data = await response.json();
 
-      if (!response.ok) {
+      if (!response.ok||data?.success!==true) {
         const apiError = typeof data?.error === 'string' ? data.error : t('errorGeneric');
         const debugMessage = typeof data?.debug?.message === 'string' ? data.debug.message : '';
         const displayError = debugMessage ? `${apiError} (${debugMessage})` : apiError;
         setError(displayError);
-        trackEvent('reservation_error', {
-          tour_id: tourId,
-          error: displayError
-        });
+        if(location.pathname===submissionPath)recordTourRequestError(response.status===429?'rate_limited':response.status>=500?'server_error':response.status>=400?'invalid_request':'unexpected_response');
         return;
       }
 
@@ -361,7 +345,7 @@ export default function ReservationForm({
       const searchParams = new URLSearchParams({
         tourId: catalogSlug ?? tourId,
         date,
-        ...((activePickupTime || selectedTime) ? { time: (activePickupTime || selectedTime) } : {}),
+        ...(requestedTime ? { time: requestedTime } : {}),
         adults: guests.toString(),
         total: quoteRequired ? '' : calculateTotal().toString(),
         emailSent: emailStatus,
@@ -369,14 +353,9 @@ export default function ReservationForm({
         ...(selectedOption?.name ? { option: selectedOption.name } : {})
       });
 
+      acceptedRef.current=true;
       setSuccess(true);
-
-      // Track successful reservation
-      trackEvent('complete_reservation', {
-        tour_id: tourId,
-        total: calculateTotal(),
-        booking_option: selectedOption?.id ?? null
-      });
+      if(location.pathname===submissionPath)recordTourRequestAccepted();
 
       // Redirigir después de un breve retraso para mostrar el mensaje de éxito
       setTimeout(() => {
@@ -387,12 +366,9 @@ export default function ReservationForm({
       setError(t('errorGeneric'));
       console.error('Error al reservar:', err);
 
-      // Track error
-      trackEvent('reservation_error', {
-        tour_id: tourId,
-        error: err instanceof Error ? err.message : 'Unknown error'
-      });
+      if(location.pathname===submissionPath)recordTourRequestError('network_error');
     } finally {
+      submittingRef.current=false;
       setIsLoading(false);
     }
   };
@@ -425,6 +401,8 @@ export default function ReservationForm({
   return (
     <form
       onSubmit={handleSubmit}
+      onChangeCapture={()=>recordTourFormStart()}
+      onClickCapture={event=>{if(event.target instanceof Element&&event.target.closest('button,input,select,textarea'))recordTourFormStart();}}
       className="min-w-0 space-y-6"
       aria-busy={isLoading}
     >
@@ -527,6 +505,12 @@ export default function ReservationForm({
             {t('dateLabel')}
           </label>
           <div className="relative">
+            {requestCalendar?<input type="date" id={fieldId+'-date'} value={date}
+                min={activeAvailableDays[0]} max={activeAvailableDays.at(-1)}
+                aria-invalid={!!date&&!activeAvailableDays.includes(date)}
+                onChange={e=>setDate(e.target.value)} disabled={isLoading}
+                className="min-h-[48px] min-w-0 w-full rounded-xl border border-border bg-background/70 p-3 text-base text-foreground focus:ring-2 focus:ring-primary"
+              />:<>
             <select
               id={fieldId + '-date'}
               value={date}
@@ -552,10 +536,12 @@ export default function ReservationForm({
             <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
               <ChevronDown className="w-4 h-4" />
             </div>
+            </>}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
             {selectedAvailabilityMode === 'request_based' ? t('dateHelpFlexible') : t('dateHelp')}
           </p>
+          {!!date&&!activeAvailableDays.includes(date)&&<p role="alert" className="mt-1 text-xs text-red-600">{t('errors.invalidDate')}</p>}
         </div>
 
         {/* Hora */}
@@ -780,12 +766,13 @@ export default function ReservationForm({
         type="submit"
         disabled={
           isLoading ||
+          !date || !activeAvailableDays.includes(date) ||
           !formData.name.trim() ||
           !formData.email ||
           !validateEmail(formData.email) ||
           !formData.phone ||
           !validatePhone(formData.phone) ||
-          (hasStartTimes && !hasPickupWindow && !selectedTime) ||
+          (hasStartTimes && !hasPickupWindow && !requestedTime) ||
           guests < minGuests ||
           maxCapacity < 1
         }

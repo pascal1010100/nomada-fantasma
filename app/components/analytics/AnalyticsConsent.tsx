@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { CONTACT_INFO } from '@/app/lib/constants';
-import { analyticsConsent, configurePublicAnalytics, CONSENT_EVENT, PREFERENCES_EVENT, publicAnalyticsPath, recordWhatsAppClick, setAnalyticsConsent, type AnalyticsMode } from '@/app/lib/public-analytics';
+import { analyticsConsent, configurePublicAnalytics, CONSENT_EVENT, PREFERENCES_EVENT, publicAnalyticsPath, recordWhatsAppClick, recordTourFormOpen, setAnalyticsConsent, type AnalyticsMode } from '@/app/lib/public-analytics';
 
 const subscribe = (callback: () => void) => {
     window.addEventListener(CONSENT_EVENT, callback);
@@ -33,6 +33,8 @@ export default function AnalyticsConsent({ locale, mode }: { locale: string; mod
             try {
                 // Only the brand's own WhatsApp. Do not transmit its URL or the prefilled user text.
                 const target = new URL(anchor.href);
+                // Explicit same-tour form links (hero or Ghost) are the open event.
+                if(target.origin===location.origin&&target.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,'')&&target.hash==='#tour-reservation')recordTourFormOpen();
                 const expected = new URL(CONTACT_INFO.whatsappLink);
                 if (target.origin === expected.origin && target.pathname === expected.pathname) recordWhatsAppClick();
             } catch { /* not a measurable link */ }

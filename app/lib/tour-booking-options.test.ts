@@ -75,11 +75,29 @@ describe('tour booking option logic', () => {
     });
 
     expect(config.availabilityMode).toBe('request_based');
-    expect(config.startTimes).toEqual(['10:00']);
+    expect(config.startTimes).toEqual([]);
+    expect(config.pickupTime).toBe('');
+    expect(config.availableDates).toHaveLength(90);
     expect(config.availableDates[0]).toBe('2026-04-26');
     expect(config.minGuests).toBe(2);
   });
 
+  it('extends quote requests to 90 preferred days while preserving published weekday rules',()=>{
+    const quote=resolveBookingOptionConfig({option:null,availableDays:['Every day'],maxCapacity:2,quoteRequired:true,now:referenceNow});
+    expect(quote.availabilityMode).toBe('request_based');
+    expect(quote.availableDates).toHaveLength(90);
+    expect(quote.availableDates.at(-1)).toBe('2026-07-24');
+    const restricted=resolveBookingOptionConfig({option:null,availableDays:['tuesday','thursday'],maxCapacity:2,quoteRequired:true,now:referenceNow});
+    expect(restricted.availableDates.every(date=>[2,4].includes(new Date(date+'T12:00:00').getDay()))).toBe(true);
+    expect(restricted.availableDates.at(-1)!>'2026-05-23').toBe(true);
+  });
+  it('does not inherit parent pickup or schedule for explicitly flexible variants',()=>{
+    const option:BookingOptionConfig={id:'flex',name:'Flex',description:'',price:500,availabilityMode:'request_based',availableDays:['Every day'],minGuests:2};
+    const result=resolveBookingOptionConfig({option,availableDays:['tuesday'],startTimes:['10:00'],pickupTime:'09:30',maxCapacity:10,now:referenceNow});
+    expect(result.startTimes).toEqual([]);
+    expect(result.pickupTime).toBe('');
+    expect(result.minGuests).toBe(2);
+  });
   it('calculates per-person totals correctly', () => {
     expect(calculateBookingTotal(500, 2, 'per_person')).toBe(1000);
   });
@@ -110,6 +128,8 @@ describe('tour booking option logic', () => {
     });
 
     expect(config.minGuests).toBe(1);
+    expect(config.startTimes).toEqual([]);
+    expect(config.availableDates).toHaveLength(90);
     expect(config.pricingMode).toBe('per_group');
     expect(config.availableDates[0]).toBe('2026-04-26');
   });

@@ -7,6 +7,7 @@ const events = () => commands().filter(command => command[0] === 'event');
 beforeEach(() => {
     vi.resetModules();
     window.localStorage.clear();
+    window.sessionStorage.clear();
     delete (window as TestWindow).dataLayer;
     window.history.replaceState(null, '', publicPath + '?email=private%40example.com');
     document.getElementById('nf-google-analytics')?.remove();
@@ -97,16 +98,52 @@ describe('consent-gated public analytics', () => {
         expect(events()).toHaveLength(1);
         expect(JSON.stringify(commands())).not.toMatch(/qa@example.invalid|50200000000|private-id/);
     });
-    it('does not expand the public page allowlist or send Ghost records on an unrelated host', async () => {
+    it('excludes unknown tour pages and does not send Ghost records on an unrelated host', async () => {
         const a = await import('./public-analytics');
         a.setAnalyticsConsent('granted'); a.configurePublicAnalytics('production',publicPath);
         a.recordGhostOpen('route'); a.recordGhostAvailabilityOpen();
         expect(events()).toEqual([]);
-        window.history.replaceState(null,'','/en/rutas-magicas/lago-atitlan/san-pedro/tours/learn-to-dive');
+        window.history.replaceState(null,'','/en/rutas-magicas/lago-atitlan/san-pedro/tours/not-published');
         a.configurePublicAnalytics('preview',location.pathname);
         a.recordGhostOpen('tour');
         expect(events()).toEqual([]);
         expect(document.getElementById('nf-google-analytics')).toBeNull();
+    });
+
+    it('accepts only the five verified public tour pairs in ES/EN, never unknown, mismatched or query paths',async()=>{
+      const a=await import('./public-analytics');
+      for(const lang of ['es','en'])for(const pair of ['san-pedro/tours/altitude-diver','san-pedro/tours/learn-to-dive','san-pedro/tours/amanecer-indian-nose-rostro-maya','san-pedro/tours/cabalgata-panoramica-san-pedro','santiago/tours/santiago-adventure']){
+        const path='/'+lang+'/rutas-magicas/lago-atitlan/'+pair;
+        expect(a.publicAnalyticsPath(path)).toBe(path);
+        expect(a.publicAnalyticsPath(path+'?name=private')).toBeNull();
+      }
+      expect(a.publicAnalyticsPath('/en/rutas-magicas/lago-atitlan/san-pedro/tours/santiago-adventure')).toBeNull();
+      expect(a.publicAnalyticsPath('/es/reservas/confirmacion')).toBeNull();
+    });
+    it('requires consent and explicit gestures, deduplicates open/start, emits only one accepted lead per call and safe error enums',async()=>{
+      const a=await import('./public-analytics');
+      const path='/es/rutas-magicas/lago-atitlan/san-pedro/tours/altitude-diver';
+      window.history.replaceState(null,'',path+'?email=private%40example.com');
+      a.configurePublicAnalytics('preview',path);
+      a.recordTourFormOpen();a.recordTourFormStart();a.recordTourSubmitAttempt();a.recordTourRequestAccepted();a.recordTourRequestError('network_error');
+      expect(events()).toEqual([]);
+      a.setAnalyticsConsent('granted');a.configurePublicAnalytics('preview',path);
+      expect(events().map(e=>e[1])).toEqual(['page_view']);
+      a.recordTourFormOpen();a.recordTourFormOpen();a.recordTourFormStart();a.recordTourFormStart();a.recordTourSubmitAttempt();
+      a.recordTourRequestError('server_error');a.recordTourRequestError('private@example.com' as never);a.recordTourSubmitAttempt();a.recordTourRequestAccepted();
+      expect(events().map(e=>e[1])).toEqual(['page_view','tour_form_open','tour_form_start','tour_submit_attempt','tour_request_error','tour_submit_attempt','generate_lead']);
+      const safe={page_location:'https://nomadafantasma.com'+path,language:'es',service:'tour'};
+      expect(events().slice(1).map(e=>e[2])).toEqual([safe,safe,safe,{...safe,error_category:'server_error'},safe,safe]);
+      expect(JSON.stringify(commands())).not.toContain('private');
+      window.history.replaceState(null,'','/es/reservas/confirmacion?name=Private');
+      a.configurePublicAnalytics('preview',location.pathname);a.recordTourFormStart();a.recordTourRequestAccepted();
+      expect(events()).toHaveLength(7);
+      expect(document.getElementById('nf-google-analytics')).toBeNull();
+    });
+    it('never generates a tour event on a shuttle page',async()=>{
+      const a=await import('./public-analytics');a.setAnalyticsConsent('granted');a.configurePublicAnalytics('preview',publicPath);
+      a.recordTourFormOpen();a.recordTourFormStart();a.recordTourSubmitAttempt();a.recordTourRequestAccepted();a.recordTourRequestError('network_error');
+      expect(events().map(e=>e[1])).toEqual(['page_view']);
     });
 
 });
