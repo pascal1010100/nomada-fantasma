@@ -7,7 +7,7 @@ Use this before touching Supabase remote or deploying production. The goal is to
 - Confirm `.env.local` points to the intended database.
 - Use Supabase local for development and E2E.
 - Use Supabase remote only for controlled verification.
-- Keep `RESEND_API_KEY` empty during local smoke tests unless intentionally testing real email delivery.
+- Transactional email uses Plunk. Keep `PLUNK_SECRET_KEY` and `PLUNK_QA_SECRET_KEY` empty during local smoke tests. Never reuse production email credentials for tests.
 - Set `INTERNAL_JOBS_SECRET` for manual/admin job processing.
 - Set `CRON_SECRET` in Vercel production so scheduled jobs are authenticated.
 
@@ -34,7 +34,7 @@ VERIFY_RELEASE_E2E=1 pnpm verify:release
 VERIFY_RELEASE_REMOTE=1 VERIFY_RELEASE_E2E=1 pnpm verify:release
 ```
 
-`VERIFY_RELEASE_E2E=1` runs the booking workflow against local Supabase by default and keeps `RESEND_API_KEY` empty.
+`VERIFY_RELEASE_E2E=1` runs the booking workflow only against local Supabase and starts its own Next server. Plunk responses are simulated in that isolated process (no real emails); a synthetic credential replaces any inherited key. Existing-server/remote overrides are rejected. This tests reservation persistence and notification records, not provider delivery.
 
 ## 4. Manual Smoke Test
 
@@ -69,7 +69,7 @@ For local verification:
 
 - Confirm the command targets remote intentionally.
 - Prefer `--dry-run` first.
-- Confirm `RESEND_API_KEY` behavior before creating live reservations.
+- Confirm Plunk configuration in the intended environment. Never create live reservations as a smoke test.
 - Record what changed in git or operational notes.
 
 ## 8. Rollback Notes

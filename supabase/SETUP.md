@@ -55,9 +55,12 @@ NEXT_PUBLIC_SUPABASE_URL=tu_url_aqui
 NEXT_PUBLIC_SUPABASE_ANON_KEY=tu_anon_key_aqui
 SUPABASE_SERVICE_ROLE_KEY=tu_service_role_key_aqui
 
-# Existentes (mantener)
+# Correo transaccional: Plunk. Mantener vacío en pruebas locales.
+PLUNK_SECRET_KEY=
+PLUNK_FROM_EMAIL=reservas@nomadafantasma.com
+
+# Chat legado (no utilizado por el fantasmita actual)
 GROQ_API_KEY=...
-RESEND_API_KEY=...
 ```
 
 **⚠️ IMPORTANTE:** 
@@ -183,7 +186,9 @@ Una vez configurado:
 
 ✅ Crear una reserva de prueba desde `/reservar`
 ✅ Verificar en Supabase Dashboard → Table Editor → `reservations`
-✅ Confirmar que llegó el email
+✅ Verificar el registro de notificaciones con `pnpm test:e2e:booking` (proveedor simulado; no envía correos)
+
+No utilices un servidor o base de datos remotos para esta prueba.
 
 ---
 

@@ -1,5 +1,8 @@
 import { spawn, execFileSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
+import { createServer } from 'node:net';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 type SupabaseEnv = {
   API_URL: string;
@@ -32,11 +35,11 @@ type ApiResponse = {
 };
 
 const E2E_PORT = Number(process.env.E2E_PORT ?? 3100);
-const BASE_URL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${E2E_PORT}`;
-const USE_EXISTING_SERVER = process.env.E2E_USE_EXISTING_SERVER === '1';
+const BASE_URL = `http://127.0.0.1:${E2E_PORT}`;
 const KEEP_RECORDS = process.env.E2E_KEEP_RECORDS === '1';
 const REQUEST_TIMEOUT_MS = 20_000;
 const SERVER_START_TIMEOUT_MS = 60_000;
+const readyServers = new WeakSet<ChildProcessWithoutNullStreams>();
 
 function parseEnvOutput(output: string): Record<string, string> {
   return Object.fromEntries(
@@ -90,14 +93,35 @@ function getSupabaseEnv(): SupabaseEnv {
 
 function assertLocalUrl(url: string, label: string): void {
   const parsed = new URL(url);
-  const localHosts = new Set(['localhost', '127.0.0.1', '::1']);
-  if (!localHosts.has(parsed.hostname) && process.env.E2E_ALLOW_REMOTE !== '1') {
-    throw new Error(`${label} must be local for this E2E test. Set E2E_ALLOW_REMOTE=1 to override.`);
+  const localHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
+  if (parsed.protocol !== 'http:' || parsed.username || parsed.password || !localHosts.has(parsed.hostname)) {
+    throw new Error(`${label} must use local HTTP for this mutating E2E test.`);
   }
 }
 
-function startServer(supabaseEnv: SupabaseEnv): ChildProcessWithoutNullStreams | null {
-  if (USE_EXISTING_SERVER) return null;
+async function assertIsolatedServer(): Promise<void> {
+  if (process.env.E2E_USE_EXISTING_SERVER === '1' || process.env.E2E_ALLOW_REMOTE === '1') {
+    throw new Error('Booking E2E requires a fresh local server and database; remote/reuse overrides are not supported.');
+  }
+  if (!Number.isInteger(E2E_PORT) || E2E_PORT < 1 || E2E_PORT > 65535) {
+    throw new Error('E2E_PORT must be a valid TCP port.');
+  }
+  if (process.env.E2E_BASE_URL && process.env.E2E_BASE_URL !== BASE_URL) {
+    throw new Error('E2E_BASE_URL must exactly match the child server URL.');
+  }
+  // Do not accidentally post bookings to a server that was already running.
+  await new Promise<void>((resolve, reject) => {
+    const probe = createServer();
+    probe.once('error', reject);
+    probe.listen(E2E_PORT, '127.0.0.1', () => {
+      probe.close(error => error ? reject(error) : resolve());
+    });
+  });
+}
+
+async function startServer(supabaseEnv: SupabaseEnv): Promise<ChildProcessWithoutNullStreams> {
+  const { E2E_PLUNK_KEY } = await import('./e2e-plunk-mock.mjs');
+  const preload = pathToFileURL(resolve('scripts/e2e-plunk-mock.mjs')).href;
 
   const child = spawn(
     'pnpm',
@@ -109,8 +133,20 @@ function startServer(supabaseEnv: SupabaseEnv): ChildProcessWithoutNullStreams |
         NEXT_PUBLIC_SUPABASE_ANON_KEY: supabaseEnv.ANON_KEY,
         SUPABASE_SERVICE_ROLE_KEY: supabaseEnv.SERVICE_ROLE_KEY,
         RATE_LIMIT_STORE: 'supabase',
+        // Next loads .env.local; explicitly override every sender key.
         RESEND_API_KEY: '',
+        PLUNK_SECRET_KEY: E2E_PLUNK_KEY,
+        PLUNK_QA_SECRET_KEY: '',
+        RECURRENTE_SECRET_KEY: '',
+        ADMIN_EMAIL: 'e2e-admin@example.com',
+        SHUTTLE_OPERATIONS_EMAILS: 'e2e-ops1@example.com,e2e-ops2@example.com',
+        DEFAULT_AGENCY_EMAIL: 'e2e-agency@example.com',
+        SHUTTLE_CATALOG_QA_READ_ONLY: 'false',
         NEXT_PUBLIC_SITE_URL: BASE_URL,
+        NEXT_TELEMETRY_DISABLED: '1',
+        NOMADA_E2E_PLUNK_MOCK: '1',
+        // Node loads the interceptor before Next starts, including its workers.
+        NODE_OPTIONS: `--import=${preload}`,
       },
     }
   );
@@ -119,6 +155,7 @@ function startServer(supabaseEnv: SupabaseEnv): ChildProcessWithoutNullStreams |
   const collectLog = (chunk: Buffer) => {
     logs.push(chunk.toString());
     if (logs.length > 40) logs.shift();
+    if (/Ready in/i.test(logs.join(''))) readyServers.add(child);
   };
   child.stdout.on('data', collectLog);
   child.stderr.on('data', collectLog);
@@ -132,7 +169,7 @@ function startServer(supabaseEnv: SupabaseEnv): ChildProcessWithoutNullStreams |
 }
 
 async function stopServer(child: ChildProcessWithoutNullStreams | null): Promise<void> {
-  if (!child || child.killed) return;
+  if (!child || child.killed || child.exitCode !== null || child.signalCode !== null) return;
   child.kill('SIGINT');
   await new Promise<void>((resolve) => {
     const timeout = setTimeout(() => {
@@ -146,14 +183,21 @@ async function stopServer(child: ChildProcessWithoutNullStreams | null): Promise
   });
 }
 
-async function waitForServer(): Promise<void> {
+async function waitForServer(child: ChildProcessWithoutNullStreams): Promise<void> {
   const deadline = Date.now() + SERVER_START_TIMEOUT_MS;
   let lastError: unknown = null;
 
   while (Date.now() < deadline) {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      throw new Error('Isolated Next server exited before becoming ready.');
+    }
+    if (!readyServers.has(child)) {
+      await new Promise(resolve => setTimeout(resolve, 250));
+      continue;
+    }
     try {
-      const response = await fetch(`${BASE_URL}/es`, { signal: AbortSignal.timeout(5_000) });
-      if (response.status < 500) return;
+      const response = await fetch(`${BASE_URL}/es`, { signal: AbortSignal.timeout(5_000), redirect: 'error' });
+      if (response.status < 500 && child.exitCode === null && child.signalCode === null) return;
       lastError = `${response.status} ${response.statusText}`;
     } catch (error) {
       lastError = error;
@@ -174,6 +218,7 @@ async function postJson(path: string, body: unknown, ip: string): Promise<{ stat
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    redirect: 'error',
   });
   const json = await response.json().catch(() => null);
   return { status: response.status, json };
@@ -184,17 +229,20 @@ function futureDate(): string {
 }
 
 async function main() {
+  await assertIsolatedServer();
   const supabaseEnv = getSupabaseEnv();
   assertLocalUrl(BASE_URL, 'E2E_BASE_URL');
   assertLocalUrl(supabaseEnv.API_URL, 'E2E_SUPABASE_URL');
 
-  const supabase = createClient(supabaseEnv.API_URL, supabaseEnv.SERVICE_ROLE_KEY);
-  const server = startServer(supabaseEnv);
+  const supabase = createClient(supabaseEnv.API_URL, supabaseEnv.SERVICE_ROLE_KEY, {
+    global: { fetch: (input, init) => fetch(input, { ...init, redirect: 'error' }) },
+  });
+  const server = await startServer(supabaseEnv);
   const createdIds: { shuttle?: string; tour?: string } = {};
   const testIp = `203.0.113.${Math.floor(Math.random() * 200) + 1}`;
 
   try {
-    await waitForServer();
+    await waitForServer(server);
 
     const { data: routes, error: routesError } = await supabase
       .from('shuttle_routes')
@@ -307,7 +355,7 @@ async function main() {
     if (jobResult.data?.some((job) => job.status !== 'sent')) throw new Error('Expected notification jobs to be marked sent.');
     if (bucketResult.data.count !== 2) throw new Error('Expected the Supabase rate limit bucket to count 2 requests.');
 
-    console.log('Booking E2E passed');
+    console.log('Booking E2E passed (synthetic Plunk acknowledgements; no real emails)');
     console.log(`- Shuttle booking: ${createdIds.shuttle}`);
     console.log(`- Tour reservation: ${createdIds.tour}`);
     console.log('- Internal notifications: 6');
