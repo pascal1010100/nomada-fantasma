@@ -118,13 +118,39 @@ function eventContext(): { page_location: string; language: string } | null {
     return { page_location: pageLocation(path), language: path.split('/')[1] };
 }
 // Accept only public catalog IDs; never custom origins, names, dates, contact details, prices or booking IDs.
-export function recordShuttleLead(routeId: string) {
+export type RequestOrigin = 'ghost' | 'direct';
+export function recordShuttleLead(routeId: string, origin: RequestOrigin = 'direct') {
     const context = eventContext();
     if (!context) return;
-    command('event', 'generate_lead', { ...context, service: 'shuttle', route_id: routeIds.has(routeId) ? routeId : 'other' });
+    command('event', 'generate_lead', { ...context, service: 'shuttle', route_id: routeIds.has(routeId) ? routeId : 'other', request_origin: origin === 'ghost' ? 'ghost' : 'direct' });
 }
 
 export function recordWhatsAppClick() {
     const context = eventContext();
     if (context) command('event', 'whatsapp_click', { ...context, channel: 'whatsapp' });
+}
+
+// Only explicit user gestures and the actual open modal generate these events.
+// The existing consent, host and public-page allowlist applies to all three.
+// Never pass a query, destination, free-text field, date, price or booking ID.
+export type GhostOpenContext = 'home' | 'shuttles' | 'route' | 'destinations' | 'town' | 'tour' | 'map' | 'contact';
+export type GhostResultKind = 'shuttle' | 'experience';
+export type GhostResultSource = 'search' | 'recommendation' | 'guided';
+const ghostContexts = new Set<GhostOpenContext>(['home','shuttles','route','destinations','town','tour','map','contact']);
+
+export function recordGhostOpen(context: GhostOpenContext) {
+    const page = eventContext();
+    if (page && ghostContexts.has(context)) command('event', 'ghost_open', { ...page, ghost_context: context });
+}
+
+export function recordGhostResultSelected(kind: GhostResultKind, source: GhostResultSource) {
+    const page = eventContext();
+    if (!page || (kind !== 'shuttle' && kind !== 'experience') ||
+        (source !== 'search' && source !== 'recommendation' && source !== 'guided')) return;
+    command('event', 'ghost_result_selected', { ...page, service: kind, selection_source: source });
+}
+
+export function recordGhostAvailabilityOpen() {
+    const page = eventContext();
+    if (page) command('event', 'ghost_availability_open', { ...page, service: 'shuttle' });
 }

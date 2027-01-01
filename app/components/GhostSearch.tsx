@@ -8,6 +8,7 @@ import { ArrowUpRight, Bus, Compass, MapPin, Search, Sparkles, X } from 'lucide-
 import { useLocale, useTranslations } from 'next-intl';
 import { excludeCurrentGhostEntry, ghostPath, ghostResultGroup, relatedGhostRecommendations, rankedGhostInterestEntries, searchGhostIndex, type GhostInterest, type GhostSearchEntry } from '@/app/lib/ghost-search';
 import { useGhostSearchIndex } from './GhostGuideContext';
+import { recordGhostResultSelected } from '@/app/lib/public-analytics';
 import GhostExplore from './GhostExplore';
 import GhostFactText from './GhostFactText';
 import GhostFeaturedRecommendation from './GhostFeaturedRecommendation';
@@ -31,6 +32,8 @@ export default function GhostSearch({ children, onNavigate, onEngagementChange, 
   const [limit, setLimit] = useState(5);
   const [featuredHref,setFeaturedHref]=useState<string|null>(null);
   const input = useRef<HTMLInputElement>(null);
+  // In-memory only, scoped to this panel; a rapid second click isn't a second choice.
+  const recordedResults = useRef(new Set<string>());
   const active = query.trim().length > 0 || interest!==null;
 
   const entries=useMemo(()=>excludeCurrentGhostEntry(index?.entries??[],pathname),[index,pathname]);
@@ -67,7 +70,12 @@ export default function GhostSearch({ children, onNavigate, onEngagementChange, 
   }
   function result(item:GhostSearchEntry) {
     const Icon=icons[item.kind];
-    return <Link key={item.href} data-ghost-search-result={item.kind} href={item.href} onClick={onNavigate} className="group flex min-h-[52px] items-center gap-2 rounded-xl border border-border/70 bg-background/50 px-2 py-1.5 text-left transition-colors hover:border-primary/45 hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none">
+    return <Link key={item.href} data-ghost-search-result={item.kind} href={item.href} onClick={()=>{
+      if ((item.kind==='shuttle'||item.kind==='experience')&&!recordedResults.current.has(item.href)) {
+        recordedResults.current.add(item.href); recordGhostResultSelected(item.kind,'search');
+      }
+      onNavigate();
+    }} className="group flex min-h-[52px] items-center gap-2 rounded-xl border border-border/70 bg-background/50 px-2 py-1.5 text-left transition-colors hover:border-primary/45 hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none">
       {item.image?<span className="relative h-12 w-14 shrink-0 overflow-hidden rounded-lg bg-muted"><Image src={item.image} alt="" fill sizes="56px" className="object-cover motion-safe:transition-transform motion-safe:group-hover:scale-105"/></span>:<span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-primary/15 bg-primary/5 text-primary"><Icon aria-hidden="true" className="h-4 w-4" strokeWidth={1.8}/></span>}
       <span className="min-w-0 flex-1"><span className="block text-[13px] font-semibold leading-tight text-foreground">{item.title}</span><span className="mt-0.5 block text-[11px] text-muted-foreground">{t('kind.'+item.kind)}{item.illustrative?' · '+t('illustrative'):''}</span>{item.fact&&<GhostFactText fact={item.fact} className="mt-1 block text-[11px] leading-snug text-muted-foreground"/>}</span>
       <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 text-primary"/>

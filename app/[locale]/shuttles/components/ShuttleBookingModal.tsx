@@ -8,7 +8,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useLocale, useTranslations } from 'next-intl';
 import { localizeShuttleDescription, localizeShuttleSchedule } from '../utils/routeCopy';
 import { trackEvent } from '../../../lib/analytics';
-import { recordShuttleLead } from '@/app/lib/public-analytics';
+import { recordGhostAvailabilityOpen, recordShuttleLead, type RequestOrigin } from '@/app/lib/public-analytics';
 import { getPickupPresentation, minimumShuttlePassengers, pickupForRequest, shuttlePriceSummary } from '../utils/bookingPresentation';
 
 import { minimumShuttleDate, isPublishedOperatingDate, validShuttleTripSelection, type ShuttleTripSelection } from '../utils/tripEligibility';
@@ -18,15 +18,18 @@ interface ShuttleBookingModalProps {
     onClose: () => void;
     shuttle: ShuttleRoute | null;
     initialTrip?: ShuttleTripSelection;
+    analyticsOrigin?: RequestOrigin;
 }
 
-export default function ShuttleBookingModal({ isOpen, onClose, shuttle, initialTrip }: ShuttleBookingModalProps) {
+export default function ShuttleBookingModal({ isOpen, onClose, shuttle, initialTrip, analyticsOrigin = "direct" }: ShuttleBookingModalProps) {
     const t = useTranslations('Shuttles.modal');
     const locale = useLocale();
     const fieldId = useId();
     const dialogRef = useRef<HTMLDivElement>(null);
     const closeRef = useRef(onClose);
     const submittingRef = useRef(false);
+    const analyticsOpenRecorded = useRef(false);
+    const analyticsLeadRecorded = useRef(false);
     const reducedMotion = useReducedMotion();
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
@@ -49,6 +52,17 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle, initialT
 
     useEffect(() => { closeRef.current = onClose; }, [onClose]);
     useEffect(() => { submittingRef.current = isSubmitting; }, [isSubmitting]);
+
+    useEffect(() => {
+        if (!isOpen) {
+            analyticsOpenRecorded.current = false;
+            analyticsLeadRecorded.current = false;
+            return;
+        }
+        if (!shuttle || analyticsOpenRecorded.current) return;
+        analyticsOpenRecorded.current = true;
+        if (analyticsOrigin === 'ghost') recordGhostAvailabilityOpen();
+    }, [isOpen, shuttle, analyticsOrigin]);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -211,7 +225,12 @@ export default function ShuttleBookingModal({ isOpen, onClose, shuttle, initialT
             setEmailStatus(normalizedEmailStatus);
 
             setIsSuccess(true);
-            recordShuttleLead(shuttle.id);
+            // Attribute the already-successful request once per modal. No
+            // analytics request, second booking, or retrospective attribution.
+            if (!analyticsLeadRecorded.current) {
+                analyticsLeadRecorded.current = true;
+                recordShuttleLead(shuttle.id, analyticsOrigin);
+            }
             trackEvent('complete_booking', {
                 route: `${isCustom ? customOrigin : shuttle.origin} -> ${isCustom ? customDestination : shuttle.destination}`,
                 passengers,

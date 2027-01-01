@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Bus, MapPin } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLocale,useTranslations } from 'next-intl';
 import type { GhostSearchEntry } from '@/app/lib/ghost-search';
+import { recordGhostResultSelected } from '@/app/lib/public-analytics';
 import { matchingShuttles,shuttleDestinations,shuttleOrigins,shuttleJourneyIntent,placeKey,type GhostJourneyIntent } from '@/app/lib/ghost-shuttle-guide';
 import type { ShuttleRoute } from '@/types/shuttle';
 import { minimumShuttlePassengers, getPickupPresentation, pickupForRequest, shuttlePriceSummary } from '@/app/[locale]/shuttles/utils/bookingPresentation';
@@ -29,6 +30,7 @@ export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,o
  const [scopedOrigins,setScopedOrigins]=useState(initialOriginKeys);
  const [inheritedOrigin,setInheritedOrigin]=useState(Boolean(initialEntry?.origin||initialOriginKeys?.length===1));
  const heading=useRef<HTMLHeadingElement>(null);
+ const recordedServices=useRef(new Set<string>());
  const origins=shuttleOrigins(entries,locale),destinations=origin?shuttleDestinations(entries,origin,locale):[];
  const originLabel=origins.find(choice=>choice.key===origin)?.label,destinationLabel=destinations.find(choice=>choice.key===destination)?.label;
  const results=origin&&destination?matchingShuttles(entries,origin,destination):[];
@@ -43,6 +45,11 @@ export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,o
  useEffect(()=>{heading.current?.focus({preventScroll:true});},[step]);
  const resetTrip=()=>{setServiceId(null);setDate('');setTime('');setPassengers(1);};
  function selectService(route:ShuttleRoute){
+  // Includes an explicit destination choice with one valid service; not an
+  // initial service inferred from the already-open route page.
+  if(!recordedServices.current.has(route.id)){
+   recordedServices.current.add(route.id);recordGhostResultSelected('shuttle','guided');
+  }
   setServiceId(route.id);setDate('');setTime(route.schedule.length===1?route.schedule[0]:'');setPassengers(minimumShuttlePassengers(route.id));onStep();
  }
  function changeOrigin(){
