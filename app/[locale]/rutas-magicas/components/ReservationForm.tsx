@@ -2,6 +2,7 @@
 
 import { useState, useEffect, ChangeEvent, FormEvent, useRef, useMemo, useId } from 'react';
 import { useRouter } from 'next/navigation';
+import BookingConfidenceNote from '@/app/components/BookingConfidenceNote';
 import { Calendar, Loader2, CheckCircle2, AlertCircle, ChevronDown, Info, User, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { recordTourFormStart,recordTourSubmitAttempt,recordTourRequestAccepted,recordTourRequestError } from '@/app/lib/public-analytics';
@@ -761,6 +762,8 @@ export default function ReservationForm({
         </div>
       )}
 
+      <BookingConfidenceNote locale={locale} service="tour" terms={t('footerCancelation')} />
+
       {/* Botón de reserva */}
       <button
         type="submit"
@@ -788,9 +791,6 @@ export default function ReservationForm({
         )}
       </button>
 
-      <p className="text-xs text-center text-muted-foreground">
-        {t('footerCancelation')}
-      </p>
     </form>
   );
 }
