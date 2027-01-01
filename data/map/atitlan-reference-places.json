@@ -265,7 +265,7 @@
       "https://gt.near-place.com/hospital-nearby-centro-de-salud-calle-principal-panajachel/en"
     ],
     "coordinateMethod": "osm-node-corroborated-calle-principal",
-    "reviewedDate": "2026-12-31",
+    "reviewedDate": "2027-01-01",
     "accessNote": {
       "es": "Centro público MSPAS, calle Principal. Confirma horario, servicios y acceso; no es información de urgencias en tiempo real.",
       "en": "Public MSPAS health centre on Calle Principal. Confirm hours, services and access; this is not real-time emergency information."
@@ -285,7 +285,7 @@
       "https://guatemala-streets.openalfa.com/san-pedro-la-laguna/health"
     ],
     "coordinateMethod": "osm-node-road-corroboration",
-    "reviewedDate": "2026-12-31",
+    "reviewedDate": "2027-01-01",
     "accessNote": {
       "es": "Centro público MSPAS en carretera hacia San Juan. Confirma horario, servicios y acceso; no es información de urgencias en tiempo real.",
       "en": "Public MSPAS health centre on the road toward San Juan. Confirm hours, services and access; this is not real-time emergency information."
@@ -305,7 +305,7 @@
       "https://www.biblioteca-farmacia.usac.edu.gt/Tesis/EPSB256.pdf"
     ],
     "coordinateMethod": "named-listing-published-coordinates-plus-code",
-    "reviewedDate": "2026-12-31",
+    "reviewedDate": "2027-01-01",
     "accessNote": {
       "es": "Centro público MSPAS en la cabecera de Santa Cruz. Confirma horario, servicios y acceso; no es información de urgencias en tiempo real.",
       "en": "Public MSPAS health centre in Santa Cruz village. Confirm hours, services and access; this is not real-time emergency information."
@@ -326,7 +326,7 @@
       "https://mapcarta.com/es/W389696097"
     ],
     "coordinateMethod": "osm-node-and-building-provider-location",
-    "reviewedDate": "2026-12-31",
+    "reviewedDate": "2027-01-01",
     "accessNote": {
       "es": "Hospital privado sin fines de lucro; cobra por servicios. Cantón Ch’utch’aj, carretera hacia San Lucas Tolimán. Confirma horario, servicios y acceso; no es información de urgencias en tiempo real.",
       "en": "Private nonprofit hospital; charges for services. Canton Ch’utch’aj, road toward San Lucas Tolimán. Confirm hours, services and access; this is not real-time emergency information."
@@ -347,7 +347,7 @@
       "https://agn.gt/hospital-de-solola-registra-94-2-de-avance-en-construccion"
     ],
     "coordinateMethod": "osm-node-and-building-existing-hospital",
-    "reviewedDate": "2026-12-31",
+    "reviewedDate": "2027-01-01",
     "accessNote": {
       "es": "Hospital público existente de Sololá; el nuevo hospital está en construcción/equipamiento según información oficial de 2026. Verifica qué sede está atendiendo. Confirma horario, servicios y acceso; no es información de urgencias en tiempo real.",
       "en": "Existing public hospital in Sololá; the new hospital was under construction/equipping according to 2026 official reports. Confirm which site is operating. Confirm hours, services and access; this is not real-time emergency information."

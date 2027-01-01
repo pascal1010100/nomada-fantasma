@@ -22,7 +22,7 @@ describe('Atitlán practical place references', () => {
             expect(record.lng).toBeLessThan(-91.14);
             expect(record.sourceUrl).toMatch(/^https:\/\//);
             expect(record.corroboratingSources.length).toBeGreaterThan(0);
-            expect(['2026-12-30','2026-12-31']).toContain(record.reviewedDate);
+            expect(['2026-12-30','2027-01-01']).toContain(record.reviewedDate);
             expect(record.nameEn).not.toBe('');
         }
     });
@@ -34,7 +34,7 @@ describe('Atitlán practical place references', () => {
         expect(result[0]).toEqual(db);
         expect(result.some(p => p.id === dock.id)).toBe(false);
     });
-    it('keeps five public healthcare references with bilingual uncertainty notes', () => {
+    it('keeps five publicly mapped healthcare references with bilingual uncertainty notes', () => {
         const points = mergeReferencePlaces([]).filter(p => p.category === 'salud');
         expect(points).toHaveLength(5);
         for (const point of points) {
