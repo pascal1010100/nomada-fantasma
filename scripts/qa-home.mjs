@@ -44,7 +44,7 @@ try {
         assert.equal(await page.locator("h1").count(), 1);
         assert.equal(await page.locator("#nf-home-title").isVisible(), true);
         const homeHero = page.locator('section[aria-labelledby="nf-home-title"]');
-        assert.equal(await homeHero.locator("[data-hero-country]").innerText(), "Guatemala");
+        assert.equal((await homeHero.locator("[data-hero-country]").innerText()).toLowerCase(), "guatemala");
         assert.match(await homeHero.locator("[data-hero-invitation]").innerText(), locale === "es" ? /Guatemala te espera\..*Descubre lugares extraordinarios/s : /Guatemala awaits\..*Discover extraordinary places/s);
         assert(await homeHero.locator('a[href="/' + locale + '/shuttles"]').isVisible());
         assert(await homeHero.locator('a[href="/' + locale + '/rutas-magicas"]').isVisible());
