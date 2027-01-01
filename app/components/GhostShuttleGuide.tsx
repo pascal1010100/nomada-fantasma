@@ -16,15 +16,17 @@ const PAGE_SIZE=6;
 const fieldClass='min-h-11 min-w-0 w-full rounded-lg border border-border bg-background px-2 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 const buttonClass='min-h-11 w-full rounded-lg border border-border px-2 text-xs font-medium text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 
-export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,onIntentChange,onBook,reduced,initialEntry}:{entries:readonly GhostSearchEntry[];unavailable:boolean;onCancel:()=>void;onStep:()=>void;onIntentChange:(intent:GhostJourneyIntent)=>void;onBook:(selection:GhostBookingSelection)=>void;reduced:boolean|null;initialEntry?:GhostSearchEntry}){
+export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,onIntentChange,onBook,reduced,initialEntry,initialOriginKeys}:{entries:readonly GhostSearchEntry[];unavailable:boolean;onCancel:()=>void;onStep:()=>void;onIntentChange:(intent:GhostJourneyIntent)=>void;onBook:(selection:GhostBookingSelection)=>void;reduced:boolean|null;initialEntry?:GhostSearchEntry;initialOriginKeys?:readonly string[]}){
  const t=useTranslations('Chat.guide.shuttleGuide'),locale=useLocale(),fieldId=useId();
- const [origin,setOrigin]=useState<string|null>(()=>initialEntry?.origin?placeKey(initialEntry.origin):null);
+ const [origin,setOrigin]=useState<string|null>(()=>initialEntry?.origin?placeKey(initialEntry.origin):initialOriginKeys?.length===1?initialOriginKeys[0]:null);
  const [destination,setDestination]=useState<string|null>(()=>initialEntry?.destination?placeKey(initialEntry.destination):null);
  const [serviceId,setServiceId]=useState<string|null>(()=>initialEntry?.services?.length===1?initialEntry.services[0].id:null);
  const [date,setDate]=useState('');
  const [passengers,setPassengers]=useState(()=>minimumShuttlePassengers(initialEntry?.services?.length===1?initialEntry.services[0].id:''));
  const [time,setTime]=useState(()=>initialEntry?.services?.length===1&&initialEntry.services[0].schedule.length===1?initialEntry.services[0].schedule[0]:'');
  const [limit,setLimit]=useState(PAGE_SIZE);
+ const [scopedOrigins,setScopedOrigins]=useState(initialOriginKeys);
+ const [inheritedOrigin,setInheritedOrigin]=useState(Boolean(initialEntry?.origin||initialOriginKeys?.length===1));
  const heading=useRef<HTMLHeadingElement>(null);
  const origins=shuttleOrigins(entries,locale),destinations=origin?shuttleDestinations(entries,origin,locale):[];
  const originLabel=origins.find(choice=>choice.key===origin)?.label,destinationLabel=destinations.find(choice=>choice.key===destination)?.label;
@@ -33,7 +35,7 @@ export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,o
  const services=results.flatMap(entry=>entry.services??[]).filter(route=>route.schedule.some(value=>/\b\d{1,2}:\d{2}\b/.test(value)));
  const service=services.find(route=>route.id===serviceId);
  const step=service?4:destination?3:origin?2:1;
- const choices=step===1?origins:destinations;
+ const choices=step===1?(scopedOrigins?origins.filter(choice=>scopedOrigins.includes(choice.key)):origins):destinations;
  const minDate=minimumShuttleDate();
  const trip={date,time,passengers};
  const valid=!!service&&validShuttleTripSelection(service,trip,minDate);
@@ -42,16 +44,19 @@ export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,o
  function selectService(route:ShuttleRoute){
   setServiceId(route.id);setDate('');setTime(route.schedule.length===1?route.schedule[0]:'');setPassengers(minimumShuttlePassengers(route.id));onStep();
  }
+ function changeOrigin(){
+  setLimit(PAGE_SIZE);resetTrip();setScopedOrigins(undefined);setInheritedOrigin(false);setOrigin(null);setDestination(null);onIntentChange(shuttleJourneyIntent(entries,null,null,locale));onStep();
+ }
  function goBack(){
   setLimit(PAGE_SIZE);onStep();
   if(service){resetTrip();}
   else if(destination){resetTrip();setDestination(null);onIntentChange(shuttleJourneyIntent(entries,origin,null,locale));}
-  else if(origin){resetTrip();setOrigin(null);onIntentChange(shuttleJourneyIntent(entries,null,null,locale));}
+  else if(origin){changeOrigin();}
   else onCancel();
  }
  function choose(key:string){
   setLimit(PAGE_SIZE);onStep();resetTrip();
-  if(step===1){setOrigin(key);onIntentChange(shuttleJourneyIntent(entries,key,null,locale));}
+  if(step===1){setInheritedOrigin(false);setOrigin(key);onIntentChange(shuttleJourneyIntent(entries,key,null,locale));}
   else {
    setDestination(key);onIntentChange(shuttleJourneyIntent(entries,origin,key,locale));
    const available=origin?matchingShuttles(entries,origin,key).flatMap(entry=>entry.services??[]):[];
@@ -68,7 +73,8 @@ export default function GhostShuttleGuide({entries,unavailable,onCancel,onStep,o
    <div aria-hidden="true" className="flex gap-1">{[1,2,3,4].map(i=><span key={i} className={'h-1 flex-1 rounded-full '+(i<=step?'bg-primary':'bg-muted')}/>)}</div>
    <motion.div key={step} initial={reduced?false:{opacity:0,y:3}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.16,ease:'easeOut'}} className="space-y-2">
      <h3 ref={heading} tabIndex={-1} data-ghost-shuttle-question className="text-sm font-semibold leading-snug text-foreground outline-none">{t(step===1?'from':step===2?'to':step===3?'chooseService':'tripTitle')}</h3>
-     {originLabel&&<p className="flex items-start gap-1 text-xs leading-snug text-muted-foreground"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden/>{originLabel}{destinationLabel&&<> → {destinationLabel}</>}</p>}
+     {step===1&&<p data-ghost-origin-unselected className="text-xs leading-snug text-muted-foreground">{t('noOriginSelected')}</p>}
+     {originLabel&&<div className="flex items-start gap-1.5 rounded-lg border border-border/70 bg-background/50 px-2 py-1.5"><MapPin className="mt-1 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden/><div className="min-w-0 flex-1"><p data-ghost-origin-context={inheritedOrigin?'inherited':'chosen'} className="text-[10px] font-medium text-muted-foreground">{t(inheritedOrigin?'originFromPage':'originChosen')}</p><p className="break-words text-xs font-semibold leading-snug text-foreground">{originLabel}{destinationLabel&&<> → {destinationLabel}</>}</p></div><button type="button" data-ghost-change-origin onClick={changeOrigin} className="min-h-11 shrink-0 rounded-lg px-1.5 text-xs font-medium text-primary underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{t('changeOrigin')}</button></div>}
      {unavailable?<p role="status" className="text-xs leading-relaxed text-muted-foreground">{t('unavailable')}</p>:step<3?<>
        {choices.length?<div data-ghost-shuttle-choices className="grid grid-cols-2 gap-1.5">{choices.slice(0,limit).map(choice=><button key={choice.key} type="button" data-ghost-shuttle-place={choice.key} onClick={()=>choose(choice.key)} className="flex min-h-11 items-center justify-between gap-1.5 rounded-xl border border-border/80 bg-background/60 px-2 py-1.5 text-left text-xs font-medium leading-tight text-foreground hover:border-primary/50 hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><span className="min-w-0">{choice.label}</span><ArrowRight className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden/></button>)}</div>:<p role="status" className="text-xs text-muted-foreground">{t('none')}</p>}
        {choices.length>limit&&<button type="button" data-ghost-shuttle-more onClick={()=>setLimit(value=>value+PAGE_SIZE)} className={buttonClass}>{t('more',{count:choices.length-limit})}</button>}

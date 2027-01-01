@@ -1,5 +1,5 @@
 import { describe,expect,it } from 'vitest';
-import { matchingShuttles,shuttleDestinations,shuttleOrigins,shuttleJourneyIntent } from './ghost-shuttle-guide';
+import { matchingShuttles,shuttleDestinations,shuttleOrigins,shuttleJourneyIntent,townDepartureOrigins,townLocalExperiences } from './ghost-shuttle-guide';
 import type { GhostSearchEntry } from './ghost-search';
 const route=(origin:string,destination:string,href:string):GhostSearchEntry=>({kind:'shuttle',title:origin+' → '+destination,terms:'shuttle',href,origin,destination});
 const lanquin=route('San Pedro La Laguna','Lanquín (Semuc Champey)','/es/shuttles/lanquin');
@@ -7,6 +7,18 @@ const flores=route('Panajachel (Atitlán)','Flores','/es/shuttles/flores');
 const airport=route('Ciudad de Guatemala / Aeropuerto','San Pedro La Laguna','/es/shuttles/airport');
 const entries=[lanquin,flores,{...flores,href:flores.href+'?variant=second'},airport,{...airport,kind:'town' as const},{kind:'shuttle' as const,title:'Invalid',terms:'',href:'/invalid'}];
 describe('directional shuttle guide',()=>{
+ it('inherits only departures with exact canonical town origin, not arriving or nearby services',()=>{
+  expect(townDepartureOrigins(entries,'san-pedro','es')).toEqual([{key:'san-pedro-la-laguna',label:'San Pedro La Laguna'}]);
+  expect(townDepartureOrigins(entries,'panajachel','en')).toEqual([{key:'panajachel-atitlan',label:'Panajachel (Atitlán)'}]);
+  expect(townDepartureOrigins(entries,'san-marcos','es')).toEqual([]);
+  expect(townDepartureOrigins(entries,'lanquin','es')).toEqual([]);
+ });
+ it('local experience fallback filters exact canonical town only',()=>{
+  const experiences:GhostSearchEntry[]=[{kind:'experience',title:'Local',terms:'',href:'/a',townSlug:'san-pedro-la-laguna'},{kind:'experience',title:'Nearby',terms:'',href:'/b',townSlug:'san-juan'}];
+  expect(townLocalExperiences(experiences,'san-pedro')).toEqual([experiences[0]]);
+  expect(townLocalExperiences(experiences,'san-marcos')).toEqual([]);
+ });
+
  it('derives only actual origins and localizes their display labels',()=>{
   expect(shuttleOrigins(entries,'en')).toEqual([{key:'ciudad-de-guatemala-aeropuerto',label:'Guatemala City / Airport'},{key:'panajachel-atitlan',label:'Panajachel (Atitlán)'},{key:'san-pedro-la-laguna',label:'San Pedro La Laguna'}]);
   expect(shuttleOrigins([],'es')).toEqual([]);
