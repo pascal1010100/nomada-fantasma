@@ -46,6 +46,24 @@
   .launcher .mark, .launcher .haze { animation: none !important; }
 }
 
+/* Closed: cyan invitation. Open: dark neon, a distinct state in either theme. */
+.launcher[data-ghost-surface='closed'] {
+  background-color: #29dfff;
+  color: #12192b;
+  border-color: #29dfff;
+}
+.launcher[data-ghost-surface='closed'] [data-ghost-inner-ring] {
+  border-color: rgba(18, 25, 43, .24);
+}
+.launcher[data-ghost-surface='open'] {
+  background-color: #12192b;
+  color: #29dfff;
+  border-color: rgba(41, 223, 255, .3);
+}
+.launcher[data-ghost-surface='open'] .response {
+  border-color: rgba(41, 223, 255, .52);
+}
+
 /* A single responsive halo on opening; the original ring and hitbox stay put. */
 .response {
   position: absolute;

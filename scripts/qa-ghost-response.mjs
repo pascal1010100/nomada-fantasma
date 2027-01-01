@@ -22,17 +22,22 @@ try{
    const frame=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    await trigger.evaluate(el=>{window.qaCapture={got:0,lost:0};el.addEventListener('gotpointercapture',()=>window.qaCapture.got++);el.addEventListener('lostpointercapture',()=>window.qaCapture.lost++);});
    const mark=trigger.locator('[data-ghost-mark-feedback]');const panel=page.locator('#quick-contact-panel');const initial=await trigger.boundingBox();assert.equal(initial.width,56);assert.equal(initial.height,56);
-   await start(initial.x+28,initial.y+28);
+   const restingColors={background:'rgb(41, 223, 255)',color:'rgb(18, 25, 43)'};
+   const stateColors=(state,background,color)=>page.waitForFunction(({state,background,color})=>{const el=document.querySelector('[data-ghost-guide-trigger]');const s=getComputedStyle(el);return el.dataset.ghostSurface===state&&s.backgroundColor===background&&s.color===color},{state,background,color});
+   await stateColors('closed',restingColors.background,restingColors.color);
+   await start(initial.x+28,initial.y+28);await stateColors('closed',restingColors.background,restingColors.color);
    await page.waitForFunction(()=>document.querySelector('[data-ghost-mark-feedback]').getBoundingClientRect().width<23.4);
    let box=await trigger.boundingBox();assert.equal(box.width,56);assert.equal(box.height,56);assert.equal(box.x,initial.x);assert.equal(box.y,initial.y);
    await page.screenshot({path:output+'/'+width+'-'+theme+'-pressed.png'});
-   await end();await panel.waitFor();
+   await end();await panel.waitFor();await stateColors('open','rgb(18, 25, 43)','rgb(41, 223, 255)');
    await page.waitForFunction(()=>document.querySelector('[data-ghost-mark-feedback]').getBoundingClientRect().width>24.8);
    box=await trigger.boundingBox();assert.equal(box.width,56);assert.equal(box.height,56);assert.equal(box.x,initial.x);assert.equal(box.y,initial.y);
    const peak=await mark.boundingBox();assert(peak.width<27.2);await page.screenshot({path:output+'/'+width+'-'+theme+'-approach.png'});
    await page.waitForFunction(()=>Math.abs(document.querySelector('[data-ghost-mark-feedback]').getBoundingClientRect().width-24)<.1&&Number(getComputedStyle(document.querySelector('[data-ghost-response]')).opacity)===0);
    assert.equal(await trigger.locator('[data-ghost-response]').evaluate(el=>el.getAnimations().length),0);
    await page.keyboard.press('Escape');await panel.waitFor({state:'hidden'});
+   if(!touch)await page.mouse.move(20,100);
+   await page.waitForFunction(rest=>{const el=document.querySelector('[data-ghost-guide-trigger]');const s=getComputedStyle(el);return el.dataset.ghostSurface==='closed'&&s.backgroundColor===rest.background&&s.color===rest.color},restingColors);
    await start(initial.x+28,initial.y+28);
    // Actual intermediate points after two animation frames. No easing applies to position.
    const target={x:Math.min(width-50,180),y:Math.min(height-70,220)};let maximumError=0;
