@@ -825,7 +825,26 @@ try {
           const prefix = "/" + locale + "/rutas-magicas/lago-atitlan/";
           for (const [town, slugs] of [["san-pedro",["altitude-diver","learn-to-dive"]],["santiago",["santiago-adventure"]]]) {
             assert((await p.goto(new URL(prefix + town, base).href, {waitUntil:"domcontentloaded"}))?.ok());
-            await p.locator("#nf-town-title").waitFor({state:"visible"});
+            // Next.js can briefly render a hidden streaming subtree alongside the
+            // final heading. Require exactly one visible heading after it settles.
+            await p.waitForFunction(() => {
+              const titles = document.querySelectorAll("#nf-town-title");
+              if (titles.length !== 1) return false;
+              const title = titles[0];
+              return title.getClientRects().length > 0 && getComputedStyle(title).visibility === "visible";
+            });
+            assert.equal(await p.locator("#nf-town-title").count(), 1);
+            if (town === "san-pedro") {
+              assert(!/La Finca/i.test(await p.getByRole("tabpanel").innerText()), "Withdrawn destination still visible");
+            }
+            const info = p.getByRole("tab", {name: locale === "es" ? "Info Práctica" : "Practical Info", exact:true});
+            await info.click();
+            await p.waitForFunction(() => new URLSearchParams(location.search).get("tab") === "info");
+            assert.equal(await info.getAttribute("aria-selected"), "true");
+            const practical = p.getByRole("tabpanel");
+            assert.match(await practical.innerText(), /chaleco salvavidas|life jacket/i);
+            const asistur = practical.getByRole("link", {name:"ASISTUR 1500 (INGUAT)",exact:true});
+            assert.equal(await asistur.getAttribute("href"), "https://inguat.gob.gt/es/");
             const tab = p.getByRole("tab", {name: /experiencias|experiences/i});
             await tab.waitFor({state:"visible"});
             await tab.click();

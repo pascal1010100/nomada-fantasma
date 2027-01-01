@@ -562,7 +562,7 @@
                 },
                 "transportSchedule": [
                     {
-                        "route": "Lanchas (Muelle Principal)",
+                        "route": "Lanchas (Muelle de San Marcos)",
                         "times": [
                             "Consulta en el muelle las conexiones y últimas salidas hacia Panajachel o San Pedro."
                         ]
@@ -598,18 +598,16 @@
             "san-pedro": {
                 "title": "San Pedro La Laguna",
                 "summary": "Volcán, cafés y vida local",
-                "fullDescription": "San Pedro es una base práctica para explorar Atitlán: volcán, lanchas, español, café local y comida cerca de los muelles. El pueblo combina vida local tz'utujil en la parte alta con una zona más viajera junto al lago. En la tarde, La Finca y Playa La Finca son una buena opción si buscas un lado más tranquilo.",
+                "fullDescription": "San Pedro es una base práctica para explorar Atitlán: volcán, lanchas, español, café local y comida cerca de los muelles. El pueblo combina vida local tz'utujil en la parte alta con una zona más viajera junto al lago.",
                 "vibe": "Fiesta & Aventura",
                 "highlights": [
                     "Volcán San Pedro: mejor temprano y con guía local",
-                    "La Finca y Playa La Finca para un lado más tranquilo del lago",
                     "Dos muelles: principal para Panajachel y secundario para Santiago",
                     "Comida: Pita Sabij, Al Tempo y cafés cerca de los muelles",
                     "Zona local: mercado, tiendas y servicios en la parte alta"
                 ],
                 "activities": [
                     "Subir el Volcán San Pedro con guía local",
-                    "Caminar o ir en tuk-tuk hacia La Finca y Playa La Finca",
                     "Kayak temprano o paseo corto en lancha",
                     "Comer en Pita Sabij o probar pan y pizza en Al Tempo",
                     "Tomar café local en Cafe Las Cristalinas o Cafe Atitlan",
@@ -625,13 +623,13 @@
                     {
                         "route": "Lanchas a Panajachel",
                         "times": [
-                            "Confirma el muelle, la tarifa y la última salida antes de viajar."
+                            "Confirma la tarifa y la última salida en el muelle hacia Panajachel."
                         ]
                     },
                     {
                         "route": "Lanchas a Santiago",
                         "times": [
-                            "Consulta si hay servicio directo o si necesitas una conexión."
+                            "Consulta en el muelle hacia Santiago si hay servicio directo o necesitas una conexión."
                         ]
                     },
                     {
@@ -695,9 +693,9 @@
                         ]
                     },
                     {
-                        "route": "Lanchas (Muelle)",
+                        "route": "Lanchas (Embarcadero de San Juan)",
                         "times": [
-                            "Consulta las salidas y tarifas en el muelle."
+                            "Consulta la conexión a Panajachel, la tarifa y la última salida en el embarcadero."
                         ]
                     },
                     {
@@ -809,9 +807,9 @@
                 },
                 "transportSchedule": [
                     {
-                        "route": "Lanchas Públicas (Muelle Tzanjuyú)",
+                        "route": "Lanchas públicas (Tzanjuyú y Playa Pública)",
                         "times": [
-                            "Confirma el muelle correspondiente a tu destino, la tarifa y la última salida."
+                            "Hay muelles distintos según el destino. Confirma el tuyo, la tarifa y la última salida."
                         ]
                     },
                     {
@@ -837,7 +835,7 @@
                     ],
                     "essentials": [
                         "Farmacia: Farmacia Pana",
-                        "Hospital: Centro de Salud Panajachel",
+                        "Centro de Salud Panajachel",
                         "Supermercados: Despensa Familiar",
                         "Lavanderías",
                         "Oficina de turismo"
@@ -864,7 +862,7 @@
                     "Almorzar en restaurantes frente al lago",
                     "Descansar en hospedajes con vista",
                     "Moverte en lancha hacia Pana, San Marcos o San Pedro",
-                    "Llevar efectivo porque no hay cajeros confiables"
+                    "Llevar efectivo antes de llegar: disponibilidad del cajero local sin confirmar"
                 ],
                 "weather": {
                     "condition": "Soleado"
@@ -890,7 +888,9 @@
                     }
                 ],
                 "services": {
-                    "atms": [],
+                    "atms": [
+                        "Cajero 5B · CECAP (referencia)"
+                    ],
                     "essentials": [
                         "Centro de Salud",
                         "Pequeñas tiendas locales",

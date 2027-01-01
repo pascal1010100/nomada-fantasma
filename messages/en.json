@@ -562,7 +562,7 @@
                 },
                 "transportSchedule": [
                     {
-                        "route": "Boats (Main Dock)",
+                        "route": "Boats (San Marcos dock)",
                         "times": [
                             "Check connections and last departures to Panajachel or San Pedro at the dock."
                         ]
@@ -598,18 +598,16 @@
             "san-pedro": {
                 "title": "San Pedro La Laguna",
                 "summary": "Volcano, coffee, and local life",
-                "fullDescription": "San Pedro is a practical base for exploring Atitlan: volcano hikes, boats, Spanish schools, local coffee, and food near the docks. The town combines local Tz'utujil life in the upper area with a more traveler-focused lakefront zone. In the afternoon, La Finca and Playa La Finca are good options if you want a quieter side of the lake.",
+                "fullDescription": "San Pedro is a practical base for exploring Atitlan: volcano hikes, boats, Spanish schools, local coffee, and food near the docks. The town combines local Tz'utujil life in the upper area with a more traveler-focused lakefront zone.",
                 "vibe": "Party & Adventure",
                 "highlights": [
                     "San Pedro Volcano: best early and with a local guide",
-                    "La Finca and Playa La Finca for a quieter lake spot",
                     "Two docks: main for Panajachel and secondary for Santiago",
                     "Food: Pita Sabij, Al Tempo, and cafes near the docks",
                     "Local zone: market, shops, and services in the upper town"
                 ],
                 "activities": [
                     "Hike San Pedro Volcano with a local guide",
-                    "Walk or take a tuk-tuk toward La Finca and Playa La Finca",
                     "Kayak early or take a short lake boat ride",
                     "Eat at Pita Sabij or try bread and pizza at Al Tempo",
                     "Drink local coffee at Cafe Las Cristalinas or Cafe Atitlan",
@@ -625,13 +623,13 @@
                     {
                         "route": "Boats to Panajachel",
                         "times": [
-                            "Confirm the dock, fare and last departure before traveling."
+                            "Confirm the fare and last departure at the dock for Panajachel."
                         ]
                     },
                     {
                         "route": "Boats to Santiago",
                         "times": [
-                            "Check whether direct service or a connection is available."
+                            "Ask at the dock for Santiago whether a direct boat or a connection is available."
                         ]
                     },
                     {
@@ -695,9 +693,9 @@
                         ]
                     },
                     {
-                        "route": "Boats (Dock)",
+                        "route": "Boats (San Juan dock)",
                         "times": [
-                            "Check departures and fares at the dock."
+                            "Check the connection to Panajachel, fare and last departure at the dock."
                         ]
                     },
                     {
@@ -809,9 +807,9 @@
                 },
                 "transportSchedule": [
                     {
-                        "route": "Public Boats (Tzanjuyu Dock)",
+                        "route": "Public boats (Tzanjuyú and Playa Pública docks)",
                         "times": [
-                            "Confirm the dock for your destination, fare and last departure."
+                            "Different docks serve different destinations. Confirm your dock, fare and last departure."
                         ]
                     },
                     {
@@ -837,7 +835,7 @@
                     ],
                     "essentials": [
                         "Pharmacy: Farmacia Pana",
-                        "Hospital: Panajachel Health Center",
+                        "Panajachel Health Center",
                         "Supermarkets: Despensa Familiar",
                         "Laundry services",
                         "Tourist office"
@@ -864,7 +862,7 @@
                     "Have lunch at lakefront restaurants",
                     "Rest at stays with lake views",
                     "Move by boat to Pana, San Marcos, or San Pedro",
-                    "Bring cash because reliable ATMs are not available"
+                    "Bring cash before arriving: local ATM availability is unconfirmed"
                 ],
                 "weather": {
                     "condition": "Sunny"
@@ -890,7 +888,9 @@
                     }
                 ],
                 "services": {
-                    "atms": [],
+                    "atms": [
+                        "5B ATM · CECAP (reference)"
+                    ],
                     "essentials": [
                         "Health center",
                         "Small local shops",
