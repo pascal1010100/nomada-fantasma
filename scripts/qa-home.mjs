@@ -834,7 +834,15 @@ try {
           const prefix = "/" + locale + "/rutas-magicas/lago-atitlan/";
           for (const [town, slugs] of [["san-pedro",["altitude-diver","learn-to-dive"]],["santiago",["santiago-adventure"]]]) {
             assert((await p.goto(new URL(prefix + town, base).href, {waitUntil:"domcontentloaded"}))?.ok());
-            await p.locator("#nf-town-title").waitFor({state:"visible"});
+            // Next.js can briefly render a hidden streaming subtree alongside the
+            // final heading. Require exactly one visible heading after it settles.
+            await p.waitForFunction(() => {
+              const titles = document.querySelectorAll("#nf-town-title");
+              if (titles.length !== 1) return false;
+              const title = titles[0];
+              return title.getClientRects().length > 0 && getComputedStyle(title).visibility === "visible";
+            });
+            assert.equal(await p.locator("#nf-town-title").count(), 1);
             const tab = p.getByRole("tab", {name: /experiencias|experiences/i});
             await tab.waitFor({state:"visible"});
             await tab.click();
