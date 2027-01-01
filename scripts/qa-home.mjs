@@ -701,11 +701,27 @@ try {
             assert(await shuttleDialog.getByText("Q1,090", { exact: true }).isVisible(), "Incorrect price for two passengers");
             const confidence = shuttleDialog.locator('[data-booking-confidence="shuttle"]');
             await confidence.scrollIntoViewIfNeeded();
-            assert.match(await confidence.innerText(), locale === "es" ? /No pagas al enviar.*confirmación oficial por correo/s : /No payment is due.*official confirmation by email/s);
+            assert.match(await confidence.innerText(), locale === "es" ? /Sin pago ahora.*Confirmación oficial por correo/s : /No payment now.*Official confirmation by email/s);
             assert.match(await confidence.getByRole("link", {name:"WhatsApp",exact:true}).getAttribute("href"), /^https:\/\/wa\.me\/\d+$/);
             assert.match(await confidence.getByRole("link", {name:locale === "es" ? "Correo" : "Email",exact:true}).getAttribute("href"), /^mailto:[^?]+$/);
             for (const link of await confidence.getByRole("link").all()) {
               assert(await link.evaluate(el => el.getBoundingClientRect().height >= 44), "Confidence contact link below 44px");
+            }
+            if (width < 640) {
+              const originalViewport = p.viewportSize();
+              for (const sampleWidth of [320, 390]) {
+                await p.setViewportSize({width:sampleWidth,height:844});
+                await confidence.scrollIntoViewIfNeeded();
+                const size = await confidence.evaluate(el => {
+                  const box = el.getBoundingClientRect();
+                  const links = [...el.querySelectorAll("a")].map(link => link.getBoundingClientRect());
+                  return {height:box.height,sameRow:Math.abs(links[0].top-links[1].top)<1,targets:links.every(link=>link.height>=44&&link.left>=box.left&&link.right<=box.right)};
+                });
+                console.log("BOOKING_CONFIDENCE_COMPACT", JSON.stringify({service:"shuttle",locale,theme,width:sampleWidth,...size}));
+                assert(size.sameRow && size.targets && size.height <= 150, "Confidence note too tall or contact row wrapped");
+              }
+              await p.setViewportSize(originalViewport);
+              await confidence.scrollIntoViewIfNeeded();
             }
             assert(await shuttleDialog.getByText("Q1,090", { exact: true }).isVisible(), "Total disappears while reviewing next steps");
             await shuttleDialog.getByRole("button", { name: locale === "es" ? "Cerrar" : "Close", exact: true }).click();
@@ -857,12 +873,21 @@ try {
               assert(!/Q0(?:[.,]00)?\b/.test(await p.locator("#tour-reservation").innerText()));
               const confidence = p.locator('#tour-reservation [data-booking-confidence="tour"]');
               await confidence.scrollIntoViewIfNeeded();
-              assert.match(await confidence.innerText(), /confirmación oficial por correo|official confirmation by email/);
+              assert.match(await confidence.innerText(), /confirmación oficial por correo|official confirmation by email/i);
               assert.match(await confidence.getByRole("link", {name:"WhatsApp",exact:true}).getAttribute("href"), /^https:\/\/wa\.me\/\d+$/);
               assert.match(await confidence.getByRole("link", {name:locale === "es" ? "Correo" : "Email",exact:true}).getAttribute("href"), /^mailto:[^?]+$/);
               assert.match(await confidence.innerText(), /condiciones de cambios y cancelación|Change and cancellation terms/);
               for (const link of await confidence.getByRole("link").all()) {
                 assert(await link.evaluate(el => el.getBoundingClientRect().height >= 44), "Confidence contact link below 44px");
+              }
+              if (width === 320) {
+                const size = await confidence.evaluate(el => {
+                  const box = el.getBoundingClientRect();
+                  const links = [...el.querySelectorAll("a")].map(link => link.getBoundingClientRect());
+                  return {height:box.height,sameRow:Math.abs(links[0].top-links[1].top)<1,targets:links.every(link=>link.height>=44&&link.left>=box.left&&link.right<=box.right)};
+                });
+                console.log("BOOKING_CONFIDENCE_COMPACT", JSON.stringify({service:"tour",locale,width,slug,...size}));
+                assert(size.sameRow && size.targets && size.height <= 150, "Tour confidence note too tall or contact row wrapped");
               }
               assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth+1));
             }
