@@ -7,6 +7,7 @@ import { getShuttleCatalog } from '../lib/catalog';
 import { groupShuttleRoutes, localizeShuttlePlace } from '../utils/routeSlugs';
 import RouteBookingOptions from './RouteBookingOptions';
 import { localizeShuttleSchedule, routeQuestions, safeJsonLd, shuttleRouteStructuredData } from '../utils/routeCopy';
+import { priorityRouteCopy } from '../utils/priorityRouteSeo';
 import { archivedShuttleRoute } from '../lib/catalog-activation';
 import { GhostGuidePageRegistration } from '@/app/components/GhostGuideContext';
 import { routeGuideFacts } from '@/app/lib/ghost-public-facts';
@@ -38,7 +39,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }) 
         const {title,en} = routeCopy(p,archive.origin,archive.destination);
         return localizedMetadata(p.locale,`/shuttles/${p.route}`,`${title} | Nómada Fantasma`,en?'This specific service is currently unavailable. Explore available shuttles and request travel alternatives.':'Este servicio está temporalmente no disponible. Explora los shuttles disponibles y consulta alternativas.');
     }
-    const { title, description } = routeCopy(p, routes[0].origin, routes[0].destination);
+    const generic = routeCopy(p, routes[0].origin, routes[0].destination);
+    const { title, description } = priorityRouteCopy(p.route, routes, p.locale) ?? generic;
     return localizedMetadata(p.locale, `/shuttles/${p.route}`, `${title} | Nómada Fantasma`, description);
 }
 export default async function ShuttleRoutePage({ params }: { params: Promise<Params> }) {
@@ -55,9 +57,11 @@ export default async function ShuttleRoutePage({ params }: { params: Promise<Par
             <Link className="mt-2 block text-primary underline" href={`/${p.locale}/contacto`}>{en?'Contact us':'Contáctanos'}</Link>
         </main>;
     }
-    const { en, title, description, from, to } = routeCopy(p, routes[0].origin, routes[0].destination);
+    const { en, from, to, ...generic } = routeCopy(p, routes[0].origin, routes[0].destination);
+    const priority = priorityRouteCopy(p.route, routes, p.locale);
+    const { title, description } = priority ?? generic;
     const listing = `/${p.locale}/shuttles`;
-    const questions = routeQuestions(routes, p.locale);
+    const questions = [...(priority?.questions ?? []), ...routeQuestions(routes, p.locale)];
     const structuredData = shuttleRouteStructuredData(p.locale, p.route, `${from} – ${to}`, questions);
     return (
         <div className="nf-page-safe-loose mx-auto max-w-[1440px] px-4 pb-16 sm:px-6 lg:px-8">
