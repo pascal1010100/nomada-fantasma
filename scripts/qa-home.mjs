@@ -848,7 +848,7 @@ try {
   }
 
 
-  // Only the selected GuateRaw experiences. No external calls or writes.
+  // All five published experience fixtures. No external calls or writes.
   for (const width of [320, 1440]) {
     for (const locale of ["es", "en"]) {
       await check(`native town experiences ${locale} ${width}`, async () => {
@@ -857,7 +857,7 @@ try {
           await ctx.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
           const p = await ctx.newPage();
           const prefix = "/" + locale + "/rutas-magicas/lago-atitlan/";
-          for (const [town, slugs] of [["san-pedro",["altitude-diver","learn-to-dive"]],["santiago",["santiago-adventure"]]]) {
+          for (const [town, slugs] of [["san-pedro",["altitude-diver","learn-to-dive","amanecer-indian-nose-rostro-maya","cabalgata-panoramica-san-pedro"]],["santiago",["santiago-adventure"]]]) {
             assert((await p.goto(new URL(prefix + town, base).href, {waitUntil:"domcontentloaded"}))?.ok());
             // Next.js can briefly render a hidden streaming subtree alongside the
             // final heading. Require exactly one visible heading after it settles.
@@ -878,6 +878,36 @@ try {
             for (const slug of slugs) {
               assert((await p.goto(new URL(prefix + town + "/tours/" + slug,base).href,{waitUntil:"domcontentloaded"}))?.ok());
               await p.locator("#tour-reservation form").waitFor();
+              const hero = p.locator('section[aria-labelledby="nf-tour-title"]');
+              await hero.waitFor();
+              assert.equal(await p.locator("h1").count(),1);
+              const cta = hero.locator('a[href="#tour-reservation"]');
+              assert.equal(await cta.count(), 1);
+              assert.match(await cta.innerText(),locale==="es"?/Consultar disponibilidad/:/Request availability/);
+              assert.match(await hero.innerText(),locale==="es"?/Sin pago al enviar/:/No payment when you send/);
+              const pricing = slug==="cabalgata-panoramica-san-pedro"?/Q350/:slug==="amanecer-indian-nose-rostro-maya"?/Q150/:locale==="es"?/Por confirmar/:/To be confirmed/;
+              assert.match(await hero.innerText(),pricing);
+              const anchors=p.getByRole("navigation",{name:locale==="es"?"En esta experiencia":"In this experience"});
+              for(const link of await anchors.getByRole("link").all()){
+                const href=await link.getAttribute("href");assert(href?.startsWith("#tour-"));
+                assert.equal(await p.locator(href).count(),1,"Broken section anchor");
+                assert(await link.evaluate(el=>el.getBoundingClientRect().height>=44));
+              }
+              if(width===320){
+                const flow=await p.evaluate(()=>({form:document.querySelector("#tour-reservation").getBoundingClientRect().top,overview:document.querySelector("#tour-overview").getBoundingClientRect().top}));
+                assert(flow.form<flow.overview,"Mobile availability should not be below the long itinerary");
+              }
+              if(slug==="cabalgata-panoramica-san-pedro"||slug==="amanecer-indian-nose-rostro-maya"){
+                const itinerary=p.locator("#tour-itinerary");
+                assert.match(await itinerary.innerText(),locale==="es"?/Secuencia orientativa/:/Illustrative sequence/);
+                assert(!/\b(?:3:45|9:30|10:00)\s*AM\b/i.test(await itinerary.innerText()),"Fixed timetable not valid for flexible/date-dependent experiences");
+                assert(await p.locator("#tour-preparation").isVisible());
+                const faq=p.locator("#tour-faq summary").first();
+                await faq.click();assert.equal(await faq.locator("..").getAttribute("open"),"");await faq.click();
+              }else{
+                assert.match(await p.locator("#tour-inclusions").innerText(),locale==="es"?/Qué esperar y qué confirmar/:/What to expect and confirm/);
+                if(slug==="santiago-adventure")assert.match(await hero.innerText(),locale==="es"?/Imagen ilustrativa/:/Illustrative destination image/);
+              }
               assert.match(await p.locator("#tour-reservation").innerText(), /Recurrente/);
               assert(!/Q0(?:[.,]00)?\b/.test(await p.locator("#tour-reservation").innerText()));
               const confidence = p.locator('#tour-reservation [data-booking-confidence="tour"]');
