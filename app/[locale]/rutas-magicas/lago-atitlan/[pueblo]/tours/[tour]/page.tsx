@@ -137,7 +137,7 @@ export default async function TourDetailPage({
             <h1 id="nf-tour-title" className="text-[clamp(2.25rem,6vw,5.5rem)] font-semibold leading-[1.06] tracking-[-0.05em]">{localizedTitle}</h1>
             <p className="mt-4 max-w-2xl text-pretty text-base leading-relaxed text-white/90 sm:text-xl">{localizedSummary}</p>
             <a href="#tour-reservation" className="mt-6 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#a9eaf0] bg-[#97e5ec] px-6 text-sm font-semibold text-[#080f13] hover:bg-[#b4eef0] hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-              {locale === 'es' ? 'Solicitar reserva' : 'Request booking'}<ArrowDown aria-hidden="true" className="h-4 w-4" />
+              {locale === 'es' ? 'Consultar disponibilidad' : 'Request availability'}<ArrowDown aria-hidden="true" className="h-4 w-4" />
             </a>
           </div>
         </div>
@@ -253,7 +253,7 @@ export default async function TourDetailPage({
           <div className="min-w-0 space-y-6 lg:self-start">
             {/* Tarjeta de reserva */}
             <div id="tour-reservation" className="nf-scroll-mt-nav rounded-[24px] border border-primary/25 bg-card p-5 sm:p-6">
-              <p className="mb-4 text-sm leading-relaxed text-muted-foreground">{locale === "es" ? "Envía tu solicitud. Confirmaremos disponibilidad y precio final. El pago se realiza exclusivamente mediante Recurrente." : "Send your request. We will confirm availability and the final price. Payment is made exclusively through Recurrente."}</p>
+              <p className="mb-4 text-sm leading-relaxed text-muted-foreground">{locale === "es" ? "Envía tu solicitud sin pago. Confirmaremos disponibilidad, precio final y condiciones antes de reservar tu lugar. El pago se realiza después mediante Recurrente." : "Send your request without payment. We will confirm availability, the final price and terms before securing your spot. Payment is made afterwards through Recurrente."}</p>
               <ReservationFormWrapper
                 tourId={tour.id}
                 catalogSlug={local?.slug}

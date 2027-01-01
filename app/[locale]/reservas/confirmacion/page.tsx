@@ -6,7 +6,6 @@ import type { Database } from '@/types/database.types';
 import { getTranslations } from 'next-intl/server';
 import { CONTACT_INFO } from '@/app/lib/constants';
 import { findLocalExperience, experienceLocale } from '@/app/lib/local-experiences';
-import { formatTourTimeDisplay } from '@/app/lib/tours';
 
 
 // Tipos para los parámetros de búsqueda
@@ -102,7 +101,7 @@ export default async function ConfirmationPage({
   const reservationAdults = Number.isNaN(parsedAdults) ? 1 : parsedAdults;
   const reservation = {
     date: date ? formatDate(date) : t('dateFallback'),
-    time: time || (displayTour.pickupTime ? t('pickupWindowValue', { time: formatTourTimeDisplay(displayTour.pickupTime) }) : t('timeFallback')),
+    time: time || t('timeFallback'),
     adults: reservationAdults,
     total: total ? parseFloat(total) : 0,
     option: option ? decodeURIComponent(option) : '',

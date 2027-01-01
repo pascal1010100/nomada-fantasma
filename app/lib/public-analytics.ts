@@ -21,6 +21,19 @@ const shuttleSlugs = new Set([
     'san-pedro-la-laguna-to-monterrico', 'san-pedro-la-laguna-to-quetzaltenango-xela', 'san-pedro-la-laguna-to-rio-dulce',
 ]);
 const towns = new Set(['panajachel', 'san-pedro', 'san-juan', 'san-marcos', 'santa-cruz', 'santiago']);
+// Exact public town/tour pairs verified in the published catalogue. Avoid a
+// pattern that accepts arbitrary path segments, private IDs or query strings.
+const publicTourPairs = new Set([
+    'san-pedro/tours/altitude-diver',
+    'san-pedro/tours/learn-to-dive',
+    'san-pedro/tours/amanecer-indian-nose-rostro-maya',
+    'san-pedro/tours/cabalgata-panoramica-san-pedro',
+    'santiago/tours/santiago-adventure',
+]);
+const tourPrefix = 'rutas-magicas/lago-atitlan/';
+function isPublicTourRoute(route:string) {
+    return route.startsWith(tourPrefix) && publicTourPairs.has(route.slice(tourPrefix.length));
+}
 const routeIds = new Set([...Object.keys(rules), 'san-pedro-antigua', 'san-pedro-chichi-market', 'san-pedro-guatemala', 'san-pedro-flores', 'san-pedro-lanquin-night', 'custom-private']);
 
 export function publicAnalyticsPath(pathname: string): string | null {
@@ -29,7 +42,8 @@ export function publicAnalyticsPath(pathname: string): string | null {
     const route = (match[2] ?? '').replace(/\/$/, '');
     if (!publicSections.has(route) &&
         !(route.startsWith('shuttles/') && shuttleSlugs.has(route.slice('shuttles/'.length))) &&
-        !(route.startsWith('rutas-magicas/lago-atitlan/') && towns.has(route.slice('rutas-magicas/lago-atitlan/'.length)))) return null;
+        !(route.startsWith(tourPrefix) && towns.has(route.slice(tourPrefix.length))) &&
+        !isPublicTourRoute(route)) return null;
     return '/' + match[1] + (route ? '/' + route : '');
 }
 
@@ -153,4 +167,43 @@ export function recordGhostResultSelected(kind: GhostResultKind, source: GhostRe
 export function recordGhostAvailabilityOpen() {
     const page = eventContext();
     if (page) command('event', 'ghost_availability_open', { ...page, service: 'shuttle' });
+}
+
+
+// Tour funnel events are explicit gestures/results, not mount or scroll events.
+// Only a verified public path, language and fixed event/error enums are emitted.
+type TourStage = 'tour_form_open'|'tour_form_start';
+export type TourRequestFailure = 'invalid_request'|'rate_limited'|'server_error'|'network_error'|'unexpected_response';
+const tourFailures = new Set<TourRequestFailure>(['invalid_request','rate_limited','server_error','network_error','unexpected_response']);
+const tourStageMemory = new Set<string>();
+function tourEventContext() {
+    const context = eventContext();
+    if (!context) return null;
+    const route = publicAnalyticsPath(location.pathname)?.split('/').slice(2).join('/') ?? '';
+    return isPublicTourRoute(route) ? { ...context, service:'tour' as const } : null;
+}
+function recordTourStage(stage:TourStage) {
+    const context=tourEventContext();
+    if(!context)return;
+    // Use a fixed public page key, never a visitor or reservation identifier.
+    const key='nf_tour_funnel_v1:'+location.pathname.replace(/\/$/,'')+':'+stage;
+    if(tourStageMemory.has(key))return;
+    try { if(window.sessionStorage.getItem(key)==='1')return; window.sessionStorage.setItem(key,'1'); } catch { /* memory fallback */ }
+    tourStageMemory.add(key);
+    command('event',stage,context);
+}
+export function recordTourFormOpen(){recordTourStage('tour_form_open');}
+export function recordTourFormStart(){recordTourFormOpen();recordTourStage('tour_form_start');}
+export function recordTourSubmitAttempt(){
+    const context=tourEventContext();
+    if(context){recordTourFormStart();command('event','tour_submit_attempt',context);}
+}
+export function recordTourRequestAccepted(){
+    const context=tourEventContext();
+    // A successful pending request is a lead, not a paid or confirmed booking.
+    if(context)command('event','generate_lead',context);
+}
+export function recordTourRequestError(reason:TourRequestFailure){
+    const context=tourEventContext();
+    if(context&&tourFailures.has(reason))command('event','tour_request_error',{...context,error_category:reason});
 }

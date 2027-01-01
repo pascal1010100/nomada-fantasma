@@ -52,7 +52,7 @@ const parseLocalDate = (value: string) => {
   return new Date(trimmed);
 };
 
-export function buildAvailableDates(availableDays: string[], now = new Date()) {
+export function buildAvailableDates(availableDays: string[], now = new Date(), horizonDays=28) {
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
 
@@ -110,7 +110,7 @@ export function buildAvailableDates(availableDays: string[], now = new Date()) {
   });
 
   if (hasEveryDay) {
-    for (let offset = 1; offset < 29; offset += 1) {
+    for (let offset = 1; offset <= horizonDays; offset += 1) {
       const date = new Date(today);
       date.setDate(today.getDate() + offset);
       const key = toDateKey(date);
@@ -122,7 +122,7 @@ export function buildAvailableDates(availableDays: string[], now = new Date()) {
   }
 
   if (weekdayIndexes.length > 0) {
-    for (let offset = 1; offset < 29; offset += 1) {
+    for (let offset = 1; offset <= horizonDays; offset += 1) {
       const date = new Date(today);
       date.setDate(today.getDate() + offset);
       if (weekdayIndexes.includes(date.getDay())) {
@@ -136,7 +136,7 @@ export function buildAvailableDates(availableDays: string[], now = new Date()) {
   }
 
   if (dateKeys.length === 0) {
-    for (let offset = 1; offset < 29; offset += 1) {
+    for (let offset = 1; offset <= horizonDays; offset += 1) {
       const date = new Date(today);
       date.setDate(today.getDate() + offset);
       const key = toDateKey(date);
@@ -166,6 +166,7 @@ export function resolveBookingOptionConfig(params: {
   minCapacity?: number;
   maxCapacity: number;
   now?: Date;
+  quoteRequired?:boolean;
 }) {
   const {
     option,
@@ -175,19 +176,23 @@ export function resolveBookingOptionConfig(params: {
     minCapacity = 1,
     maxCapacity,
     now,
+    quoteRequired=false,
   } = params;
 
   const effectiveAvailableDays = option?.availableDays?.length ? option.availableDays : availableDays;
-  const effectiveStartTimes = (option?.startTimes?.length ? option.startTimes : startTimes)
+  const availabilityMode=quoteRequired?'request_based':option?.availabilityMode??'fixed_schedule';
+  // Flexible variants must not inherit the base group's fixed departure or pickup.
+  const flexibleOption=option?.availabilityMode==='request_based';
+  const effectiveStartTimes = (flexibleOption ? option?.startTimes??[] : option?.startTimes?.length ? option.startTimes : startTimes)
     .map((value) => value.trim())
     .filter(Boolean);
-  const effectivePickupTime = (option?.pickupTime?.trim() ?? '') || (pickupTime?.trim() ?? '');
+  const effectivePickupTime = flexibleOption ? option?.pickupTime?.trim()??'' : (option?.pickupTime?.trim() ?? '') || (pickupTime?.trim() ?? '');
   const minGuests = Math.max(1, option?.minGuests ?? minCapacity);
   const maxGuests = Math.max(minGuests, option?.maxGuests ?? maxCapacity);
 
   return {
-    availabilityMode: option?.availabilityMode ?? 'fixed_schedule',
-    availableDates: buildAvailableDates(effectiveAvailableDays, now),
+    availabilityMode,
+    availableDates: buildAvailableDates(effectiveAvailableDays, now,availabilityMode==='request_based'?90:28),
     startTimes: effectiveStartTimes,
     pickupTime: effectivePickupTime,
     minGuests,
