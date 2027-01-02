@@ -46,7 +46,7 @@ try {
         assert.equal((await page.locator("#nf-home-title").innerText()).replace(/\s+/g, " ").trim(), "Nómada Fantasma");
         const homeHero = page.locator('section[aria-labelledby="nf-home-title"]');
         assert.equal((await homeHero.locator("[data-hero-country]").innerText()).toLowerCase(), "guatemala");
-        assert.match(await homeHero.locator("[data-hero-invitation]").innerText(), locale === "es" ? /Guatemala te espera\..*Descubre lugares extraordinarios/s : /Guatemala awaits\..*Discover extraordinary places/s);
+        assert.match(await homeHero.locator("[data-hero-invitation]").innerText(), locale === "es" ? /Guatemala te espera\..*Descubre lugares extraordinarios/s : /Guatemala awaits\..*Discover Guatemala through local experiences and shuttle travel/s);
         assert(await homeHero.locator('a[href="/' + locale + '/shuttles"]').isVisible());
         assert(await homeHero.locator('a[href="/' + locale + '/rutas-magicas"]').isVisible());
         const sizes = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth }));
