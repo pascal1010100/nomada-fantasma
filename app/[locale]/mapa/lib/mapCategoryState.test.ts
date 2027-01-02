@@ -8,6 +8,8 @@ describe('shared map categories',()=>{
   expect(parseCatsFromParams(new URLSearchParams('cats=banco,puerto,bogus,banco'))).toEqual(new Set(['banco','puerto']));
  });
  it('focuses from all, adds/removes independently, and restores all after the last quick filter',()=>{
+  const health=nextQuickCategories(allMapCategories(),'salud');expect(health).toEqual(new Set(['salud']));
+  expect(isAllMapCategories(nextQuickCategories(health,'salud'))).toBe(true);
   const bank=nextQuickCategories(allMapCategories(),'banco');expect(bank).toEqual(new Set(['banco']));
   const both=nextQuickCategories(bank,'puerto');expect(both).toEqual(new Set(['banco','puerto']));
   const dock=nextQuickCategories(both,'banco');expect(dock).toEqual(new Set(['puerto']));

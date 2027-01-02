@@ -150,7 +150,7 @@ try {
       const seo = await page.locator('script[type="application/ld+json"]').evaluateAll(scripts => scripts.map(s => JSON.parse(s.textContent)).find(s => s["@type"] === "CollectionPage"));
       assert(seo, "Map directory structured data missing");
       assert.equal(seo.mainEntity.numberOfItems, await directory.locator("li").count());
-      assert.equal(seo.mainEntity.itemListElement.filter(entry => entry.item.subjectOf).length, 15);
+      assert.equal(seo.mainEntity.itemListElement.filter(entry => entry.item.subjectOf).length, 20);
       assert.equal(await directory.locator('a[href^="https://www.google.com/maps/search/?api=1&query="]').count() >= 12, true);
       const ghost = page.locator("[data-explore-mode=ghost]");
       await ghost.waitFor();
@@ -163,15 +163,15 @@ try {
       assert.equal(await directory.locator('[data-ghost-point]').filter({ hasText: /Isla de los Gatos|Playa La Finca/ }).count(), 0);
       await ghost.click();
       await page.waitForFunction(() => document.querySelectorAll('#map-directory [data-ghost-point]').length === 0);
-      for (const [slug, expected] of [["panajachel",4],["san-juan",2],["san-marcos",2],["santiago",2],["santa-cruz",2],["tzununa",1],["jaibalito",2]]) {
+      for (const [slug, expected] of [["panajachel",5],["san-juan",2],["san-marcos",2],["santiago",3],["santa-cruz",3],["tzununa",1],["jaibalito",2],["solola",1]]) {
         const response = await page.goto(new URL("/" + locale + "/mapa?town=" + slug, base).href, { waitUntil: "domcontentloaded" });
         assert(response?.ok(), "Map page failed for " + slug);
         const directory = page.locator("#map-directory");
         await directory.waitFor({ state: "attached" });
         assert.equal(await directory.locator("li").count(), expected, slug + " missing reference points");
         assert.equal(await page.locator("#map-town").inputValue(), slug);
-        assert.equal(await directory.locator("h4").count(), slug === "tzununa" ? 1 : 2, slug + " category count");
-        assert.equal(await directory.locator(`a[href="/${locale}/rutas-magicas/lago-atitlan/${slug}"]`).count(), ["tzununa","jaibalito"].includes(slug) ? 0 : 1);
+        assert.equal(await directory.locator("h4").count(), ["tzununa","solola"].includes(slug) ? 1 : ["panajachel","santiago","santa-cruz"].includes(slug) ? 3 : 2, slug + " category count");
+        assert.equal(await directory.locator(`a[href="/${locale}/rutas-magicas/lago-atitlan/${slug}"]`).count(), ["tzununa","jaibalito","solola"].includes(slug) ? 0 : 1);
         assert.equal(await page.locator('script[type="application/ld+json"]').count(), 0, "Filtered map must not list hidden places in schema");
         assert.equal(await page.locator('link[rel=canonical]').getAttribute("href"), "https://nomadafantasma.com/" + locale + "/mapa");
         if (slug === "jaibalito") assert((await directory.textContent()).includes("La Casa del Mundo"));
@@ -385,11 +385,19 @@ try {
           assert(!directoryHtml.includes(inactiveMapPlace.name), "Inactive place leaked into SSR directory");
           const directory = p.locator("#map-directory");
           await directory.waitFor({ state: "attached" });
-          assert.equal(await directory.locator("li").count(), mapPlaces.length);
+          assert.equal(await directory.locator("li").count(), mapPlaces.length + 1);
           const controls = p.locator("[data-map-controls]");
           await controls.waitFor();
           const waitMarkers = count => p.waitForFunction(n => document.querySelectorAll(".leaflet-marker-icon.nf-map-point").length === n, count, { timeout: 10000 });
-          await waitMarkers(3);
+          await waitMarkers(4);
+          // The health quick filter uses the same URL state as the full map and Ghost.
+          const quick = p.locator('[data-map-quick-filters="map"]');
+          await quick.locator('[data-quick-cat="salud"]').click();
+          await p.waitForFunction(() => new URLSearchParams(location.search).get("cats") === "salud");
+          await waitMarkers(1);
+          assert.match(await directory.textContent(), /Centro de Salud|Public health centre/);
+          await quick.locator('[data-quick-cat="all"]').click();
+          await waitMarkers(4);
           assert.equal(browserPlaceRequests, 0, "Browser should not fetch the public catalog");
           await p.waitForFunction(() => {
             const pane = document.querySelector(".leaflet-map-pane");
@@ -437,7 +445,7 @@ try {
           await wifi.click();
           await p.waitForFunction(() => !new URLSearchParams(location.search).get("cats")?.split(",").includes("wifi") && new URLSearchParams(location.search).has("cats"));
           assert.equal(new URL(p.url()).searchParams.get("town"), "san-pedro");
-          await waitMarkers(2);
+          await waitMarkers(3);
           assert.equal(await wifi.getAttribute("aria-pressed"), "false");
           await wifi.focus();
           await p.keyboard.press("Escape");
@@ -447,14 +455,14 @@ try {
           assert.equal(await nomad.getAttribute("aria-pressed"), "true");
           await waitMarkers(1);
           await nomad.click();
-          await waitMarkers(2);
+          await waitMarkers(3);
           await ghost.click();
           assert.equal(await ghost.getAttribute("aria-pressed"), "true");
-          await waitMarkers(3);
+          await waitMarkers(4);
           assert.equal(await directory.locator('[data-ghost-point]').count(), 1);
           assert.equal(await directory.locator('[data-ghost-point] a[href^="https://www.google.com/maps"]').count(), 0);
           await ghost.click();
-          await waitMarkers(2);
+          await waitMarkers(3);
           const search = p.getByRole("searchbox");
           if (touch) {
             assert(await search.evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16), "Mobile search font below 16px");
@@ -467,8 +475,8 @@ try {
           const clear = p.getByRole("button", { name: locale === "es" ? "Limpiar búsqueda" : "Clear search", exact: true });
           await clear.click();
           assert.equal(await search.inputValue(), "");
-          await waitMarkers(2);
-          assert.equal(await directory.locator("li").count(), 2, "Directory should preserve the active category filters");
+          await waitMarkers(3);
+          assert.equal(await directory.locator("li").count(), 3, "Directory should preserve the active category filters");
           assert.equal(browserPlaceRequests, 0, "Browser should not fetch places during filtering");
           assert(await search.evaluate(el => document.activeElement === el), "Search focus not restored");
           if (touch) await p.locator('[data-map-view="places"]').click();
@@ -580,7 +588,7 @@ try {
           });
           await p.waitForFunction(() => !document.documentElement.classList.contains("dark"));
           await waitFallbackTile();
-          await waitMarkers(2);
+          await waitMarkers(3);
           await p.waitForFunction(() => Array.from(document.querySelectorAll(".nf-map-osm .leaflet-tile-loaded")).some(el => !getComputedStyle(el).filter.includes("invert(")));
           await p.screenshot({ path: join(output, `map-fixture-${locale}-${width}-light.png`), animations: "disabled" });
         } finally {

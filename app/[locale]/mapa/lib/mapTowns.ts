@@ -6,6 +6,7 @@ const extraMapTownNames: Record<string, string> = {
     'santa-cruz': 'Santa Cruz La Laguna',
     'tzununa': 'Tzununá',
     'jaibalito': 'Jaibalito',
+    'solola': 'Sololá',
 };
 
 export function getMapTownName(value: string): string | undefined {

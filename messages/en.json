@@ -359,6 +359,7 @@
             "hospedaje": "Lodging",
             "cowork": "Cowork",
             "banco": "Bank/ATM",
+            "salud": "Healthcare",
             "puerto": "Dock",
             "landmark": "Landmark",
             "activity": "Activity"
@@ -1389,6 +1390,7 @@
                 "mapFocus": {
                     "all": "Choose what you need below.",
                     "banks": "Before heading over, check that the ATM is in service.",
+                    "health": "Check medical hours, access and services; this is not real-time emergency information.",
                     "docks": "Before you leave, check the last boat.",
                     "both": "Find your dock and an ATM for the journey.",
                     "other": "Want to see everything? Clear the filters."
@@ -1579,6 +1581,7 @@
                 "tourDuration": "Got time for this adventure?",
                 "townConnection": "Getting around {name}?",
                 "mapBanks": "Need some cash?",
+                "mapHealth": "Looking for healthcare?",
                 "mapDocks": "Looking for a boat?",
                 "mapBoth": "Let’s get ready to go"
             },

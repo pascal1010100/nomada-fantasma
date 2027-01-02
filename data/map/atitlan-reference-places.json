@@ -249,5 +249,108 @@
       "es": "Hotel en Jaibalito, accesible por lancha o a pie. Confirma con el hotel el acceso para visitantes.",
       "en": "Hotel in Jaibalito, accessible by boat or on foot. Confirm visitor access with the hotel."
     }
+  },
+  {
+    "id": "ref-pana-cap",
+    "townSlug": "panajachel",
+    "category": "salud",
+    "name": "Centro de Atención Permanente · Panajachel",
+    "nameEn": "Public health centre · Panajachel",
+    "lat": 14.7446,
+    "lng": -91.1543,
+    "sourceUrl": "https://www.openstreetmap.org/node/2632891959",
+    "corroboratingSources": [
+      "https://www.prensa.gob.gt/comunicado/desarrollan-monitoreo-y-asistencia-tecnica-para-fortalecer-la-calidad-de-atencion-en",
+      "https://agn.gt/centro-de-salud-de-panajachel-sera-renovado/",
+      "https://gt.near-place.com/hospital-nearby-centro-de-salud-calle-principal-panajachel/en"
+    ],
+    "coordinateMethod": "osm-node-corroborated-calle-principal",
+    "reviewedDate": "2027-01-01",
+    "accessNote": {
+      "es": "Centro público MSPAS, calle Principal. Confirma horario, servicios y acceso; no es información de urgencias en tiempo real.",
+      "en": "Public MSPAS health centre on Calle Principal. Confirm hours, services and access; this is not real-time emergency information."
+    }
+  },
+  {
+    "id": "ref-sp-centro-salud",
+    "townSlug": "san-pedro",
+    "category": "salud",
+    "name": "Centro de Salud · San Pedro La Laguna",
+    "nameEn": "Public health centre · San Pedro La Laguna",
+    "lat": 14.69482,
+    "lng": -91.27876,
+    "sourceUrl": "https://www.openstreetmap.org/node/7274730385",
+    "corroboratingSources": [
+      "https://dca.gob.gt/noticias-guatemala-diario-centro-america/distrito-de-salud-de-san-pedro-la-laguna-intensifica-prevencion-contra-sarampion/",
+      "https://guatemala-streets.openalfa.com/san-pedro-la-laguna/health"
+    ],
+    "coordinateMethod": "osm-node-road-corroboration",
+    "reviewedDate": "2027-01-01",
+    "accessNote": {
+      "es": "Centro público MSPAS en carretera hacia San Juan. Confirma horario, servicios y acceso; no es información de urgencias en tiempo real.",
+      "en": "Public MSPAS health centre on the road toward San Juan. Confirm hours, services and access; this is not real-time emergency information."
+    }
+  },
+  {
+    "id": "ref-santa-cruz-cap",
+    "townSlug": "santa-cruz",
+    "category": "salud",
+    "name": "Centro de Atención Permanente · Santa Cruz",
+    "nameEn": "Public health centre · Santa Cruz",
+    "lat": 14.7437758,
+    "lng": -91.206679,
+    "sourceUrl": "https://gt.near-place.com/centro-de-atencion-permanente-cap-santa-cruz-la-laguna-pqvvg88-santa-cruz-la-laguna",
+    "corroboratingSources": [
+      "https://www.waze.com/es/live-map/directions/gt/solola/santa-cruz-la-laguna/centro-de-atencion-permanente-%28cap%29-santa-cruz-la-laguna?to=place.ChIJ88oXsFZLiYURKv86xRHK_OU",
+      "https://www.biblioteca-farmacia.usac.edu.gt/Tesis/EPSB256.pdf"
+    ],
+    "coordinateMethod": "named-listing-published-coordinates-plus-code",
+    "reviewedDate": "2027-01-01",
+    "accessNote": {
+      "es": "Centro público MSPAS en la cabecera de Santa Cruz. Confirma horario, servicios y acceso; no es información de urgencias en tiempo real.",
+      "en": "Public MSPAS health centre in Santa Cruz village. Confirm hours, services and access; this is not real-time emergency information."
+    }
+  },
+  {
+    "id": "ref-santiago-hospitalito",
+    "townSlug": "santiago",
+    "category": "salud",
+    "name": "Hospitalito Atitlán",
+    "nameEn": "Hospitalito Atitlán",
+    "lat": 14.65014,
+    "lng": -91.22494,
+    "sourceUrl": "https://www.openstreetmap.org/node/3928663855",
+    "corroboratingSources": [
+      "https://hospitalitoatitlan.org/ufaqs/where-is-the-hospitalito-in-relation-to-town/",
+      "https://hospitalitoatitlan.org/ufaqs/does-the-hospitalito-charge-for-services-if-so-why/",
+      "https://mapcarta.com/es/W389696097"
+    ],
+    "coordinateMethod": "osm-node-and-building-provider-location",
+    "reviewedDate": "2027-01-01",
+    "accessNote": {
+      "es": "Hospital privado sin fines de lucro; cobra por servicios. Cantón Ch’utch’aj, carretera hacia San Lucas Tolimán. Confirma horario, servicios y acceso; no es información de urgencias en tiempo real.",
+      "en": "Private nonprofit hospital; charges for services. Canton Ch’utch’aj, road toward San Lucas Tolimán. Confirm hours, services and access; this is not real-time emergency information."
+    }
+  },
+  {
+    "id": "ref-solola-hospital-nacional",
+    "townSlug": "solola",
+    "category": "salud",
+    "name": "Hospital Nacional de Sololá Juan de Dios Rodas",
+    "nameEn": "Juan de Dios Rodas National Hospital · Sololá",
+    "lat": 14.76434,
+    "lng": -91.17662,
+    "sourceUrl": "https://www.openstreetmap.org/node/4298911160",
+    "corroboratingSources": [
+      "https://mapcarta.com/es/W431943870",
+      "https://agn.gt/reafirman-compromiso-con-la-salud-de-los-ciudadanos-de-solola",
+      "https://agn.gt/hospital-de-solola-registra-94-2-de-avance-en-construccion"
+    ],
+    "coordinateMethod": "osm-node-and-building-existing-hospital",
+    "reviewedDate": "2027-01-01",
+    "accessNote": {
+      "es": "Hospital público existente de Sololá; el nuevo hospital está en construcción/equipamiento según información oficial de 2026. Verifica qué sede está atendiendo. Confirma horario, servicios y acceso; no es información de urgencias en tiempo real.",
+      "en": "Existing public hospital in Sololá; the new hospital was under construction/equipping according to 2026 official reports. Confirm which site is operating. Confirm hours, services and access; this is not real-time emergency information."
+    }
   }
 ]

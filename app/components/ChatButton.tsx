@@ -503,7 +503,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
               </div>}
               {guide.action.kind === "mapFilters" ? <>
                 <div data-ghost-map-context className="px-0.5 pb-1">
-                  <p className="text-sm font-semibold text-foreground">{t("guide.dialogue."+(mapData?.focus==="banks"?"mapBanks":mapData?.focus==="docks"?"mapDocks":mapData?.focus==="both"?"mapBoth":"map"))}</p>
+                  <p className="text-sm font-semibold text-foreground">{t("guide.dialogue."+(mapData?.focus==="health"?"mapHealth":mapData?.focus==="banks"?"mapBanks":mapData?.focus==="docks"?"mapDocks":mapData?.focus==="both"?"mapBoth":"map"))}</p>
                   <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{mapData?t("guide.dialogue.mapPlace",{name:mapData.name,count:mapData.visiblePlaces}):t("guide.adaptive.mapFallback")}{mapData&&" "+t("guide.adaptive.mapFocus."+mapData.focus)}</p>
                 </div>
                 {(mapData?.selectedName||mapData?.nearbyCount)&&<div className="rounded-lg border border-border bg-background/60 p-2"><p data-ghost-map-selection className="text-xs font-medium">{mapData.selectedName?t('guide.landing.selectedPlace',{name:mapData.selectedName}):t('guide.landing.selectedNearby',{count:mapData.nearbyCount??0})}</p><button type="button" data-ghost-map-clear onClick={()=>{window.dispatchEvent(new Event(MAP_GHOST_CLEAR_SELECTION_EVENT));document.querySelector<HTMLElement>('[data-ghost-panel-heading]')?.focus({preventScroll:true});}} className="min-h-11 text-xs font-semibold text-primary underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{t('guide.landing.clearSelection')}</button></div>}

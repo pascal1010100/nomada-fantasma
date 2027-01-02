@@ -1,7 +1,7 @@
 import { CATEGORIES, type CategoryKey } from '../constants';
 
 const ALL_CATS = CATEGORIES.map(category => category.key);
-export const QUICK_CATS = ['banco', 'puerto'] as const;
+export const QUICK_CATS = ['banco', 'puerto', 'salud'] as const;
 export type QuickCategory = (typeof QUICK_CATS)[number];
 export const MAP_GHOST_CLEAR_SELECTION_EVENT = 'nf:map-ghost-clear-selection';
 export const MAP_QUICK_FOCUS_EVENT = 'nf:map-quick-focus';
