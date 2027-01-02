@@ -959,7 +959,26 @@ try {
           assert(Math.abs(restored.y-compact.y-72)<2);
           await p.setViewportSize({width:390,height:740});
           await expected(724);
-          await trigger.focus();await p.keyboard.press("ArrowUp");await frame();
+          // A genuine captured touch drag must remain direct and stay where
+          // released with the toolbar collapsed; no autonomous snapping.
+          const cdp=await ctx.newCDPSession(p);
+          try {
+            const from=await trigger.boundingBox();
+            const target={x:190,y:260};
+            await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:from.x+28,y:from.y+28}]});
+            for(let i=1;i<=5;i++){
+              await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:from.x+28+(target.x-from.x-28)*i/5,y:from.y+28+(target.y-from.y-28)*i/5}]});
+              await frame();
+            }
+            const dragged=await trigger.boundingBox();
+            assert(Math.hypot(dragged.x+28-target.x,dragged.y+28-target.y)<3,"Captured drag did not track the finger");
+            await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+            await frame();
+            const released=await trigger.boundingBox();
+            assert(Math.hypot(released.x-dragged.x,released.y-dragged.y)<2,"Position jumped on release");
+          } finally {await cdp.detach();}
+          await trigger.focus();await p.keyboard.press("Home");await expected(724);
+          await p.keyboard.press("ArrowUp");await frame();
           const moved=await trigger.boundingBox();
           assert(moved && moved.y < 724-56-10);
           await p.evaluate(()=>{window.__ghostQaHeightDelta=60;window.visualViewport.dispatchEvent(new Event("resize"));});
