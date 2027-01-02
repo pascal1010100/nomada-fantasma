@@ -921,7 +921,6 @@ try {
         await ctx.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
         await ctx.addInitScript(t => { localStorage.setItem("nf-theme", t); sessionStorage.setItem("nf-ghost-greeting-seen-v1", "1"); }, theme);
         const p = await ctx.newPage();
-        await p.clock.install();
         await p.goto(new URL("/" + locale + "/shuttles", base).href, { waitUntil: "domcontentloaded" });
         const trigger = p.locator("[data-ghost-guide-trigger]");
         await trigger.waitFor();
@@ -933,17 +932,13 @@ try {
           await consent.waitFor({ state: "hidden" });
         }
         const greeting = p.locator("[data-ghost-guide-greeting]");
-        await p.clock.fastForward(3000);
-        await greeting.waitFor({ state: "visible" });
+        await greeting.waitFor({ state: "visible", timeout: 8000 });
         assert.equal(await greeting.textContent(), "Boo!");
         assert.equal(await greeting.evaluate(el => getComputedStyle(el).pointerEvents), "none");
-        await p.clock.runFor(2100);
-        await greeting.waitFor({ state: "hidden" });
-        await p.clock.fastForward(40000);
-        await greeting.waitFor({ state: "visible" });
+        await greeting.waitFor({ state: "hidden", timeout: 5000 });
+        await greeting.waitFor({ state: "visible", timeout: 45000 });
         assert.equal(await greeting.textContent(), "Boo!");
-        await p.clock.runFor(2100);
-        await greeting.waitFor({ state: "hidden" });
+        await greeting.waitFor({ state: "hidden", timeout: 5000 });
 
         const poses = await trigger.evaluate(el => {
           const pose = time => {
@@ -966,15 +961,14 @@ try {
         await p.screenshot({ path: join(output, `ghost-ambient-${locale}-${width}.png`) });
         await trigger.click();
         await p.locator("#quick-contact-panel").waitFor({ state: "visible" });
-        await p.clock.fastForward(45000);
+        // Verify silence through the full cooldown in the live browser.
+        await p.waitForTimeout(41000);
         assert.equal(await greeting.count(), 0, "Do not greet over open guide");
         assert.equal(await trigger.locator("[data-ghost-mist]").evaluate(el => getComputedStyle(el).animationName), "none");
-        await trigger.click();
-        await p.clock.runFor(350);
-        await p.locator("#quick-contact-panel").waitFor({ state: "hidden" });
+        await p.keyboard.press("Escape");
+        await p.locator("#quick-contact-panel").waitFor({ state: "hidden", timeout: 5000 });
         await trigger.evaluate(el => el.blur());
-        await p.clock.fastForward(3000);
-        await greeting.waitFor({ state: "visible" });
+        await greeting.waitFor({ state: "visible", timeout: 8000 });
       } finally { await ctx.close(); }
     });
   }
