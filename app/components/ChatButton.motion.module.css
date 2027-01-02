@@ -108,3 +108,17 @@
    launcher remains exactly fixed; viewport max-height clamps immediately. */
 .panel { transition: height 180ms cubic-bezier(.4,0,.2,1); }
 @media (prefers-reduced-motion: reduce) { .panel { transition: none; } }
+
+/* The ambient bubble enters and fades within its exact 1.8-second lifetime.
+   No exit animation can leave a dismissed decorative element above content. */
+.greeting {
+  animation: ghost-boo 1800ms ease-in-out both;
+}
+@keyframes ghost-boo {
+  0% { opacity: 0; transform: translateY(3px) scale(.98); }
+  12%, 87% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(2px) scale(.99); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .greeting { animation: none !important; }
+}

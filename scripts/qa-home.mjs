@@ -937,12 +937,12 @@ try {
         await greeting.waitFor({ state: "visible" });
         assert.equal(await greeting.textContent(), "Boo!");
         assert.equal(await greeting.evaluate(el => getComputedStyle(el).pointerEvents), "none");
-        await p.clock.fastForward(2100);
+        await p.clock.runFor(2100);
         await greeting.waitFor({ state: "hidden" });
         await p.clock.fastForward(40000);
         await greeting.waitFor({ state: "visible" });
         assert.equal(await greeting.textContent(), "Boo!");
-        await p.clock.fastForward(2100);
+        await p.clock.runFor(2100);
         await greeting.waitFor({ state: "hidden" });
 
         const poses = await trigger.evaluate(el => {
@@ -970,6 +970,7 @@ try {
         assert.equal(await greeting.count(), 0, "Do not greet over open guide");
         assert.equal(await trigger.locator("[data-ghost-mist]").evaluate(el => getComputedStyle(el).animationName), "none");
         await trigger.click();
+        await p.clock.runFor(350);
         await p.locator("#quick-contact-panel").waitFor({ state: "hidden" });
         await trigger.evaluate(el => el.blur());
         await p.clock.fastForward(3000);

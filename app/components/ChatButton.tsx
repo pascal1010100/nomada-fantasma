@@ -464,22 +464,16 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
           {variant === "ship" ? <Ship aria-hidden="true" className={`relative h-6 w-6 ${styles.mark}`} strokeWidth={1.8} /> : <Ghost aria-hidden="true" className={`relative h-6 w-6 ${styles.mark}`} strokeWidth={1.8} />}
         </motion.span>
       </motion.button>
-      <AnimatePresence>
-        {greeting && !open && !dragging && !pressed && !reduce && !pathname.endsWith("/mapa") && greetingPlacement && (
-          <motion.div
-            data-ghost-guide-greeting
-            aria-hidden="true"
-            style={greetingPlacement}
-            initial={{ opacity: 0, y: 4, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 3 }}
-            transition={{ duration: 0.22, ease: "easeOut" }}
-            className="pointer-events-none fixed z-30 rounded-2xl border border-primary/60 bg-card px-2 py-2 text-center text-sm font-bold leading-tight text-foreground shadow-[0_8px_20px_-8px_rgba(0,0,0,0.34)]"
-          >
-            {t("guide.greeting")}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {greeting && !open && !dragging && !pressed && !reduce && !pathname.endsWith("/mapa") && greetingPlacement && (
+        <div
+          data-ghost-guide-greeting
+          aria-hidden="true"
+          style={greetingPlacement}
+          className={`pointer-events-none fixed z-30 rounded-2xl border border-primary/60 bg-card px-2 py-2 text-center text-sm font-bold leading-tight text-foreground shadow-[0_8px_20px_-8px_rgba(0,0,0,0.34)] ${styles.greeting}`}
+        >
+          {t("guide.greeting")}
+        </div>
+      )}
       <AnimatePresence onExitComplete={()=>{
         const pending=pendingBooking.current;
         pendingBooking.current=null;
