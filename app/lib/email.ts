@@ -938,42 +938,44 @@ export async function sendTourConfirmationEmails(data: SendConfirmationEmailProp
     const adminSubject = `Nueva reserva de ${requestLabel}: ${data.tourName}`;
     const agencySubject = `¿Puedes operar esta reserva de ${requestLabel}?: ${data.tourName}`;
 
+    const queue: Array<{
+        label: string;
+        to: string;
+        subject: string;
+        kind: 'customer' | 'operations';
+    }> = [
+            {
+                label: customerLabel,
+                to: data.to,
+                subject: data.t('preview', { tourName: data.tourName }),
+                kind: 'customer',
+            },
+            {
+                label: adminLabel,
+                to: adminEmail,
+                subject: adminSubject,
+                kind: 'operations',
+            },
+        ];
+
+    if (agencyEmail) {
+        queue.push({
+            label: agencyLabel,
+            to: agencyEmail,
+            subject: agencySubject,
+            kind: 'operations',
+        });
+    }
+
+    const recipients: RecipientDeliveryResult[] = [];
     if (!plunk) {
+        const error = new Error('PLUNK_SECRET_KEY is not configured');
         logger.error('Transactional email unavailable: Plunk not configured');
-        return { success: false, recipients: [], error: new Error('PLUNK_SECRET_KEY is not configured') };
+        // Definitively unsent: record every existing intended recipient for review/retry.
+        return { success: false, recipients: queue.map(({label, to, subject}) => ({ label, to, subject, success: false, error })), error };
     }
 
     try {
-        const queue: Array<{
-            label: string;
-            to: string;
-            subject: string;
-            kind: 'customer' | 'operations';
-        }> = [
-                {
-                    label: customerLabel,
-                    to: data.to,
-                    subject: data.t('preview', { tourName: data.tourName }),
-                    kind: 'customer',
-                },
-                {
-                    label: adminLabel,
-                    to: adminEmail,
-                    subject: adminSubject,
-                    kind: 'operations',
-                },
-            ];
-
-        if (agencyEmail) {
-            queue.push({
-                label: agencyLabel,
-                to: agencyEmail,
-                subject: agencySubject,
-                kind: 'operations',
-            });
-        }
-
-        const recipients: RecipientDeliveryResult[] = [];
 
         for (let i = 0; i < queue.length; i += 1) {
             const item = queue[i];
@@ -1041,7 +1043,9 @@ export async function sendTourConfirmationEmails(data: SendConfirmationEmailProp
         };
     } catch (error) {
         logger.error('Error sending tour confirmation emails:', error);
-        return { success: false, recipients: [], error };
+        // Preserve known outcomes. A thrown provider error may be ambiguous;
+        // leave unrecorded recipients for manual review, not blind retry.
+        return { success: false, recipients, error };
     }
 }
 
@@ -1052,9 +1056,14 @@ export async function sendShuttleConfirmationEmails(data: SendShuttleConfirmatio
         { label: 'shuttle_customer', recipientEmail: data.customerEmail },
         ...operations.map(recipientEmail => ({ label: 'shuttle_admin' as const, recipientEmail })),
     ];
-    for (const [index, entry] of queue.entries()) {
-        recipients.push(await sendShuttleInitialNotificationEmail({ ...data, ...entry }));
-        if (index < queue.length - 1) await sleep(EMAIL_SEND_SPACING_MS);
+    try {
+        for (const [index, entry] of queue.entries()) {
+            recipients.push(await sendShuttleInitialNotificationEmail({ ...data, ...entry }));
+            if (index < queue.length - 1) await sleep(EMAIL_SEND_SPACING_MS);
+        }
+    } catch (error) {
+        logger.error('Error sending shuttle confirmation emails:', error);
+        return { success: false, recipients, error };
     }
     const failed = recipients.find(entry => !entry.success);
     return { success: !failed, recipients, error: failed?.error };

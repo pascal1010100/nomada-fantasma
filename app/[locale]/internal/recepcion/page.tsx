@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { stripRequestMetadata } from '@/app/lib/request-metadata';
 import { canRequestRecurrentePayment, getRecurrenteQuote, getShuttlePaymentQuote, normalizeRecurrentePaymentUrl, RECURRENTE_CARD_FEE_PERCENT } from '@/app/lib/recurrente-payment';
 import { findLocalExperience } from '@/app/lib/local-experiences';
+import { initialNoticeIssues, noticeIssueLabel } from '@/app/lib/initial-notice-review';
 import { supabase } from '@/app/lib/supabase/client';
 import TransitionModal, { ModalStatus } from './components/TransitionModal';
 
@@ -439,6 +440,17 @@ function shouldShowTiming(item: InternalRequestItem): boolean {
     return Boolean(item.requestedTime);
 }
 
+function noticeIssuesForActiveRequest(item: InternalRequestItem) {
+    if (item.status === 'cancelled' || item.status === 'completed') return [];
+    // A date-only travel date belongs to Guatemala, not UTC midnight.
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    const today = ['year', 'month', 'day'].map(key => parts.find(part => part.type === key)?.value).join('-');
+    if (item.date && item.date.slice(0, 10) < today) return [];
+    const labels = initialNoticeIssues(item).map(noticeIssueLabel);
+    if (!labels.length && item.emailStatus === 'failed') labels.push('Estado general de correo por revisar');
+    return labels;
+}
+
 function getCriticalAlerts(item: InternalRequestItem, status: RequestStatus): string[] {
     const alerts: string[] = [];
     const requestDate = parseRequestDate(item);
@@ -448,8 +460,10 @@ function getCriticalAlerts(item: InternalRequestItem, status: RequestStatus): st
         alerts.push('Servicio confirmado con fecha vencida');
     }
 
-    if (item.emailStatus === 'failed') {
-        alerts.push('Correo al cliente falló');
+    const noticeIssues = noticeIssuesForActiveRequest(item);
+    alerts.push(...noticeIssues);
+    if (item.emailStatus === 'failed' && !noticeIssues.length) {
+        alerts.push('Fallo de correo registrado');
     }
 
     if (item.paymentStatus === 'failed') {
@@ -824,6 +838,7 @@ export default function RecepcionRequestsPage() {
             guides: filteredItems.filter((item) => item.kind === 'guide').length,
             shuttles: filteredItems.filter((item) => item.kind === 'shuttle').length,
             emailFailed: filteredItems.filter((item) => item.emailStatus === 'failed').length,
+            noticeReviewCount: filteredItems.filter((item) => noticeIssuesForActiveRequest(item).length > 0).length,
             notificationJobsPending: filteredItems.reduce(
                 (count, item) => count + item.notificationJobs.filter((job) => job.status === 'pending' || job.status === 'processing').length,
                 0
@@ -1682,7 +1697,7 @@ export default function RecepcionRequestsPage() {
                             <p className="text-[11px] uppercase tracking-wide text-rose-700 dark:text-rose-200/85">Correos</p>
                             <p className="text-xl font-semibold text-foreground">{summary.emailFailed}</p>
                         </div>
-                        <p className="mt-1 text-[11px] text-rose-700/80 dark:text-rose-100/70">Fallidos</p>
+                        <p className="mt-1 text-[11px] text-rose-700/80 dark:text-rose-100/70">Fallos registrados (incluye históricos)</p>
                     </div>
                 </div>
                 <div className="px-4 pb-4 sm:px-5">
@@ -1709,6 +1724,13 @@ export default function RecepcionRequestsPage() {
                             </button>
                         </div>
 
+                        <div data-notice-review-summary className="mt-3 rounded-xl border border-border bg-background/80 p-3">
+                            <div className="flex items-center justify-between gap-3">
+                                <p className="text-sm font-semibold">Solicitudes vigentes con avisos por revisar</p>
+                                <span className={`text-xl font-semibold tabular-nums ${summary.noticeReviewCount ? 'text-amber-700 dark:text-amber-200' : 'text-emerald-700 dark:text-emerald-200'}`}>{summary.noticeReviewCount}</span>
+                            </div>
+                            <p className="mt-1 text-xs text-muted-foreground">Cada solicitud cuenta una vez. Los avisos sin registro no prueban un fallo; un envío aceptado tampoco confirma entrega. Abre la reserva para revisar viajero y operaciones.</p>
+                        </div>
                         <div className="mt-3 grid gap-2 sm:grid-cols-4">
                             <div className="rounded-xl border border-border bg-background/70 px-3 py-2.5">
                                 <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Total</p>
@@ -1759,6 +1781,7 @@ export default function RecepcionRequestsPage() {
                     const providerEmailKey = `${item.kind}-${item.id}-provider_confirmation`;
                     const kindTheme = getKindTheme(item.kind);
                     const statusTheme = getStatusTheme(normalizedStatus);
+                    const noticeIssues = noticeIssuesForActiveRequest(item);
                     const criticalAlerts = getCriticalAlerts(item, normalizedStatus);
                     const hasCriticalAlerts = criticalAlerts.length > 0;
                     const canSendProviderConfirmation =
@@ -1779,7 +1802,8 @@ export default function RecepcionRequestsPage() {
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className={`rounded-md border px-2 py-1 text-xs ${getStatusBadgeClasses(normalizedStatus)}`}>{getStatusLabel(normalizedStatus)}</span>
                                     <span className={`rounded-md border px-2 py-1 text-xs ${getPaymentStatusClasses(item.paymentStatus)}`}>{getPaymentStatusLabel(item.paymentStatus)}</span>
-                                    {hasCriticalAlerts ? <span className="text-xs font-medium text-rose-600 dark:text-rose-300">Revisar incidencia</span> : null}
+                                    {noticeIssues.length > 0 ? <span data-notice-review-badge className="text-xs font-medium text-amber-700 dark:text-amber-200">Revisar avisos</span> : null}
+                                    {hasCriticalAlerts && !noticeIssues.length ? <span className="text-xs font-medium text-rose-600 dark:text-rose-300">Revisar incidencia</span> : null}
                                     {isLikelyTest(item) ? <span className="text-xs text-muted-foreground">Prueba</span> : null}
                                 </div>
                                 <div className="flex items-center justify-between gap-4 sm:justify-end">

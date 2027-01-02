@@ -443,7 +443,6 @@ export async function POST(request: Request) {
                 ? reservation.reservation_type
                 : 'tour';
         const emailNamespace = reservationType === 'guide' ? 'GuideEmail' : 'ReservationEmail';
-        const t = await getTranslations({ locale, namespace: emailNamespace });
         const reservationEmail =
             ('email' in reservation ? reservation.email : reservation.customer_email) || '';
         const reservationName =
@@ -477,118 +476,128 @@ export async function POST(request: Request) {
 
         if (reservationEmail) {
             emailAttempted = true;
-            const reservationTourId = 'tour_id' in reservation ? reservation.tour_id : null;
-            let resolvedTourName =
-                reservationGuideServiceName ||
-                ('tour_name' in reservation ? reservation.tour_name : reservation.tour_name) ||
-                null;
+            try {
+                const t = await getTranslations({ locale, namespace: emailNamespace });
+                const reservationTourId = 'tour_id' in reservation ? reservation.tour_id : null;
+                let resolvedTourName =
+                    reservationGuideServiceName ||
+                    ('tour_name' in reservation ? reservation.tour_name : reservation.tour_name) ||
+                    null;
 
-            const tourLookup = reservationTourId
-                ? await supabaseAdmin
-                    .schema('public')
-                    .from('tours')
-                    .select('title, meeting_point')
-                    .eq('id', reservationTourId)
-                    .maybeSingle<{ title: string | null; meeting_point: string | null }>()
-                : null;
+                const tourLookup = reservationTourId
+                    ? await supabaseAdmin
+                        .schema('public')
+                        .from('tours')
+                        .select('title, meeting_point')
+                        .eq('id', reservationTourId)
+                        .maybeSingle<{ title: string | null; meeting_point: string | null }>()
+                    : null;
 
-            if (!resolvedTourName && tourLookup?.data?.title) {
-                resolvedTourName = tourLookup.data.title;
-            }
+                if (!resolvedTourName && tourLookup?.data?.title) {
+                    resolvedTourName = tourLookup.data.title;
+                }
 
-            if (!resolvedTourName) {
-                resolvedTourName = 'Tour Nómada Fantasma';
-            }
+                if (!resolvedTourName) {
+                    resolvedTourName = 'Tour Nómada Fantasma';
+                }
 
-            const reservationGuideId = 'guide_id' in reservation ? reservation.guide_id : null;
-            const agencyEmail =
-                reservationType === 'guide'
-                    ? await getGuideProviderEmail(reservationGuideId)
-                    : await getTourAgencyEmail(reservationTourId);
-            if (!agencyEmail) {
-                logger.warn('No agency email resolved for reservation; provider email will be skipped', {
+                const reservationGuideId = 'guide_id' in reservation ? reservation.guide_id : null;
+                const agencyEmail =
+                    reservationType === 'guide'
+                        ? await getGuideProviderEmail(reservationGuideId)
+                        : await getTourAgencyEmail(reservationTourId);
+                if (!agencyEmail) {
+                    logger.warn('No agency email resolved for reservation; provider email will be skipped', {
+                        reservationId: newReservation.id,
+                        reservationType: 'reservation_type' in reservation ? reservation.reservation_type : null,
+                        tourId: reservationTourId,
+                        guideId: reservationGuideId,
+                        tourName: resolvedTourName,
+                    });
+                }
+                const emailResult = await sendTourConfirmationEmails({
+                    requestKind: reservationType === 'guide' ? 'guide' : 'tour',
+                    to: reservationEmail,
+                    agencyEmail,
                     reservationId: newReservation.id,
-                    reservationType: 'reservation_type' in reservation ? reservation.reservation_type : null,
-                    tourId: reservationTourId,
-                    guideId: reservationGuideId,
+                    customerName: reservationName,
+                    customerPhone: reservationPhone,
+                    customerNotes: reservationNotes,
                     tourName: resolvedTourName,
-                });
-            }
-            const emailResult = await sendTourConfirmationEmails({
-                requestKind: reservationType === 'guide' ? 'guide' : 'tour',
-                to: reservationEmail,
-                agencyEmail,
-                reservationId: newReservation.id,
-                customerName: reservationName,
-                customerPhone: reservationPhone,
-                customerNotes: reservationNotes,
-                tourName: resolvedTourName,
-                date: reservationDate,
-                requestedTime: reservationRequestedTime,
-                meetingPoint: tourLookup?.data?.meeting_point ?? null,
-                guests: reservationGuests,
-                totalPrice: ('total_price' in reservation ? reservation.total_price : reservation.total_price) || 0,
-                bookingOptionName: sanitizedData.booking_option_name ?? undefined,
-                locale,
-                t: t,
-            });
-            emailSent = emailResult.success;
-            const customerRecipientLabel = reservationType === 'guide' ? 'guide_customer' : 'tour_customer';
-            const customerRecipient = emailResult.recipients.find((recipient) => recipient.label === customerRecipientLabel);
-            customerEmailSent = customerRecipient ? customerRecipient.success : emailResult.success;
-            emailRecipientStatuses = emailResult.recipients.map((recipient) => ({
-                label: recipient.label,
-                status: recipient.success ? 'sent' : 'failed',
-            }));
-            if (!emailResult.success) {
-                const rawError = emailResult.error;
-                emailError =
-                    rawError instanceof Error
-                        ? rawError.message
-                        : typeof rawError === 'string'
-                          ? rawError
-                          : rawError
-                            ? JSON.stringify(rawError)
-                            : 'Unknown email error';
-                logger.warn('Email failed but reservation was saved to DB');
-            }
-
-            await recordNotificationJobsForRecipients({
-                requestKind: reservationType === 'guide' ? 'guide' : 'tour',
-                requestId: newReservation.id,
-                recipients: emailResult.recipients,
-                templateForRecipient: (recipient) =>
-                    recipient.label.endsWith('_customer') ? 'booking_received_customer' : 'booking_received_ops',
-                triggeredBy: 'system',
-                payload: {
+                    date: reservationDate,
+                    requestedTime: reservationRequestedTime,
+                    meetingPoint: tourLookup?.data?.meeting_point ?? null,
+                    guests: reservationGuests,
+                    totalPrice: ('total_price' in reservation ? reservation.total_price : reservation.total_price) || 0,
+                    bookingOptionName: sanitizedData.booking_option_name ?? undefined,
                     locale,
-                    reservation_type: reservationType,
-                },
-            });
+                    t: t,
+                });
+                emailSent = emailResult.success;
+                const customerRecipientLabel = reservationType === 'guide' ? 'guide_customer' : 'tour_customer';
+                const customerRecipient = emailResult.recipients.find((recipient) => recipient.label === customerRecipientLabel);
+                customerEmailSent = customerRecipient ? customerRecipient.success : emailResult.success;
+                emailRecipientStatuses = emailResult.recipients.map((recipient) => ({
+                    label: recipient.label,
+                    status: recipient.success ? 'sent' : 'failed',
+                }));
+                if (!emailResult.success) {
+                    const rawError = emailResult.error;
+                    emailError =
+                        rawError instanceof Error
+                            ? rawError.message
+                            : typeof rawError === 'string'
+                              ? rawError
+                              : rawError
+                                ? JSON.stringify(rawError)
+                                : 'Unknown email error';
+                    logger.warn('Email failed but reservation was saved to DB');
+                }
 
-            for (const recipient of emailResult.recipients) {
-                const recipientType =
-                    recipient.label.endsWith('_customer')
-                        ? 'customer'
-                        : recipient.label.endsWith('_admin')
-                            ? 'admin'
-                            : 'agency';
-                const errorMessage = recipient.success
-                    ? null
-                    : getErrorMessage(recipient.error, `No se pudo enviar ${recipient.label}.`);
-
-                await recordInternalNotification({
+                await recordNotificationJobsForRecipients({
                     requestKind: reservationType === 'guide' ? 'guide' : 'tour',
                     requestId: newReservation.id,
-                    recipientType,
-                    recipientEmail: recipient.to,
-                    template: recipient.label.endsWith('_customer') ? 'booking_received_customer' : 'booking_received_ops',
-                    deliveryStatus: recipient.success ? 'sent' : 'failed',
-                    subject: recipient.subject,
-                    providerMessageId: recipient.id,
-                    errorMessage,
+                    recipients: emailResult.recipients,
+                    templateForRecipient: (recipient) =>
+                        recipient.label.endsWith('_customer') ? 'booking_received_customer' : 'booking_received_ops',
                     triggeredBy: 'system',
+                    payload: {
+                        locale,
+                        reservation_type: reservationType,
+                    },
                 });
+
+                for (const recipient of emailResult.recipients) {
+                    const recipientType =
+                        recipient.label.endsWith('_customer')
+                            ? 'customer'
+                            : recipient.label.endsWith('_admin')
+                                ? 'admin'
+                                : 'agency';
+                    const errorMessage = recipient.success
+                        ? null
+                        : getErrorMessage(recipient.error, `No se pudo enviar ${recipient.label}.`);
+
+                    await recordInternalNotification({
+                        requestKind: reservationType === 'guide' ? 'guide' : 'tour',
+                        requestId: newReservation.id,
+                        recipientType,
+                        recipientEmail: recipient.to,
+                        template: recipient.label.endsWith('_customer') ? 'booking_received_customer' : 'booking_received_ops',
+                        deliveryStatus: recipient.success ? 'sent' : 'failed',
+                        subject: recipient.subject,
+                        providerMessageId: recipient.id,
+                        errorMessage,
+                        triggeredBy: 'system',
+                    });
+                }
+            } catch {
+                // Already saved. Preserve known accepted outcomes; missing
+                // recipient evidence is surfaced by the operations panel.
+                if (emailSent === null) emailSent = false;
+                if (customerEmailSent === null) customerEmailSent = false;
+                emailError ??= 'Notification outcome or trace unavailable';
+                logger.error('Reservation saved; notification outcome or trace unavailable');
             }
         }
 
