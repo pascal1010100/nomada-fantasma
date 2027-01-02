@@ -857,12 +857,33 @@ try {
           await ctx.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET","HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
           const p = await ctx.newPage();
           const prefix = "/" + locale + "/rutas-magicas/lago-atitlan";
+          const checkDestinationSeo = async (path, slug) => {
+            const canonical = "https://nomadafantasma.com" + path;
+            await p.waitForFunction(({canonical}) => document.querySelector('link[rel=canonical]')?.href === canonical && !!document.querySelector('script[data-atitlan-destination]'), {canonical});
+            assert.equal(await p.locator('link[rel=canonical]').getAttribute("href"), canonical);
+            for (const lang of ["es", "en"]) assert.equal(await p.locator('link[rel=alternate][hreflang="'+lang+'"]').getAttribute("href"), "https://nomadafantasma.com/" + lang + path.slice(3));
+            const metadata = await p.locator('meta[name=description]').getAttribute("content");
+            assert(metadata.length > 90);
+            const graph = JSON.parse(await p.locator('script[data-atitlan-destination]').textContent())["@graph"];
+            const web = graph.find(node => node["@type"] === "WebPage");
+            const dest = graph.find(node => node["@type"] === "TouristDestination");
+            const crumb = graph.find(node => node["@type"] === "BreadcrumbList");
+            assert.equal(web.url, canonical);
+            assert.equal(web.inLanguage, locale);
+            assert.equal(web.description, metadata);
+            assert.equal(web.mainEntity["@id"], dest["@id"]);
+            assert.equal(dest.containedInPlace.name, "Guatemala");
+            assert.equal(crumb.itemListElement.length, slug === "lago-atitlan" ? 2 : 3);
+            assert.equal(crumb.itemListElement.at(-1).item, canonical);
+            assert((await p.title()).includes("Nómada Fantasma"));
+          };
           for (const town of ["san-pedro","san-juan","san-marcos","santa-cruz","panajachel","santiago"]) {
             assert((await p.goto(new URL(prefix + "/" + town, base).href, {waitUntil:"domcontentloaded"}))?.ok());
             await p.waitForFunction(() => {
               const titles = document.querySelectorAll("#nf-town-title");
               return titles.length === 1 && titles[0].getClientRects().length > 0;
             });
+            await checkDestinationSeo(prefix + "/" + town, town);
             await p.getByRole("tab",{name:locale === "es" ? "Descubre" : "Discover",exact:true}).click();
             const plans = p.locator("[data-town-plan]");
             await plans.first().waitFor({state:"visible"});
@@ -879,6 +900,7 @@ try {
           }
           assert((await p.goto(new URL(prefix, base).href, {waitUntil:"domcontentloaded"}))?.ok());
           await p.locator("[data-lake-practical]").waitFor({state:"visible"});
+          await checkDestinationSeo(prefix, "lago-atitlan");
           assert.match(await p.locator("[data-lake-practical]").innerText(),/1500/);
           assert.match(await p.locator("[data-lake-practical]").innerText(),/328 m/);
           assert.equal(await p.locator("[data-lake-town-choice]").count(),6);

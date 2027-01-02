@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { localizedMetadata } from '@/app/lib/seo';
+import { atitlanSeo, destinationJsonLd } from '../../lib/atitlanSeo';
 import { cache } from 'react';
 import { getToursByPuebloFromDB } from '@/app/lib/supabase/tours';
 import { getActiveGuidesByTownSlugFromDB } from '@/app/lib/supabase/guides';
@@ -32,7 +33,8 @@ export async function generateMetadata({params}:{params:Promise<{pueblo:string;l
  const title=locale==='es'?`${name}: qué hacer y cómo llegar | Nómada Fantasma`:`${name}: things to do and travel guide | Nómada Fantasma`;
  const description=locale==='es'?`${summary}. Descubre experiencias, conexiones y consejos para visitar el Lago de Atitlán.`:`${summary}. Explore experiences, connections and travel tips for Lake Atitlán.`;
  const route=`/rutas-magicas/lago-atitlan/${slug}`;
- return localizedMetadata(locale, route, title, description, { title: `${name} | Nómada Fantasma`, description: summary, image: town.cover_image, imageAlt: name });
+ const seo = atitlanSeo(slug, locale);
+ return localizedMetadata(locale, route, seo?.title ?? title, seo?.description ?? description, { title: seo?.title ?? `${name} | Nómada Fantasma`, description: seo?.description ?? summary, image: town.cover_image, imageAlt: name });
 }
 export default async function TownPage({ params }: { params: Promise<{ pueblo: string; locale: string }> }) {
   const { pueblo, locale } = await params;
@@ -54,9 +56,11 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
     notFound();
   }
   const viewModel = buildLocalizedTownPageViewModel(town, nearbyTowns, tRoutes);
+  const jsonLd = destinationJsonLd(slug, locale);
 
   return (
     <div className="min-h-screen bg-background pb-16 text-foreground">
+      {jsonLd && <script type="application/ld+json" data-atitlan-destination dangerouslySetInnerHTML={{ __html: jsonLd }} />}
       <GhostGuidePageRegistration data={{...townGuideData(`/${locale}/rutas-magicas/lago-atitlan/${slug}`, viewModel.localizedTitle, slug, viewModel.localizedTransportSchedule), facts:townGuideFacts(viewModel.localizedTransportSchedule,viewModel.localizedActivities),recommendations:townGuideRecommendations(viewModel.nearbyTowns,locale)}} />
       <section aria-labelledby="nf-town-title" className="relative isolate flex min-h-[440px] overflow-hidden bg-[#101923] text-white sm:min-h-[600px]">
         <Image src={town.cover_image?.trim() || "/images/placeholder.svg"} alt="" fill priority sizes="100vw" className="object-cover object-center" />
