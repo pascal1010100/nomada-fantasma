@@ -913,6 +913,66 @@ try {
     }
   }
 
+  // Ambient greeting repeats during idle time without growing or moving the launcher.
+  for (const [locale, width, theme] of [["es", 390, "dark"], ["en", 320, "light"]]) {
+    await check(`ghost ambient repeat ${locale} ${width} ${theme}`, async () => {
+      const ctx = await browser.newContext({ viewport: { width, height: 812 }, colorScheme: theme, reducedMotion: "no-preference", hasTouch: true, isMobile: true });
+      try {
+        await ctx.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
+        await ctx.addInitScript(t => { localStorage.setItem("nf-theme", t); sessionStorage.setItem("nf-ghost-greeting-seen-v1", "1"); }, theme);
+        const p = await ctx.newPage();
+        await p.goto(new URL("/" + locale + "/shuttles", base).href, { waitUntil: "domcontentloaded" });
+        const trigger = p.locator("[data-ghost-guide-trigger]");
+        await trigger.waitFor();
+        await p.waitForFunction(() => document.querySelector("[data-ghost-guide-trigger] svg")?.getAnimations().some(a => a.animationName?.includes("ghost-breath")));
+        const consent = p.locator('aside[aria-label="Preferencias de medición"],aside[aria-label="Analytics preferences"]');
+        if (await consent.isVisible()) {
+          const deny = consent.getByRole("button", { name: /rechazar|reject|decline|no gracias|no thanks|necesarias|necessary|sin medir|without/i }).first();
+          await deny.click();
+          await consent.waitFor({ state: "hidden" });
+        }
+        const greeting = p.locator("[data-ghost-guide-greeting]");
+        await greeting.waitFor({ state: "visible", timeout: 8000 });
+        assert.equal(await greeting.textContent(), "Boo!");
+        assert.equal(await greeting.evaluate(el => getComputedStyle(el).pointerEvents), "none");
+        await greeting.waitFor({ state: "hidden", timeout: 5000 });
+        await greeting.waitFor({ state: "visible", timeout: 45000 });
+        assert.equal(await greeting.textContent(), "Boo!");
+        await greeting.waitFor({ state: "hidden", timeout: 5000 });
+
+        const poses = await trigger.evaluate(el => {
+          const pose = time => {
+            for (const animation of el.getAnimations({ subtree: true })) {
+              if (!animation.animationName?.includes("ghost-")) continue;
+              animation.pause();
+              animation.currentTime = time;
+            }
+            const r = el.getBoundingClientRect(), svg = el.querySelector("svg").getBoundingClientRect(), mist = el.querySelector("[data-ghost-mist]");
+            return { x:r.x, y:r.y, width:r.width, height:r.height, mark:svg.width, mist:Number(getComputedStyle(mist).opacity), mistWidth:mist.getBoundingClientRect().width };
+          };
+          return [pose(0), pose(2400)];
+        });
+        const [rest, peak] = poses;
+        assert.equal(rest.width, 56); assert.equal(rest.height, 56);
+        assert.equal(peak.width, rest.width); assert.equal(peak.height, rest.height);
+        assert.equal(peak.x, rest.x); assert.equal(peak.y, rest.y);
+        assert(peak.mark > 27 && peak.mark < 28 && rest.mark === 24, "Breath must be perceptible");
+        assert(rest.mist >= 0.39 && peak.mist >= 0.9 && peak.mistWidth > 80, "Mist must be visible around the launcher");
+        await p.screenshot({ path: join(output, `ghost-ambient-${locale}-${width}.png`) });
+        await trigger.click();
+        await p.locator("#quick-contact-panel").waitFor({ state: "visible" });
+        // Verify silence through the full cooldown in the live browser.
+        await p.waitForTimeout(41000);
+        assert.equal(await greeting.count(), 0, "Do not greet over open guide");
+        assert.equal(await trigger.locator("[data-ghost-mist]").evaluate(el => getComputedStyle(el).animationName), "none");
+        await p.keyboard.press("Escape");
+        await p.locator("#quick-contact-panel").waitFor({ state: "hidden", timeout: 5000 });
+        await trigger.evaluate(el => el.blur());
+        await greeting.waitFor({ state: "visible", timeout: 8000 });
+      } finally { await ctx.close(); }
+    });
+  }
+
   // Diagnostic lab measurements, not real-user Core Web Vitals or Lighthouse scores.
   const measurements = [];
   for (const [device, width, cpuRate, latency, download, upload] of [

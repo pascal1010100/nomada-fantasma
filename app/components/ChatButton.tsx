@@ -34,7 +34,9 @@ type DetailAction = { label:string; title:string; contextLabel:string } & (
 const subscribeHydration = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
-const NUDGE_KEY = "nf-ghost-greeting-seen-v1";
+const BOO_IDLE_MS = 2500;
+const BOO_REPEAT_MS = 40000;
+const BOO_VISIBLE_MS = 1800;
 // Spring feedback acts on the 24px mark only. Pointer motion never uses it.
 const markFeedback = {
   rest: { scale: 1, y: 0, transition: { type: 'spring', stiffness: 540, damping: 34, mass: 0.62 } },
@@ -140,9 +142,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const dragRef = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
   const previousPosition = useRef(position);
-  const greeted = useRef(false);
-  const greetingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const greetingHideRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const nextBooAt = useRef(0);
   const open = openedPath === pathname;
   const point = layout ? pointFromPosition(position, layout.bounds) : null;
   const anchor=layout?.anchor;
@@ -152,13 +152,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
   const greetingPlacement = point && layout ? guideNudgePlacement(point, layout.bounds) : null;
   const panelMounted=open&&placement!==null;
 
-  const dismissGreeting = () => {
-    greeted.current = true;
-    setGreeting(false);
-    if (greetingTimerRef.current) clearTimeout(greetingTimerRef.current);
-    if (greetingHideRef.current) clearTimeout(greetingHideRef.current);
-    try { sessionStorage.setItem(NUDGE_KEY, "1"); } catch { /* session preference only */ }
-  };
+  const dismissGreeting = () => setGreeting(false);
 
   // The translation is relative to the measured CSS fixed anchor, not the
   // visual viewport default. During a resize/capture keep the intended pointer
@@ -243,53 +237,69 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     };
   }, [mounted, reduce]);
 
+  // Ambient greeting, not a notification. Keep the cooldown across route
+  // changes, and wait for a calm moment after a scroll, tap or form interaction.
   useEffect(() => {
-    if (!mounted || reduce || greeted.current || pathname.endsWith('/mapa')) return;
-    try { if (sessionStorage.getItem(NUDGE_KEY) === "1") return; } catch { /* private browsing */ }
-    const hide = () => {
-      greeted.current = true;
+    if (!mounted || reduce || open || dragging || pressed || pathname.endsWith('/mapa')) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let hideTimer: ReturnType<typeof setTimeout> | undefined;
+    let idleAt = Date.now() + BOO_IDLE_MS;
+    const consentPresent = () => !!document.querySelector(CONSENT_SELECTOR);
+    const blocked = () => {
+      const focused = document.activeElement;
+      return consentPresent() || !!document.querySelector('[aria-modal="true"]') ||
+        !!focused?.matches('input,textarea,select,[contenteditable="true"]') ||
+        !!btnRef.current?.matches(':focus-visible') || btnRef.current?.dataset.ghostPaused === 'true';
+    };
+    const cancel = () => {
+      clearTimeout(timer);
+      clearTimeout(hideTimer);
       setGreeting(false);
-      if (greetingTimerRef.current) clearTimeout(greetingTimerRef.current);
-      if (greetingHideRef.current) clearTimeout(greetingHideRef.current);
-      try { sessionStorage.setItem(NUDGE_KEY, "1"); } catch { /* session preference only */ }
     };
     const schedule = () => {
-      if (greeted.current || document.querySelector(CONSENT_SELECTOR)) return;
-      if (greetingTimerRef.current) clearTimeout(greetingTimerRef.current);
-      greetingTimerRef.current = setTimeout(() => {
-        const focused = document.activeElement;
-        if (document.querySelector(CONSENT_SELECTOR)) return;
-        if (document.querySelector('[aria-modal="true"]') || focused?.matches('input,textarea,select,[contenteditable="true"]')) {
-          hide();
+      clearTimeout(timer);
+      if (document.visibilityState !== 'visible' || consentPresent()) return;
+      timer = setTimeout(() => {
+        if (document.visibilityState !== 'visible') return;
+        if (blocked()) {
+          idleAt = Date.now() + BOO_IDLE_MS;
+          schedule();
           return;
         }
-        greeted.current = true;
-        try { sessionStorage.setItem(NUDGE_KEY, "1"); } catch { /* session preference only */ }
+        nextBooAt.current = Date.now() + BOO_REPEAT_MS;
         setGreeting(true);
-        greetingHideRef.current = setTimeout(() => setGreeting(false), 4200);
-      }, 2200);
+        hideTimer = setTimeout(() => setGreeting(false), BOO_VISIBLE_MS);
+        schedule();
+      }, Math.max(0, idleAt - Date.now(), nextBooAt.current - Date.now()));
     };
-    const dismissOnInteraction = (event: Event) => {
+    const postpone = () => {
+      cancel();
+      idleAt = Date.now() + BOO_IDLE_MS;
+      schedule();
+    };
+    const onInteraction = (event: Event) => {
       if (event.target instanceof Element && event.target.closest(CONSENT_SELECTOR)) return;
-      hide();
+      postpone();
     };
-    schedule();
+    // Only observe consent removal; don't restart for unrelated DOM updates.
     const observer = new MutationObserver(records => {
-      if (records.some(record => [...record.removedNodes].some(node => node instanceof HTMLElement && (node.matches(CONSENT_SELECTOR) || node.querySelector(CONSENT_SELECTOR))))) schedule();
+      if (records.some(record => [...record.removedNodes].some(node => node instanceof HTMLElement && (node.matches(CONSENT_SELECTOR) || node.querySelector(CONSENT_SELECTOR))))) postpone();
     });
     observer.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener("scroll", hide, { passive: true, once: true });
-    document.addEventListener("pointerdown", dismissOnInteraction, { passive: true });
-    document.addEventListener("focusin", dismissOnInteraction);
+    window.addEventListener("scroll", postpone, { passive: true, capture: true });
+    document.addEventListener("pointerdown", onInteraction, { passive: true });
+    document.addEventListener("focusin", onInteraction);
+    document.addEventListener("visibilitychange", postpone);
+    schedule();
     return () => {
       observer.disconnect();
-      if (greetingTimerRef.current) clearTimeout(greetingTimerRef.current);
-      if (greetingHideRef.current) clearTimeout(greetingHideRef.current);
-      window.removeEventListener("scroll", hide);
-      document.removeEventListener("pointerdown", dismissOnInteraction);
-      document.removeEventListener("focusin", dismissOnInteraction);
+      cancel();
+      window.removeEventListener("scroll", postpone, true);
+      document.removeEventListener("pointerdown", onInteraction);
+      document.removeEventListener("focusin", onInteraction);
+      document.removeEventListener("visibilitychange", postpone);
     };
-  }, [mounted, reduce, pathname]);
+  }, [mounted, reduce, pathname, open, dragging, pressed]);
 
   useEffect(() => {
     if (!open) return;
@@ -445,6 +455,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
           }}
       >
         <span aria-hidden="true" data-ghost-inner-ring className="pointer-events-none absolute inset-1 rounded-full border border-primary/15" />
+        <span aria-hidden="true" className={styles.mist} data-ghost-mist />
         <span aria-hidden="true" className={styles.haze} data-ghost-haze />
         <span aria-hidden="true" className={styles.response} data-ghost-response />
         <motion.span aria-hidden="true" data-ghost-mark-feedback initial={false}
@@ -453,22 +464,16 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
           {variant === "ship" ? <Ship aria-hidden="true" className={`relative h-6 w-6 ${styles.mark}`} strokeWidth={1.8} /> : <Ghost aria-hidden="true" className={`relative h-6 w-6 ${styles.mark}`} strokeWidth={1.8} />}
         </motion.span>
       </motion.button>
-      <AnimatePresence>
-        {greeting && !open && !dragging && !reduce && greetingPlacement && (
-          <motion.div
-            data-ghost-guide-greeting
-            aria-hidden="true"
-            style={greetingPlacement}
-            initial={{ opacity: 0, y: 4, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 3 }}
-            transition={{ duration: 0.22, ease: "easeOut" }}
-            className="pointer-events-none fixed z-30 rounded-xl border border-primary/35 bg-card px-3 py-2 text-sm font-medium leading-tight text-foreground shadow-[0_8px_20px_-8px_rgba(0,0,0,0.34)]"
-          >
-            {t("guide.greeting")}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {greeting && !open && !dragging && !pressed && !reduce && !pathname.endsWith("/mapa") && greetingPlacement && (
+        <div
+          data-ghost-guide-greeting
+          aria-hidden="true"
+          style={greetingPlacement}
+          className={`pointer-events-none fixed z-30 rounded-2xl border border-primary/60 bg-card px-2 py-2 text-center text-sm font-bold leading-tight text-foreground shadow-[0_8px_20px_-8px_rgba(0,0,0,0.34)] ${styles.greeting}`}
+        >
+          {t("guide.greeting")}
+        </div>
+      )}
       <AnimatePresence onExitComplete={()=>{
         const pending=pendingBooking.current;
         pendingBooking.current=null;

@@ -1352,7 +1352,7 @@
     },
     "Chat": {
         "guide": {
-            "greeting": "Boo! Need a hand?",
+            "greeting": "Boo!",
             "title": "Your travel companion",
             "menuLabel": "Nomada Fantasma quick guide",
             "close": "Close guide",

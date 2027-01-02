@@ -14,7 +14,7 @@ try{
   for(const theme of ['dark','light']){
    const context=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,reducedMotion:'no-preference',colorScheme:theme});
    try{
-    await context.addInitScript(t=>{localStorage.setItem('nf-theme',t);sessionStorage.setItem('nf-ghost-greeting-seen-v1','1');},theme);
+    await context.addInitScript(t=>{localStorage.setItem('nf-theme',t);},theme);
     await context.route('**/*',r=>new URL(r.request().url()).origin===base.origin&&['GET','HEAD'].includes(r.request().method())?r.continue():r.abort());
     const page=await context.newPage();await page.goto(new URL('/es/shuttles',base).href,{waitUntil:'domcontentloaded'});
     const trigger=page.locator('[data-ghost-guide-trigger]');await trigger.waitFor();
@@ -23,13 +23,13 @@ try{
       for(const a of el.getAnimations({subtree:true})){if(!a.animationName?.includes('ghost-'))continue;a.pause();a.currentTime=ms;}
       const s=el.querySelector('svg'),h=el.querySelector('[data-ghost-haze]');
       const b=el.getBoundingClientRect(),sb=s.getBoundingClientRect();
-      return {x:b.x,y:b.y,w:b.width,h:b.height,svgW:sb.width,svgH:sb.height,svgTransform:getComputedStyle(s).transform,hazeOpacity:Number(getComputedStyle(h).opacity)};
+      return {x:b.x,y:b.y,w:b.width,h:b.height,svgW:sb.width,svgH:sb.height,svgTransform:getComputedStyle(s).transform,hazeOpacity:Number(getComputedStyle(h).opacity),mistOpacity:Number(getComputedStyle(el.querySelector('[data-ghost-mist]')).opacity)};
     },ms);
     const rest=await pose(0);await page.screenshot({path:`${output}/${width}-${theme}-rest.png`});
-    const peak=await pose(4680);await page.screenshot({path:`${output}/${width}-${theme}-peak.png`});
-    assert.equal(rest.w,56);assert.equal(rest.h,56);assert.equal(rest.svgW,24);assert.equal(rest.svgH,24);assert.equal(rest.hazeOpacity,0);
+    const peak=await pose(2400);await page.screenshot({path:`${output}/${width}-${theme}-peak.png`});
+    assert.equal(rest.w,56);assert.equal(rest.h,56);assert.equal(rest.svgW,24);assert.equal(rest.svgH,24);assert.equal(rest.hazeOpacity,.12);assert.equal(rest.mistOpacity,.4);
     assert.equal(peak.w,rest.w);assert.equal(peak.h,rest.h);assert.equal(peak.x,rest.x);assert.equal(peak.y,rest.y);
-    assert(peak.svgW>24.5&&peak.svgW<26,'Breath must be subtle');assert(peak.hazeOpacity>0&&peak.hazeOpacity<.8);
+    assert(peak.svgW>27&&peak.svgW<28,'Visible breath, without moving the button');assert(peak.hazeOpacity>0&&peak.hazeOpacity<.8);assert(peak.mistOpacity>=.9&&peak.mistOpacity<=1);
     if (width === 390 && theme === 'dark') {
       await trigger.evaluate(el=>el.getAnimations({subtree:true}).forEach(a=>a.play()));
       const cdp=await context.newCDPSession(page);
@@ -60,5 +60,5 @@ try{
   }
  }
  const reduced=await browser.newContext({viewport:{width:390,height:812},reducedMotion:'reduce'});
- try{await reduced.route('**/*',r=>new URL(r.request().url()).origin===base.origin&&['GET','HEAD'].includes(r.request().method())?r.continue():r.abort());const page=await reduced.newPage();await page.goto(new URL('/es',base).href,{waitUntil:'domcontentloaded'});const trigger=page.locator('[data-ghost-guide-trigger]');await trigger.waitFor();assert.equal(await trigger.locator('svg').evaluate(el=>getComputedStyle(el).animationName),'none');assert.equal(await trigger.locator('[data-ghost-haze]').evaluate(el=>getComputedStyle(el).opacity),'0');await page.waitForTimeout(2500);assert.equal(await page.locator('[data-ghost-guide-greeting]').count(),0);console.log('PASS reduced motion');}finally{await reduced.close();}
+ try{await reduced.route('**/*',r=>new URL(r.request().url()).origin===base.origin&&['GET','HEAD'].includes(r.request().method())?r.continue():r.abort());const page=await reduced.newPage();await page.goto(new URL('/es',base).href,{waitUntil:'domcontentloaded'});const trigger=page.locator('[data-ghost-guide-trigger]');await trigger.waitFor();assert.equal(await trigger.locator('svg').evaluate(el=>getComputedStyle(el).animationName),'none');assert.equal(await trigger.locator('[data-ghost-haze]').evaluate(el=>getComputedStyle(el).opacity),'0');assert.equal(await trigger.locator('[data-ghost-mist]').evaluate(el=>getComputedStyle(el).opacity),'0');await page.waitForTimeout(2500);assert.equal(await page.locator('[data-ghost-guide-greeting]').count(),0);console.log('PASS reduced motion');}finally{await reduced.close();}
 }finally{await browser.close();}

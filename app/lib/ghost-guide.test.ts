@@ -27,8 +27,9 @@ describe('Ghost guide position', () => {
       expect(nudge.left).toBeGreaterThanOrEqual(bounds.left);
       expect(nudge.left+nudge.width).toBeLessThanOrEqual(bounds.right);
       expect(nudge.top).toBeGreaterThanOrEqual(bounds.top);
-      expect(nudge.top+48).toBeLessThanOrEqual(bounds.bottom);
-      expect(nudge.left+nudge.width<=point.left || nudge.left>=point.left+56 || nudge.top+48<=point.top || nudge.top>=point.top+56).toBe(true);
+      expect(nudge.width).toBeLessThanOrEqual(68);
+      expect(nudge.top+38).toBeLessThanOrEqual(bounds.bottom);
+      expect(nudge.left+nudge.width<=point.left || nudge.left>=point.left+56 || nudge.top+38<=point.top || nudge.top>=point.top+56).toBe(true);
     }
   });
   it('separates tap and drag', () => {
