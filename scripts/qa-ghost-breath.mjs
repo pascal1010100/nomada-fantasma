@@ -14,7 +14,7 @@ try{
   for(const theme of ['dark','light']){
    const context=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,reducedMotion:'no-preference',colorScheme:theme});
    try{
-    await context.addInitScript(t=>{localStorage.setItem('nf-theme',t);sessionStorage.setItem('nf-ghost-greeting-seen-v1','1');},theme);
+    await context.addInitScript(t=>{localStorage.setItem('nf-theme',t);},theme);
     await context.route('**/*',r=>new URL(r.request().url()).origin===base.origin&&['GET','HEAD'].includes(r.request().method())?r.continue():r.abort());
     const page=await context.newPage();await page.goto(new URL('/es/shuttles',base).href,{waitUntil:'domcontentloaded'});
     const trigger=page.locator('[data-ghost-guide-trigger]');await trigger.waitFor();
@@ -26,10 +26,10 @@ try{
       return {x:b.x,y:b.y,w:b.width,h:b.height,svgW:sb.width,svgH:sb.height,svgTransform:getComputedStyle(s).transform,hazeOpacity:Number(getComputedStyle(h).opacity),mistOpacity:Number(getComputedStyle(el.querySelector('[data-ghost-mist]')).opacity)};
     },ms);
     const rest=await pose(0);await page.screenshot({path:`${output}/${width}-${theme}-rest.png`});
-    const peak=await pose(3120);await page.screenshot({path:`${output}/${width}-${theme}-peak.png`});
-    assert.equal(rest.w,56);assert.equal(rest.h,56);assert.equal(rest.svgW,24);assert.equal(rest.svgH,24);assert.equal(rest.hazeOpacity,0);assert.equal(rest.mistOpacity,0);
+    const peak=await pose(2400);await page.screenshot({path:`${output}/${width}-${theme}-peak.png`});
+    assert.equal(rest.w,56);assert.equal(rest.h,56);assert.equal(rest.svgW,24);assert.equal(rest.svgH,24);assert.equal(rest.hazeOpacity,.12);assert.equal(rest.mistOpacity,.4);
     assert.equal(peak.w,rest.w);assert.equal(peak.h,rest.h);assert.equal(peak.x,rest.x);assert.equal(peak.y,rest.y);
-    assert(peak.svgW>24.5&&peak.svgW<26,'Breath must be subtle');assert(peak.hazeOpacity>0&&peak.hazeOpacity<.8);assert(peak.mistOpacity>0&&peak.mistOpacity<.8);
+    assert(peak.svgW>27&&peak.svgW<28,'Visible breath, without moving the button');assert(peak.hazeOpacity>0&&peak.hazeOpacity<.8);assert(peak.mistOpacity>=.9&&peak.mistOpacity<=1);
     if (width === 390 && theme === 'dark') {
       await trigger.evaluate(el=>el.getAnimations({subtree:true}).forEach(a=>a.play()));
       const cdp=await context.newCDPSession(page);

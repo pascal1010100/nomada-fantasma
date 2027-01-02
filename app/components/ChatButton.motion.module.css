@@ -17,39 +17,35 @@
 .mist {
   position: absolute;
   z-index: -1;
-  inset: -9px;
+  inset: -16px;
   pointer-events: none;
   border-radius: 50%;
   opacity: 0;
-  background: radial-gradient(ellipse at 35% 60%, transparent 32%, rgba(41, 223, 255, .24) 53%, transparent 74%), radial-gradient(ellipse at 70% 35%, transparent 42%, rgba(41, 223, 255, .20) 56%, transparent 73%);
-  filter: blur(3px);
+  background: radial-gradient(ellipse at 32% 63%, transparent 32%, rgba(41, 223, 255, .60) 48%, rgba(41, 223, 255, .23) 62%, transparent 78%), radial-gradient(ellipse at 72% 32%, transparent 36%, rgba(41, 223, 255, .50) 53%, rgba(16, 169, 199, .17) 66%, transparent 81%);
+  filter: blur(4px);
 }
-.launcher[data-ghost-surface='closed'][data-ghost-idle='true'] .mist {
-  animation: ghost-mist 6s ease-in-out infinite;
+.launcher:where([data-ghost-surface='closed'])[data-ghost-idle='true'] .mist {
+  animation: ghost-mist 4.8s ease-in-out infinite;
 }
 @keyframes ghost-mist {
-  0%, 28%, 74%, 100% { opacity: 0; transform: scale(.96); }
-  45% { opacity: .48; }
-  52% { opacity: .75; transform: scale(1.05); }
-  65% { opacity: .25; }
+  0%, 100% { opacity: .40; transform: scale(.94) rotate(-3deg); }
+  50% { opacity: .95; transform: scale(1.08) rotate(4deg); }
 }
 .launcher[data-ghost-idle='true'] .mark {
-  animation: ghost-breath 6s ease-in-out infinite;
+  animation: ghost-breath 4.8s ease-in-out infinite;
 }
 .launcher[data-ghost-idle='true'] .haze {
-  animation: ghost-haze 6s ease-in-out infinite;
+  animation: ghost-haze 4.8s ease-in-out infinite;
 }
 
-/* Brief active phase surrounded by deliberate stillness. */
+/* Continuous, slow breath inside the original fixed hitbox. */
 @keyframes ghost-breath {
-  0%, 28%, 74%, 100% { transform: none; }
-  43% { transform: translateY(-.55px) scale(1.035); }
-  52% { transform: translateY(-1px) scale(1.065); }
-  63% { transform: translateY(-.35px) scale(1.025); }
+  0%, 100% { transform: none; }
+  50% { transform: translateY(-2px) scale(1.15); }
 }
 @keyframes ghost-haze {
-  0%, 28%, 74%, 100% { opacity: 0; transform: scale(.92); }
-  52% { opacity: .7; transform: scale(1.05); }
+  0%, 100% { opacity: .12; transform: scale(.92); }
+  50% { opacity: .7; transform: scale(1.08); }
 }
 
 .launcher:is(:focus-visible, :active) .mark,
