@@ -7,7 +7,7 @@
         "description": "A unique experience at Lake Atitlán"
     },
     "Navigation": {
-        "brandName": "Nomada Fantasma",
+        "brandName": "Nómada Fantasma",
         "home": "Home",
         "map": "Map",
         "routes": "Magic Routes",
@@ -24,10 +24,10 @@
     },
     "Hero": {
         "badge": "TRAVEL AT YOUR OWN PACE",
-        "title1": "Nomad",
-        "title2": "Ghost",
+        "title1": "Nómada",
+        "title2": "Fantasma",
         "invitation": "Guatemala awaits.",
-        "description": "Discover extraordinary places, enjoy local experiences, and find your next destination.",
+        "description": "Discover Guatemala through local experiences and shuttle travel.",
         "magicalRoutes": "Magical Routes",
         "shuttles": "Shuttles & Transport",
         "stats": {
@@ -323,7 +323,7 @@
         "infoScheduleWeek": "Monday to Friday: 9:00 - 18:00",
         "infoScheduleSat": "Saturday: 10:00 - 14:00",
         "infoSocial": "Follow us on social media",
-        "footerCopyright": "© {year} Nomada Fantasma — Made with 💙 from Guatemala.",
+        "footerCopyright": "© {year} Nómada Fantasma — Made with 💙 from Guatemala.",
         "footerPrivacy": "Privacy Policy",
         "footerTerms": "Terms of Use"
     },
@@ -1354,7 +1354,7 @@
         "guide": {
             "greeting": "Boo! Need a hand?",
             "title": "Your travel companion",
-            "menuLabel": "Nomada Fantasma quick guide",
+            "menuLabel": "Nómada Fantasma quick guide",
             "close": "Close guide",
             "triggerTitle": "Your Ghost guide · drag to move",
             "positionHelp": "Use the arrow keys to move the button, Home to reset its position, or press Enter to open the guide.",
@@ -1724,7 +1724,7 @@
         "actionMap": "View map",
         "actionExperiences": "View experiences",
         "guidesTitle": "Independent Local Guides",
-        "guidesSubtitle": "Reserve personalized outings with verified local guides and let Nomada Fantasma coordinate the next steps with you.",
+        "guidesSubtitle": "Reserve personalized outings with verified local guides and let Nómada Fantasma coordinate the next steps with you.",
         "guideBio": "Local guide expert in the region.",
         "activitiesTitle": "Popular Activities",
         "highlightsTitle": "Town highlights",
@@ -1841,7 +1841,7 @@
         "connectivityValue": "Excellent WiFi in most towns"
     },
     "Footer": {
-        "rights": "© {year} Nomada Fantasma",
+        "rights": "© {year} Nómada Fantasma",
         "remote": "Remote · GT",
         "contact": "Contact page"
     },
