@@ -925,7 +925,7 @@ try {
         await p.goto(new URL("/" + locale + "/shuttles", base).href, { waitUntil: "domcontentloaded" });
         const trigger = p.locator("[data-ghost-guide-trigger]");
         await trigger.waitFor();
-        await p.waitForFunction(() => document.querySelector("[data-ghost-guide-trigger] svg")?.getAnimations().some(a => a.animationName === "ghost-breath"));
+        await p.waitForFunction(() => document.querySelector("[data-ghost-guide-trigger] svg")?.getAnimations().some(a => a.animationName?.includes("ghost-breath")));
         const consent = p.locator('aside[aria-label="Preferencias de medición"],aside[aria-label="Analytics preferences"]');
         if (await consent.isVisible()) {
           const deny = consent.getByRole("button", { name: /rechazar|reject|decline|no gracias|no thanks|necesarias|necessary|sin medir|without/i }).first();
@@ -948,7 +948,7 @@ try {
         const poses = await trigger.evaluate(el => {
           const pose = time => {
             for (const animation of el.getAnimations({ subtree: true })) {
-              if (!animation.animationName?.startsWith("ghost-")) continue;
+              if (!animation.animationName?.includes("ghost-")) continue;
               animation.pause();
               animation.currentTime = time;
             }
