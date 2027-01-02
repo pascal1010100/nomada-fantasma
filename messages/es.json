@@ -502,8 +502,8 @@
         "routes": {
             "lago-atitlan": {
                 "title": "Lago de Atitlán",
-                "summary": "Un paraíso rodeado de volcanes en Guatemala",
-                "fullDescription": "El Lago de Atitlán es uno de los destinos más impresionantes de Centroamérica, rodeado de volcanes y pueblos mayas llenos de color y tradición.",
+                "summary": "Volcanes, pueblos y viajes a tu ritmo",
+                "fullDescription": "El lago reúne comunidades mayas, paisajes volcánicos y experiencias distintas en cada pueblo. Combina cultura, naturaleza y descanso según tu tiempo. Antes de salir, verifica tus conexiones y las condiciones locales.",
                 "vibe": "Paraíso Volcánico",
                 "highlights": [
                     "Vistas panorámicas del lago y volcanes",
@@ -538,21 +538,21 @@
             "san-marcos": {
                 "title": "San Marcos La Laguna",
                 "summary": "Bienestar, naturaleza y lago tranquilo",
-                "fullDescription": "San Marcos es el pueblo más enfocado en bienestar del lago: yoga, meditación, cacao, terapias y cafés tranquilos cerca del muelle. También funciona para nadar, caminar y descansar, especialmente en Cerro Tzankujil. Es mejor para viajeros que buscan calma y naturaleza, no vida nocturna.",
+                "fullDescription": "San Marcos combina bienestar, cafés tranquilos y naturaleza junto al lago. Cerro Tzankujil ofrece vistas; verifica acceso y condiciones del agua. Tzununá es una comunidad vecina de Santa Cruz La Laguna.",
                 "vibe": "Yoga & Místico",
                 "highlights": [
-                    "Cerro Tzankujil: natación, rocas y vistas al lago",
+                    "Cerro Tzankujil: vistas, acceso por confirmar",
                     "Bienestar: yoga, meditación y ceremonias de cacao",
                     "Ambiente: noches tranquilas y energía de retiro",
                     "Movimiento: pueblo compacto y fácil de caminar",
-                    "Ideal para: bajar el ritmo, nadar y hacer day retreats"
+                    "Ideal para: bajar el ritmo y explorar la naturaleza"
                 ],
                 "activities": [
                     "Tomar una clase de yoga con vista al lago",
-                    "Nadar o saltar al agua en Cerro Tzankujil",
+                    "Visitar Cerro Tzankujil si el acceso está habilitado",
                     "Unirse a una meditación o ceremonia de cacao",
                     "Caminar por senderos tranquilos cerca del pueblo",
-                    "Hacer kayak temprano o al atardecer",
+                    "Consultar actividades acuáticas si las condiciones lo permiten",
                     "Visitar cafés vegetarianos y espacios de bienestar",
                     "Tomar un tuk-tuk o caminar hacia Tzununá",
                     "Reservar Indian Nose con guía local si buscas amanecer"
@@ -582,38 +582,27 @@
                 ],
                 "services": {
                     "atms": [
-                        "Cajeros limitados",
-                        "Retirar efectivo antes en San Pedro o Panajachel",
-                        "Llevar efectivo recomendado"
+                        "Cajero (referencia cartográfica; confirma disponibilidad)"
                     ],
                     "essentials": [
-                        "Farmacia: Farmacia San Marcos",
-                        "Tiendas de productos naturales",
-                        "Cafeterías con opciones veganas",
-                        "Centros de yoga y bienestar",
-                        "Oficina de turismo local"
+                        "Comercios y servicios locales: consulta disponibilidad",
+                        "Organiza efectivo y provisiones antes de salir"
                     ]
                 }
             },
             "san-pedro": {
                 "title": "San Pedro La Laguna",
                 "summary": "Volcán, cafés y vida local",
-                "fullDescription": "San Pedro es una base práctica para explorar Atitlán: volcán, lanchas, español, café local y comida cerca de los muelles. El pueblo combina vida local tz'utujil en la parte alta con una zona más viajera junto al lago. En la tarde, La Finca y Playa La Finca son una buena opción si buscas un lado más tranquilo.",
+                "fullDescription": "San Pedro conecta vida local tz’utujil, café, lanchas y aventura. La parte alta tiene vida de mercado y la orilla facilita las conexiones.",
                 "vibe": "Fiesta & Aventura",
                 "highlights": [
-                    "Volcán San Pedro: mejor temprano y con guía local",
-                    "La Finca y Playa La Finca para un lado más tranquilo del lago",
-                    "Dos muelles: principal para Panajachel y secundario para Santiago",
-                    "Comida: Pita Sabij, Al Tempo y cafés cerca de los muelles",
-                    "Zona local: mercado, tiendas y servicios en la parte alta"
+                    "Volcán San Pedro: consulta acceso y guía local",
+                    "Dos muelles: Panajachel y Santiago",
+                    "Café y vida local en la parte alta"
                 ],
                 "activities": [
                     "Subir el Volcán San Pedro con guía local",
-                    "Caminar o ir en tuk-tuk hacia La Finca y Playa La Finca",
                     "Kayak temprano o paseo corto en lancha",
-                    "Comer en Pita Sabij o probar pan y pizza en Al Tempo",
-                    "Tomar café local en Cafe Las Cristalinas o Cafe Atitlan",
-                    "Salir de noche por Bar Sublime",
                     "Estudiar español en escuelas locales",
                     "Visitar el mercado y la parte alta del pueblo",
                     "Conectar con San Juan, Santiago y Panajachel desde el muelle correcto"
@@ -623,13 +612,13 @@
                 },
                 "transportSchedule": [
                     {
-                        "route": "Lanchas a Panajachel",
+                        "route": "Muelle hacia Panajachel",
                         "times": [
                             "Confirma el muelle, la tarifa y la última salida antes de viajar."
                         ]
                     },
                     {
-                        "route": "Lanchas a Santiago",
+                        "route": "Muelle hacia Santiago: confirma si hay salida directa",
                         "times": [
                             "Consulta si hay servicio directo o si necesitas una conexión."
                         ]
@@ -649,23 +638,18 @@
                 ],
                 "services": {
                     "atms": [
-                        "Banrural",
-                        "ATM 5B",
-                        "Llevar efectivo recomendado"
+                        "5B / Banrural (referencias)"
                     ],
                     "essentials": [
-                        "Farmacias disponibles alrededor del centro",
-                        "Lavanderías locales cerca del área turística",
-                        "Tiendas básicas y pequeños supermercados",
-                        "Centro de salud local para atención médica básica",
-                        "Llevar efectivo, especialmente para lanchas, tuk-tuks y tiendas pequeñas"
+                        "Comercios y servicios locales: consulta disponibilidad",
+                        "Organiza efectivo y provisiones antes de salir"
                     ]
                 }
             },
             "san-juan": {
                 "title": "San Juan La Laguna",
                 "summary": "Textiles, murales y turismo comunitario",
-                "fullDescription": "San Juan es uno de los pueblos más organizados para turismo cultural en Atitlán. Es conocido por sus cooperativas de tejido con tintes naturales, murales, galerías, café local y calles limpias para caminar con calma. Funciona muy bien como visita de medio día desde San Pedro o como parada tranquila para comprar artesanía con más contexto.",
+                "fullDescription": "San Juan destaca por textiles con tintes naturales, murales, galerías y café. Es una visita ideal para apoyar talleres locales y descubrir el arte tz’utujil.",
                 "vibe": "Arte & Cultura",
                 "highlights": [
                     "Textiles: cooperativas y tintes naturales",
@@ -709,23 +693,18 @@
                 ],
                 "services": {
                     "atms": [
-                        "Cajeros limitados",
-                        "Banrural o servicios locales según disponibilidad",
-                        "Llevar efectivo recomendado"
+                        "5B (referencia cartográfica)"
                     ],
                     "essentials": [
-                        "Farmacia: Farmacia San Juan",
-                        "Tiendas de artesanías",
-                        "Cafeterías locales",
-                        "Oficina de información turística",
-                        "Tiendas de productos orgánicos"
+                        "Comercios y servicios locales: consulta disponibilidad",
+                        "Organiza efectivo y provisiones antes de salir"
                     ]
                 }
             },
             "santiago": {
                 "title": "Santiago Atitlán",
                 "summary": "Tradición y Maximón",
-                "fullDescription": "Santiago Atitlán es uno de los pueblos con más peso cultural del lago. Aquí la visita se centra en el mercado, la Iglesia de Santiago Apóstol, las cofradías y Maximón, siempre con respeto y, si es posible, con guía local. Es una parada fuerte para entender la vida tz'utujil, probar comida local y ver un Atitlán menos turístico.",
+                "fullDescription": "Santiago reúne mercado, iglesia, cofradías y tradiciones tz’utujiles. Conoce su historia con respeto, idealmente con guía local, y pide permiso antes de visitar ceremonias.",
                 "vibe": "Tradición Maya",
                 "highlights": [
                     "Maximón: visita con respeto y guía local",
@@ -769,23 +748,18 @@
                 ],
                 "services": {
                     "atms": [
-                        "Banrural",
-                        "Cajeros locales según disponibilidad",
-                        "Llevar efectivo recomendado"
+                        "5B (referencia cartográfica)"
                     ],
                     "essentials": [
-                        "Farmacia: Farmacia Santiago",
-                        "Centro de salud local",
-                        "Mercado municipal",
-                        "Oficina de correos",
-                        "Tiendas de artesanías"
+                        "Comercios y servicios locales: consulta disponibilidad",
+                        "Organiza efectivo y provisiones antes de salir"
                     ]
                 }
             },
             "panajachel": {
                 "title": "Panajachel",
                 "summary": "Puerta de entrada, servicios y conexiones por lancha",
-                "fullDescription": "Panajachel, o Pana, es el punto más práctico para entrar y salir del Lago de Atitlán. Tiene muelles con conexión a otros pueblos, shuttles, bancos, farmacias, agencias y la Calle Santander para compras, comida y tours. No siempre es el pueblo más tranquilo, pero es el mejor para logística, primeras noches y resolver necesidades de viaje.",
+                "fullDescription": "Panajachel es una entrada habitual a Atitlán, con muelles, conexiones terrestres, comercios y Calle Santander. Es una base práctica para organizar el siguiente pueblo o viaje.",
                 "vibe": "Cosmopolita & Compras",
                 "highlights": [
                     "Transporte: hub fuerte de lanchas y shuttles",
@@ -809,7 +783,7 @@
                 },
                 "transportSchedule": [
                     {
-                        "route": "Lanchas Públicas (Muelle Tzanjuyú)",
+                        "route": "Lanchas públicas: muelle según destino",
                         "times": [
                             "Confirma el muelle correspondiente a tu destino, la tarifa y la última salida."
                         ]
@@ -829,42 +803,36 @@
                 ],
                 "services": {
                     "atms": [
-                        "Banco Industrial",
-                        "Banrural",
-                        "BAC",
-                        "Banco G&T",
-                        "Mejor punto para retirar efectivo antes de pueblos pequeños"
+                        "5B · Calle Santander y Monte Rey (referencias)"
                     ],
                     "essentials": [
-                        "Farmacia: Farmacia Pana",
-                        "Hospital: Centro de Salud Panajachel",
-                        "Supermercados: Despensa Familiar",
-                        "Lavanderías",
-                        "Oficina de turismo"
+                        "Comercios y servicios locales: consulta disponibilidad",
+                        "Organiza efectivo y provisiones antes de salir",
+                        "Centro de Salud Panajachel: consulta atención y horario"
                     ]
                 }
             },
             "santa-cruz": {
                 "title": "Santa Cruz La Laguna",
-                "summary": "Vistas amplias, lago tranquilo y caminata a Jaibalito",
-                "fullDescription": "Santa Cruz es una opción tranquila y escénica, accesible principalmente por lancha. La zona del lago concentra hospedajes, restaurantes y actividades acuáticas, mientras que el pueblo local está más arriba en la montaña. Es ideal para descansar, nadar, hacer kayak, caminar hacia Jaibalito y disfrutar vistas grandes sin el ritmo de San Pedro o Panajachel.",
+                "summary": "Vistas amplias, vida de pueblo y senderos",
+                "fullDescription": "Santa Cruz se organiza entre la orilla y el pueblo en la parte alta. Disfruta el paisaje, CECAP y actividades acuáticas si las condiciones lo permiten. Jaibalito es una comunidad distinta: confirma acceso y regreso antes de caminar.",
                 "vibe": "Relax & Vistas",
                 "highlights": [
-                    "Lago: hospedajes, muelles y zonas tranquilas para nadar",
+                    "Orilla: hospedajes, muelles y vistas",
                     "Buceo: escuela de buceo de altura en Atitlán",
                     "Pueblo: comunidad local y CECAP en la parte alta",
                     "Sendero: caminata escénica hacia Jaibalito",
                     "Importante: llevar efectivo, servicios limitados"
                 ],
                 "activities": [
-                    "Nadar, hacer kayak o paddleboard",
+                    "Consultar actividades acuáticas según condiciones",
                     "Probar buceo de altura en el lago",
                     "Caminar hacia Jaibalito por la costa",
                     "Subir al pueblo y visitar CECAP",
                     "Almorzar en restaurantes frente al lago",
                     "Descansar en hospedajes con vista",
                     "Moverte en lancha hacia Pana, San Marcos o San Pedro",
-                    "Llevar efectivo porque no hay cajeros confiables"
+                    "Llevar efectivo y confirmar disponibilidad del cajero"
                 ],
                 "weather": {
                     "condition": "Soleado"
@@ -890,12 +858,12 @@
                     }
                 ],
                 "services": {
-                    "atms": [],
+                    "atms": [
+                        "5B CECAP (directorio de 2024; operación por confirmar)"
+                    ],
                     "essentials": [
-                        "Centro de Salud",
-                        "Pequeñas tiendas locales",
-                        "Escuela de buceo",
-                        "Restaurantes de hoteles"
+                        "Comercios y servicios locales: consulta disponibilidad",
+                        "Organiza efectivo y provisiones antes de salir"
                     ]
                 }
             }
@@ -1738,7 +1706,7 @@
         "essentialsTitle": "Esenciales",
         "quickActionsTitle": "Acciones rápidas",
         "actionShuttles": "Reservar transporte",
-        "noAtms": "No hay cajeros disponibles. Llevar efectivo.",
+        "noAtms": "No hay cajeros confirmados. Lleva efectivo.",
         "nearbyTitle": "Otros pueblos cercanos",
         "badge": "PUEBLO MÁGICO",
         "backToLake": "Volver al {lake}",
@@ -1832,13 +1800,13 @@
         "locationLabel": "Ubicación",
         "depthLabel": "Profundidad",
         "elevationLabel": "Elevación",
-        "bestSeasonLabel": "Mejor época",
+        "bestSeasonLabel": "Época seca habitual",
         "connectivityLabel": "Conectividad",
-        "locationValue": "Sierra Madre de Guatemala",
-        "depthValue": "340m (más profundo de Centroamérica)",
-        "elevationValue": "1,560 metros sobre el nivel del mar",
+        "locationValue": "Sololá, altiplano de Guatemala",
+        "depthValue": "Aprox. 328 m de profundidad máxima",
+        "elevationValue": "Aprox. 1,562 m sobre el nivel del mar",
         "bestSeasonValue": "Noviembre a abril (temporada seca)",
-        "connectivityValue": "WiFi excelente en la mayoría de pueblos"
+        "connectivityValue": "Varía por pueblo y alojamiento"
     },
     "Footer": {
         "rights": "© {year} Nómada Fantasma",
