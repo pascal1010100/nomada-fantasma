@@ -11,8 +11,8 @@ import { CONTACT_INFO } from "@/app/lib/constants";
 import { recordGhostOpen } from "@/app/lib/public-analytics";
 import {
   DEFAULT_GHOST_POSITION, GHOST_SIZE,
-  currentGuidePage, guideHelp, guideNudgePlacement, guidePanelPlacement, hasDragged, pointFromPosition, positionFromPoint,
-  type GuideBounds, type GuidePoint, type GuidePosition
+  currentGuidePage, ghostViewportLayout, guideHelp, guideNudgePlacement, guidePanelPlacement, hasDragged, pointFromPosition, positionFromPoint,
+  type GhostViewportLayout, type GuidePoint, type GuidePosition
 } from "@/app/lib/ghost-guide";
 import { useGhostGuidePage, useGhostSearchIndex } from "./GhostGuideContext";
 import { MAP_GHOST_CLEAR_SELECTION_EVENT } from '@/app/[locale]/mapa/lib/mapCategoryState';
@@ -26,7 +26,7 @@ import styles from "./ChatButton.motion.module.css";
 
 type ChatButtonProps = { variant?: "ghost" | "ship"; label?: string };
 type Drag = { pointerId: number; startX: number; startY: number; origin: GuidePoint; target: GuidePoint; moved: boolean };
-type Layout = { bounds: GuideBounds; viewportHeight: number; anchor: GuidePoint };
+type Layout = GhostViewportLayout;
 type DetailAction = { label:string; title:string; contextLabel:string } & (
   { kind:'booking' } | { kind:'link'; href:string }
 );
@@ -57,15 +57,12 @@ function currentLayout(probe: HTMLElement | null): Layout {
   const safe = (value?: string) => Math.max(16, parseFloat(value ?? "0") || 0);
   const nav = document.querySelector("header nav");
   const navBottom = nav?.getBoundingClientRect().bottom ?? offsetY;
-  const left = offsetX + safe(safeArea?.paddingLeft);
-  const top = Math.max(offsetY + safe(safeArea?.paddingTop), navBottom + 16);
-  const right = Math.max(left + GHOST_SIZE, offsetX + width - safe(safeArea?.paddingRight));
-  const bottomLimit = offsetY + height - safe(safeArea?.paddingBottom);
-  return {
-    viewportHeight: fixedRect?.bottom ?? window.innerHeight,
-    anchor: { left:(fixedRect?.right??window.innerWidth)-safe(safeArea?.paddingRight)-GHOST_SIZE, top:(fixedRect?.bottom??window.innerHeight)-safe(safeArea?.paddingBottom)-GHOST_SIZE },
-    bounds: { left, top, right, bottom: Math.max(top + GHOST_SIZE, bottomLimit) },
-  };
+  return ghostViewportLayout(
+    {left:fixedRect?.left??0,top:fixedRect?.top??0,right:fixedRect?.right??window.innerWidth,bottom:fixedRect?.bottom??window.innerHeight},
+    {left:offsetX,top:offsetY,right:offsetX+width,bottom:offsetY+height},
+    {left:safe(safeArea?.paddingLeft),top:safe(safeArea?.paddingTop),right:safe(safeArea?.paddingRight),bottom:safe(safeArea?.paddingBottom)},
+    navBottom,
+  );
 }
 
 function sameLayout(a: Layout | null, b: Layout) {
@@ -195,29 +192,45 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
     return()=>{observer.disconnect();cancelAnimationFrame(frame);};
   },[panelMounted]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!mounted) return;
     let frame = 0;
-    const measure = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const next = currentLayout(safeRef.current);
-        setLayout(old => sameLayout(old, next) ? old : next);
-      });
+    const update = () => {
+      frame = 0;
+      const next = currentLayout(safeRef.current);
+      // Keep the position aligned in this animation frame; panel layout may
+      // commit with React later. The CSS anchor remains bottom/right.
+      const drag = dragRef.current;
+      const target = drag?.moved
+        ? pointFromPosition(positionFromPoint(drag.target, next.bounds), next.bounds)
+        : pointFromPosition(previousPosition.current, next.bounds);
+      if (drag?.moved) previousPosition.current = positionFromPoint(target, next.bounds);
+      liveX.set(target.left - next.anchor.left);
+      liveY.set(target.top - next.anchor.top);
+      setLayout(old => sameLayout(old, next) ? old : next);
     };
+    const measure = () => { if (!frame) frame = requestAnimationFrame(update); };
     measure();
     window.addEventListener("resize", measure, { passive: true });
     window.addEventListener("orientationchange", measure, { passive: true });
-    window.visualViewport?.addEventListener("resize", measure);
-    window.visualViewport?.addEventListener("scroll", measure);
+    // Chrome's collapsing toolbar can report scroll before visualViewport
+    // resize; observe the real fixed containing block too.
+    window.addEventListener("scroll", measure, { passive: true });
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", measure);
+    viewport?.addEventListener("scroll", measure);
+    const observer = new ResizeObserver(measure);
+    if (safeRef.current) observer.observe(safeRef.current);
     return () => {
       cancelAnimationFrame(frame);
+      observer.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("orientationchange", measure);
-      window.visualViewport?.removeEventListener("resize", measure);
-      window.visualViewport?.removeEventListener("scroll", measure);
+      window.removeEventListener("scroll", measure);
+      viewport?.removeEventListener("resize", measure);
+      viewport?.removeEventListener("scroll", measure);
     };
-  }, [mounted, pathname]);
+  }, [mounted, pathname, liveX, liveY]);
 
   // Decorative effects stop during scrolling and when the tab is hidden. No
   // per-frame JavaScript, layout animation, hitbox changes or pointer updates.

@@ -7,6 +7,34 @@ export const GHOST_SIZE = 56;
 export const DEFAULT_GHOST_POSITION: GuidePosition = { x: 1, y: 1 };
 export const DRAG_THRESHOLD = 7;
 
+export type GhostViewportRect = { left: number; top: number; right: number; bottom: number };
+export type GhostViewportLayout = { bounds: GuideBounds; viewportHeight: number; anchor: GuidePoint };
+
+/** The fixed CSS containing block and visual viewport can update on different
+ * frames during mobile toolbar animation. Fit to their intersection so the
+ * launcher is never translated below/right of either visible edge. */
+export function ghostViewportLayout(
+    fixed: GhostViewportRect,
+    visual: GhostViewportRect,
+    safe: { left: number; top: number; right: number; bottom: number },
+    navBottom: number,
+): GhostViewportLayout {
+    const leftEdge = Math.max(fixed.left, visual.left);
+    const topEdge = Math.max(fixed.top, visual.top);
+    const rightEdge = Math.min(fixed.right, visual.right);
+    const bottomEdge = Math.min(fixed.bottom, visual.bottom);
+    const right = Math.max(leftEdge + GHOST_SIZE, rightEdge - safe.right);
+    const bottom = Math.max(topEdge + GHOST_SIZE, bottomEdge - safe.bottom);
+    const left = Math.min(leftEdge + safe.left, right - GHOST_SIZE);
+    const top = Math.min(Math.max(topEdge + safe.top, navBottom + 16), bottom - GHOST_SIZE);
+    return {
+        viewportHeight: fixed.bottom,
+        anchor: {left: fixed.right - safe.right - GHOST_SIZE, top: fixed.bottom - safe.bottom - GHOST_SIZE},
+        bounds: {left, top, right, bottom},
+    };
+}
+
+
 function clamp(value: number, min: number, max: number) {
     return Math.min(Math.max(value, min), Math.max(min, max));
 }

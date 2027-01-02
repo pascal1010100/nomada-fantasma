@@ -913,6 +913,73 @@ try {
     }
   }
 
+  // Regress mobile browser toolbar transitions: the CSS containing block and
+  // visual viewport can temporarily disagree on the very first document scroll.
+  for (const locale of ["es","en"]) for (const reducedMotion of ["reduce","no-preference"]) {
+    await check(`ghost toolbar viewport ${locale} ${reducedMotion}`, async () => {
+      const ctx=await browser.newContext({viewport:{width:390,height:812},isMobile:true,hasTouch:true,reducedMotion,colorScheme:"dark"});
+      try {
+        await ctx.addInitScript(() => {
+          sessionStorage.setItem("nf-ghost-greeting-seen-v1","1");
+          // Override only reported geometry, not the real CSS fixed layout.
+          // Synthetic stale metrics reproduce the old positive translate.
+          const vv=window.visualViewport;
+          const nativeHeight=Object.getOwnPropertyDescriptor(VisualViewport.prototype,"height").get;
+          window.__ghostQaHeightDelta=0;
+          Object.defineProperty(vv,"height",{configurable:true,get:()=>nativeHeight.call(vv)+window.__ghostQaHeightDelta});
+        });
+        await ctx.route("**/*",route=>new URL(route.request().url()).origin===base.origin&&["GET","HEAD"].includes(route.request().method())?route.continue():route.abort());
+        const p=await ctx.newPage();
+        const trigger=p.locator("[data-ghost-guide-trigger]");
+        const frame=()=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
+        for(const path of ["rutas-magicas","shuttles"]){
+          await p.goto(new URL("/"+locale+"/"+path,base).href,{waitUntil:"domcontentloaded"});
+          await trigger.waitFor();
+          await frame();
+          const initial=await trigger.boundingBox();
+          assert(initial && initial.width===56 && initial.height===56);
+          const expected=(height)=>p.waitForFunction(target=>{
+            const el=document.querySelector("[data-ghost-guide-trigger]"),r=el?.getBoundingClientRect();
+            return r&&r.width===56&&r.height===56&&Math.abs(r.bottom-target)<2&&r.right<=window.innerWidth-15;
+          },height,{timeout:5000});
+          await expected(796);
+          await p.evaluate(()=>{window.__ghostQaHeightDelta=72;window.visualViewport.dispatchEvent(new Event("resize"));window.scrollTo({top:400,behavior:"instant"});});
+          await frame();
+          await expected(796);
+          assert((await p.evaluate(()=>window.scrollY))>0,"First scroll did not occur");
+          // In this direction the visual viewport shrinks before CSS fixed
+          // height changes; document scroll alone must update the launcher.
+          await p.evaluate(()=>{window.__ghostQaHeightDelta=-72;window.scrollTo({top:600,behavior:"instant"});window.dispatchEvent(new Event("scroll"));});
+          await frame();
+          await expected(724);
+          const compact=await trigger.boundingBox();
+          await p.evaluate(()=>{window.__ghostQaHeightDelta=0;window.visualViewport.dispatchEvent(new Event("resize"));});
+          await expected(796);
+          const restored=await trigger.boundingBox();
+          assert(Math.abs(restored.y-compact.y-72)<2);
+          await p.setViewportSize({width:390,height:740});
+          await expected(724);
+          await trigger.focus();await p.keyboard.press("ArrowUp");await frame();
+          const moved=await trigger.boundingBox();
+          assert(moved && moved.y < 724-56-10);
+          await p.evaluate(()=>{window.__ghostQaHeightDelta=60;window.visualViewport.dispatchEvent(new Event("resize"));});
+          await frame();
+          const unchanged=await trigger.boundingBox();
+          assert(Math.abs(moved.y-unchanged.y)<2,"Stale oversized viewport moved the intentional position");
+          await p.keyboard.press("Home");await expected(724);
+          await p.evaluate(()=>{window.__ghostQaHeightDelta=0;window.visualViewport.dispatchEvent(new Event("resize"));});
+          await trigger.click();
+          await p.locator("#quick-contact-panel").waitFor({state:"visible"});
+          await p.waitForFunction(()=>document.querySelector("[data-ghost-guide-trigger]")?.getAttribute("data-ghost-surface")==="open");
+          await p.keyboard.press("Escape");
+          await p.locator("#quick-contact-panel").waitFor({state:"hidden"});
+          await expected(724);
+          await p.setViewportSize({width:390,height:812});
+        }
+      } finally {await ctx.close();}
+    });
+  }
+
   // Diagnostic lab measurements, not real-user Core Web Vitals or Lighthouse scores.
   const measurements = [];
   for (const [device, width, cpuRate, latency, download, upload] of [
