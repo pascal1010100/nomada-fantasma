@@ -10,6 +10,7 @@ import RouteCard from '../components/RouteCard';
 import RouteActionButtons from '../components/RouteActionButtons';
 import BookingModal from '../components/BookingModal';
 import IndependentGuidesSection from '../components/IndependentGuidesSection';
+import { LakePracticalGuide } from '../components/LakePracticalGuide';
 
 type RouteDetailPageClientProps = {
   route: Route;
@@ -206,7 +207,7 @@ export default function RouteDetailPageClient({
                   </>
                 )}
 
-                {isAtitlanPage ? (hasTowns && <Link href="#pueblos-section" className="mt-6 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 text-sm font-semibold text-foreground hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{tRoute('exploreTowns')}<ArrowRight aria-hidden="true" className="h-4 w-4 text-primary" /></Link>) : <RouteActionButtons isAtitlanPage={false} onBookingClick={() => setIsBookingModalOpen(true)} />}
+                {isAtitlanPage ? (<Link href="#lake-practical"  className="mt-6 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 text-sm font-semibold text-foreground hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{locale === 'es' ? 'Guía práctica del lago' : 'Practical lake guide'}<ArrowRight aria-hidden="true" className="h-4 w-4 text-primary" /></Link>) : <RouteActionButtons isAtitlanPage={false} onBookingClick={() => setIsBookingModalOpen(true)} />}
               </div>
             </div>
 
@@ -228,6 +229,8 @@ export default function RouteDetailPageClient({
           </div>
         </div>
       </div>
+
+      {isAtitlanPage && <LakePracticalGuide locale={locale} mapHref={mapHref} towns={pueblos.map(({slug,coverImage})=>({slug,coverImage}))} />}
 
       {isAtitlanPage && pueblos.length > 0 && (
         <div id="pueblos-section" className="nf-scroll-mt-nav border-t border-border/70 bg-background py-12 sm:py-16">

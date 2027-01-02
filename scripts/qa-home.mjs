@@ -848,6 +848,66 @@ try {
   }
 
 
+  // Editorial guides: all six fixture-backed towns, both languages and viewport extremes.
+  for (const width of [320, 1440]) {
+    for (const locale of ["es", "en"]) {
+      await check(`Atitlan editorial guides ${locale} ${width}`, async () => {
+        const ctx = await browser.newContext({ viewport: {width, height: 900}, reducedMotion: "reduce" });
+        try {
+          await ctx.route("**/*", route => new URL(route.request().url()).origin === base.origin && ["GET","HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
+          const p = await ctx.newPage();
+          const prefix = "/" + locale + "/rutas-magicas/lago-atitlan";
+          for (const town of ["san-pedro","san-juan","san-marcos","santa-cruz","panajachel","santiago"]) {
+            assert((await p.goto(new URL(prefix + "/" + town, base).href, {waitUntil:"domcontentloaded"}))?.ok());
+            await p.waitForFunction(() => {
+              const titles = document.querySelectorAll("#nf-town-title");
+              return titles.length === 1 && titles[0].getClientRects().length > 0;
+            });
+            await p.getByRole("tab",{name:locale === "es" ? "Descubre" : "Discover",exact:true}).click();
+            const plans = p.locator("[data-town-plan]");
+            await plans.first().waitFor({state:"visible"});
+            assert.equal(await plans.count(),3);
+            assert(!/La Finca/i.test(await p.locator('[role="tabpanel"]:visible').innerText()));
+            await p.getByRole("tab",{name:/info pr|practical info/i}).click();
+            const practical = p.locator("[data-town-practical]");
+            await practical.waitFor({state:"visible"});
+            assert.match(await practical.innerText(),/1500/);
+            assert(await practical.locator('a[href="/'+locale+'/mapa?town='+town+'"]').isVisible());
+            await practical.locator("details summary").click();
+            assert(await practical.locator('a[href="https://inguat.gob.gt/es/"]').isVisible());
+            assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1), "Town horizontal overflow");
+          }
+          assert((await p.goto(new URL(prefix, base).href, {waitUntil:"domcontentloaded"}))?.ok());
+          await p.locator("[data-lake-practical]").waitFor({state:"visible"});
+          assert.match(await p.locator("[data-lake-practical]").innerText(),/1500/);
+          assert.match(await p.locator("[data-lake-practical]").innerText(),/328 m/);
+          assert.equal(await p.locator("[data-lake-town-choice]").count(),6);
+          for (const town of ["san-pedro","san-juan","san-marcos","santa-cruz","panajachel","santiago"]) {
+            assert.equal(await p.locator('[data-lake-town-choice][href="'+prefix+'/'+town+'"]').count(),1);
+          }
+          for (const id of ["lake-pueblos","lake-tiempo","lake-movilidad","lake-preparacion"]) {
+            assert.equal(await p.locator('[data-lake-practical] a[href="#'+id+'"]').count(),1);
+            assert.equal(await p.locator("#"+id).count(),1);
+          }
+          const actions=p.locator("[data-lake-practical-actions]");
+          for(const target of ["/shuttles","/mapa?cats=puerto","/mapa?cats=banco"]) assert.equal(await actions.locator('a[href="/'+locale+target+'"]').count(),1);
+          const townFilters=p.locator("[data-lake-town-filters]");
+          await townFilters.getByRole("button",{name:locale==="es"?"Relax y bienestar":"Rest & wellness",exact:true}).click();
+          assert.equal(await p.locator("[data-lake-town-choice]").count(),2);
+          for(const town of ["san-marcos","santa-cruz"]) assert.equal(await p.locator('[data-lake-town-choice][href="'+prefix+'/'+town+'"]').count(),1);
+          await townFilters.getByRole("button",{name:locale==="es"?"Todos":"All",exact:true}).click();
+          assert.equal(await p.locator("[data-lake-town-choice]").count(),6);
+          const timeFilters=p.locator("[data-lake-time-filters]");
+          await timeFilters.getByRole("button",{name:locale==="es"?"1 día":"1 day",exact:true}).click();
+          assert.equal(await p.locator("[data-lake-itinerary]").count(),1);
+          await timeFilters.getByRole("button",{name:locale==="es"?"Todas las ideas":"All ideas",exact:true}).click();
+          assert.equal(await p.locator("[data-lake-itinerary]").count(),3);
+          assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1), "Lake horizontal overflow");
+        } finally { await ctx.close(); }
+      });
+    }
+  }
+
   // Only the selected GuateRaw experiences. No external calls or writes.
   for (const width of [320, 1440]) {
     for (const locale of ["es", "en"]) {

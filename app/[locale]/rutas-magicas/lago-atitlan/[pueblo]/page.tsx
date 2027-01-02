@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { localizedMetadata } from '@/app/lib/seo';
 import { cache } from 'react';
-import { TownTravelGuide } from '../../components/TownTravelGuide';
 import { getToursByPuebloFromDB } from '@/app/lib/supabase/tours';
 import { getActiveGuidesByTownSlugFromDB } from '@/app/lib/supabase/guides';
 import { notFound, redirect } from 'next/navigation';
@@ -115,6 +114,8 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
             ),
             discover: (
               <TownDiscoverPanel
+                locale={locale}
+                townSlug={slug}
                 aboutTitle={tTown('about', { name: viewModel.localizedTitle })}
                 fullDescription={viewModel.localizedFull}
                 highlightsTitle={tTown('highlightsTitle')}
@@ -142,7 +143,6 @@ export default async function TownPage({ params }: { params: Promise<{ pueblo: s
         />
       </div>
 
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8"><TownTravelGuide slug={slug} locale={locale} /></div>
       {/* Otros pueblos cercanos */}
       {
         viewModel.nearbyTowns.length > 0 && (

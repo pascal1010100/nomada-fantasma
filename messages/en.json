@@ -502,8 +502,8 @@
         "routes": {
             "lago-atitlan": {
                 "title": "Lake Atitlán",
-                "summary": "A paradise surrounded by volcanoes in Guatemala",
-                "fullDescription": "Lake Atitlán is one of the most impressive destinations in Central America, surrounded by volcanoes and Mayan villages full of color and tradition.",
+                "summary": "Volcanoes, villages and travel at your own pace",
+                "fullDescription": "The lake brings together Maya communities, volcanic landscapes and different experiences in each village. Combine culture, nature and rest around your time. Before setting out, verify connections and local conditions.",
                 "vibe": "Volcanic Paradise",
                 "highlights": [
                     "Panoramic lake and volcano views",
@@ -538,21 +538,21 @@
             "san-marcos": {
                 "title": "San Marcos La Laguna",
                 "summary": "Wellness, nature, and a quieter lake rhythm",
-                "fullDescription": "San Marcos is the lake's most wellness-focused town: yoga, meditation, cacao, therapies, and calm cafes close to the dock. It also works well for swimming, walking, and slowing down, especially around Cerro Tzankujil. It is best for travelers looking for quiet, nature, and retreat energy, not nightlife.",
+                "fullDescription": "San Marcos combines wellness, quiet cafés and lakeside nature. Cerro Tzankujil offers views; check access and water conditions. Tzununá is a neighboring community in Santa Cruz La Laguna.",
                 "vibe": "Yoga & Mystic",
                 "highlights": [
-                    "Cerro Tzankujil: swimming, rocks, and lake views",
+                    "Cerro Tzankujil: views, access to confirm",
                     "Wellness: yoga, meditation, and cacao ceremonies",
                     "Vibe: quiet nights and retreat energy",
                     "Movement: compact village and easy walking",
-                    "Best for: slowing down, swimming, and day retreats"
+                    "Best for: slowing down and exploring nature"
                 ],
                 "activities": [
                     "Take a yoga class with lake views",
-                    "Swim or jump into the lake at Cerro Tzankujil",
+                    "Visit Cerro Tzankujil if access is open",
                     "Join a meditation or cacao ceremony",
                     "Walk quiet trails near the village",
-                    "Kayak early or around sunset",
+                    "Ask about water activities if conditions allow",
                     "Visit vegetarian cafes and wellness spaces",
                     "Walk or take a tuk-tuk toward Tzununa",
                     "Book Indian Nose with a local guide if you want sunrise"
@@ -582,38 +582,27 @@
                 ],
                 "services": {
                     "atms": [
-                        "Limited ATMs",
-                        "Withdraw cash before arriving from San Pedro or Panajachel",
-                        "Bring cash recommended"
+                        "ATM (map reference; check availability)"
                     ],
                     "essentials": [
-                        "Pharmacy: Farmacia San Marcos",
-                        "Natural products stores",
-                        "Cafes with vegan options",
-                        "Yoga and wellness centers",
-                        "Local tourism office"
+                        "Local shops and services: check availability",
+                        "Arrange cash and supplies before departure"
                     ]
                 }
             },
             "san-pedro": {
                 "title": "San Pedro La Laguna",
                 "summary": "Volcano, coffee, and local life",
-                "fullDescription": "San Pedro is a practical base for exploring Atitlan: volcano hikes, boats, Spanish schools, local coffee, and food near the docks. The town combines local Tz'utujil life in the upper area with a more traveler-focused lakefront zone. In the afternoon, La Finca and Playa La Finca are good options if you want a quieter side of the lake.",
+                "fullDescription": "San Pedro combines local Tz’utujil life, coffee, boats and adventure. The upper town has market life and the shore is useful for connections.",
                 "vibe": "Party & Adventure",
                 "highlights": [
-                    "San Pedro Volcano: best early and with a local guide",
-                    "La Finca and Playa La Finca for a quieter lake spot",
-                    "Two docks: main for Panajachel and secondary for Santiago",
-                    "Food: Pita Sabij, Al Tempo, and cafes near the docks",
-                    "Local zone: market, shops, and services in the upper town"
+                    "San Pedro Volcano: enquire about access and a local guide",
+                    "Two docks: Panajachel and Santiago",
+                    "Coffee and local life in the upper town"
                 ],
                 "activities": [
                     "Hike San Pedro Volcano with a local guide",
-                    "Walk or take a tuk-tuk toward La Finca and Playa La Finca",
                     "Kayak early or take a short lake boat ride",
-                    "Eat at Pita Sabij or try bread and pizza at Al Tempo",
-                    "Drink local coffee at Cafe Las Cristalinas or Cafe Atitlan",
-                    "Go out at night around Bar Sublime",
                     "Study Spanish at local schools",
                     "Visit the market and the upper part of town",
                     "Connect to San Juan, Santiago, and Panajachel from the right dock"
@@ -623,13 +612,13 @@
                 },
                 "transportSchedule": [
                     {
-                        "route": "Boats to Panajachel",
+                        "route": "Dock towards Panajachel",
                         "times": [
                             "Confirm the dock, fare and last departure before traveling."
                         ]
                     },
                     {
-                        "route": "Boats to Santiago",
+                        "route": "Dock towards Santiago: check if a direct departure is available",
                         "times": [
                             "Check whether direct service or a connection is available."
                         ]
@@ -649,23 +638,18 @@
                 ],
                 "services": {
                     "atms": [
-                        "Banrural",
-                        "ATM 5B",
-                        "Bring cash recommended"
+                        "5B / Banrural (references)"
                     ],
                     "essentials": [
-                        "Pharmacies available around the town center",
-                        "Local laundries near the tourist area",
-                        "Basic grocery stores and small supermarkets",
-                        "Local health center for basic medical attention",
-                        "Carry cash, especially for boats, tuk-tuks, and small shops"
+                        "Local shops and services: check availability",
+                        "Arrange cash and supplies before departure"
                     ]
                 }
             },
             "san-juan": {
                 "title": "San Juan La Laguna",
                 "summary": "Textiles, murals, and community tourism",
-                "fullDescription": "San Juan is one of the best organized towns for cultural tourism on Atitlan. It is known for weaving cooperatives with natural dyes, murals, galleries, local coffee, and clean streets that are easy to explore slowly. It works very well as a half-day trip from San Pedro or as a calmer stop for buying crafts with more context.",
+                "fullDescription": "San Juan is known for naturally dyed textiles, murals, galleries and coffee. It is a great visit for supporting local workshops and discovering Tz’utujil art.",
                 "vibe": "Art & Culture",
                 "highlights": [
                     "Textiles: cooperatives and natural dyes",
@@ -709,23 +693,18 @@
                 ],
                 "services": {
                     "atms": [
-                        "Limited ATMs",
-                        "Banrural or local services depending on availability",
-                        "Bring cash recommended"
+                        "5B (map reference)"
                     ],
                     "essentials": [
-                        "Pharmacy: Farmacia San Juan",
-                        "Artisan shops",
-                        "Local cafes",
-                        "Tourist information office",
-                        "Organic product stores"
+                        "Local shops and services: check availability",
+                        "Arrange cash and supplies before departure"
                     ]
                 }
             },
             "santiago": {
                 "title": "Santiago Atitlán",
                 "summary": "Tradition and Maximón",
-                "fullDescription": "Santiago Atitlan is one of the lake's strongest cultural towns. A visit usually centers on the market, Santiago Apostol Church, local brotherhoods, and Maximon, always with respect and ideally with a local guide. It is a powerful stop for understanding Tz'utujil life, trying local food, and seeing a less tourist-focused side of Atitlan.",
+                "fullDescription": "Santiago combines a market, church, religious brotherhoods and Tz’utujil traditions. Discover its history respectfully, ideally with a local guide, and ask permission before visiting ceremonies.",
                 "vibe": "Mayan Tradition",
                 "highlights": [
                     "Maximon: visit respectfully with local guidance",
@@ -769,23 +748,18 @@
                 ],
                 "services": {
                     "atms": [
-                        "Banrural",
-                        "Local ATMs depending on availability",
-                        "Bring cash recommended"
+                        "5B (map reference)"
                     ],
                     "essentials": [
-                        "Pharmacy: Farmacia Santiago",
-                        "Local health center",
-                        "Municipal market",
-                        "Post office",
-                        "Artisan shops"
+                        "Local shops and services: check availability",
+                        "Arrange cash and supplies before departure"
                     ]
                 }
             },
             "panajachel": {
                 "title": "Panajachel",
                 "summary": "Gateway town, services, and boat connections",
-                "fullDescription": "Panajachel, or Pana, is the most practical entry and exit point for Lake Atitlan. It has docks connecting to other towns, shuttles, banks, pharmacies, agencies, and Santander Street for shopping, food, and tours. It is not always the quietest town, but it is the best place for logistics, first nights, and solving travel needs.",
+                "fullDescription": "Panajachel is a common gateway to Atitlán, with docks, ground connections, shops and Santander Street. It is a practical base for planning the next village or trip.",
                 "vibe": "Cosmopolitan & Shopping",
                 "highlights": [
                     "Transport: strong hub for boats and shuttles",
@@ -809,7 +783,7 @@
                 },
                 "transportSchedule": [
                     {
-                        "route": "Public Boats (Tzanjuyu Dock)",
+                        "route": "Public boats: dock depends on destination",
                         "times": [
                             "Confirm the dock for your destination, fare and last departure."
                         ]
@@ -829,42 +803,36 @@
                 ],
                 "services": {
                     "atms": [
-                        "Banco Industrial",
-                        "Banrural",
-                        "BAC",
-                        "Banco G&T",
-                        "Best place to withdraw cash before smaller towns"
+                        "5B · Santander Street and Monte Rey (references)"
                     ],
                     "essentials": [
-                        "Pharmacy: Farmacia Pana",
-                        "Hospital: Panajachel Health Center",
-                        "Supermarkets: Despensa Familiar",
-                        "Laundry services",
-                        "Tourist office"
+                        "Local shops and services: check availability",
+                        "Arrange cash and supplies before departure",
+                        "Panajachel Health Center: enquire about care and hours"
                     ]
                 }
             },
             "santa-cruz": {
                 "title": "Santa Cruz La Laguna",
-                "summary": "Wide lake views, calm water, and the walk to Jaibalito",
-                "fullDescription": "Santa Cruz is a quiet, scenic option reached mainly by boat. The lakefront has stays, restaurants, and water activities, while the local village sits higher up the mountain. It is ideal for resting, swimming, kayaking, walking toward Jaibalito, and enjoying wide views without the pace of San Pedro or Panajachel.",
+                "summary": "Wide views, village life and trails",
+                "fullDescription": "Santa Cruz spans the lakefront and the uphill village. Enjoy the landscape, CECAP and water activities if conditions allow. Jaibalito is a separate community: confirm access and return before walking.",
                 "vibe": "Relax & Views",
                 "highlights": [
-                    "Lakefront: stays, docks, and quiet swim spots",
+                    "Shore: stays, docks and views",
                     "Diving: high-altitude diving school on Atitlan",
                     "Village: uphill community and CECAP",
                     "Trail: scenic walk toward Jaibalito",
                     "Important: bring cash, limited services"
                 ],
                 "activities": [
-                    "Swim, kayak, or paddleboard",
+                    "Ask about water activities depending on conditions",
                     "Try high-altitude lake diving",
                     "Walk toward Jaibalito along the shore",
                     "Go up to the village and visit CECAP",
                     "Have lunch at lakefront restaurants",
                     "Rest at stays with lake views",
                     "Move by boat to Pana, San Marcos, or San Pedro",
-                    "Bring cash because reliable ATMs are not available"
+                    "Carry cash and check ATM availability"
                 ],
                 "weather": {
                     "condition": "Sunny"
@@ -890,12 +858,12 @@
                     }
                 ],
                 "services": {
-                    "atms": [],
+                    "atms": [
+                        "5B CECAP (2024 directory; operation unconfirmed)"
+                    ],
                     "essentials": [
-                        "Health center",
-                        "Small local shops",
-                        "Diving school",
-                        "Hotel restaurants"
+                        "Local shops and services: check availability",
+                        "Arrange cash and supplies before departure"
                     ]
                 }
             }
@@ -1738,7 +1706,7 @@
         "essentialsTitle": "Essentials",
         "quickActionsTitle": "Quick actions",
         "actionShuttles": "Book transportation",
-        "noAtms": "No ATMs available. Bring cash.",
+        "noAtms": "No confirmed ATMs. Bring cash.",
         "nearbyTitle": "Other nearby towns",
         "badge": "MAGIC TOWN",
         "backToLake": "Back to {lake}",
@@ -1832,13 +1800,13 @@
         "locationLabel": "Location",
         "depthLabel": "Depth",
         "elevationLabel": "Elevation",
-        "bestSeasonLabel": "Best season",
+        "bestSeasonLabel": "Usual dry season",
         "connectivityLabel": "Connectivity",
-        "locationValue": "Sierra Madre de Guatemala",
-        "depthValue": "340m (deepest in Central America)",
-        "elevationValue": "1,560 meters above sea level",
+        "locationValue": "Sololá, Guatemala’s highlands",
+        "depthValue": "Approx. 328 m maximum depth",
+        "elevationValue": "Approx. 1,562 m above sea level",
         "bestSeasonValue": "November to April (dry season)",
-        "connectivityValue": "Excellent WiFi in most towns"
+        "connectivityValue": "Varies by town and accommodation"
     },
     "Footer": {
         "rights": "© {year} Nomada Fantasma",

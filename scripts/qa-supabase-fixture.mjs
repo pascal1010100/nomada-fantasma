@@ -21,6 +21,7 @@ const directionalFixtures = [
 ];
 const sparseTown={...town,id:'qa-town-sm',slug:'san-marcos',title:'San Marcos La Laguna',sort_order:2};
 const santiagoTown={...town,id:'qa-town-santiago',slug:'santiago',title:'Santiago Atitlán',sort_order:2};
+const editorialTowns=[['san-juan','San Juan La Laguna'],['san-marcos','San Marcos La Laguna'],['santa-cruz','Santa Cruz La Laguna'],['panajachel','Panajachel']].map(([slug,title],i)=>({...town,id:'qa-town-'+slug,slug,title,sort_order:i+3}));
 // Actual published names/slugs only; isolated synthetic descriptions with no commercial offers.
 const experienceFixtures = [
  {id:'qa-horse',slug:'cabalgata-panoramica-san-pedro',pueblo_slug:'san-pedro',title:'Free Riders Horseback Volcano View Trail Adventure',title_en:'Free Riders Horseback Volcano View Trail Adventure',description:'Cabalgata panorámica QA',description_en:'Horseback ride QA',category:'adventure',is_active:true,cover_image:'/images/tours/san-pedro/cabalgata-panoramica-san-pedro.png',images:[]},
@@ -44,7 +45,7 @@ const server = createServer((request, response) => {
   if (url.pathname === '/rest/v1/towns') {
     // The default Home QA follows the native San Pedro and Santiago town links.
     // Preserve the isolated Ghost fixture variants and never query a live DB.
-    const towns=guideFixture?(relationFixture?[town,sparseTown]:[town]):[town,santiagoTown];
+    const towns=guideFixture?(relationFixture?[town,sparseTown]:[town]):[town,santiagoTown,...editorialTowns];
     const slugFilter=url.searchParams.get('slug');
     const rows=towns.filter(row=>slugFilter?.startsWith('eq.')?slugFilter==='eq.'+row.slug:slugFilter?.startsWith('neq.')?slugFilter!=='neq.'+row.slug:true);
     if ((request.headers.accept||'').includes('application/vnd.pgrst.object+json')) return rows.length===1?send(200,rows[0]):send(406,{code:'PGRST116',message:'No matching rows'});

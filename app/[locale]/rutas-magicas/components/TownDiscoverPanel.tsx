@@ -13,7 +13,11 @@ import {
   Waves,
 } from 'lucide-react';
 
+import { TownTravelGuide } from './TownTravelGuide';
+
 interface TownDiscoverPanelProps {
+  locale: string;
+  townSlug: string;
   aboutTitle: string;
   fullDescription: string;
   highlightsTitle: string;
@@ -111,6 +115,8 @@ function splitHighlight(highlight: string) {
 }
 
 export default function TownDiscoverPanel({
+  locale,
+  townSlug,
   aboutTitle,
   fullDescription,
   highlightsTitle,
@@ -203,12 +209,14 @@ export default function TownDiscoverPanel({
         )}
       </div>
 
+      <TownTravelGuide slug={townSlug} locale={locale} />
+
       {activities.length > 0 && (
-        <section className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-6">
-          <h3 className="mb-5 flex items-center text-2xl font-semibold tracking-tight text-foreground">
+        <details className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-6">
+          <summary className="flex min-h-11 cursor-pointer items-center text-lg font-semibold tracking-tight text-foreground">
             <Footprints className="mr-2 h-5 w-5 text-primary" />
             {activitiesTitle}
-          </h3>
+          </summary>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {activities.map((activity, index) => {
               const ActivityIcon = getActivityIcon(activity);
@@ -228,7 +236,7 @@ export default function TownDiscoverPanel({
               );
             })}
           </div>
-        </section>
+        </details>
       )}
     </div>
   );

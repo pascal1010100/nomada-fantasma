@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { townEditorial } from '../lib/atitlanEditorial';
+import { GuideSources } from './GuideSources';
 import { ArrowRight, Bus, Clock, Coffee, Landmark, Map } from 'lucide-react';
 
 interface TransportScheduleItem {
@@ -38,6 +40,8 @@ export default function TownPracticalInfoPanel({
   transportSchedule,
   services,
 }: TownPracticalInfoPanelProps) {
+  const es = locale === 'es';
+  const guide = townEditorial[townSlug];
   const actionLinks = [
     {
       href: `/${locale}/mapa?town=${townSlug}`,
@@ -52,7 +56,7 @@ export default function TownPracticalInfoPanel({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5" data-town-practical>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.55fr)]">
         <section className="rounded-[24px] border border-border/80 bg-card p-5 sm:p-6">
           <div className="mb-5 flex items-center justify-between gap-4">
@@ -87,7 +91,8 @@ export default function TownPracticalInfoPanel({
         <div className="grid gap-6">
           <section className="rounded-[24px] border border-border/80 bg-card p-5">
             <h3 className="mb-2 text-lg font-semibold text-foreground">{locale === 'es' ? 'Clima y preparación' : 'Weather and preparation'}</h3>
-            <p className="text-sm leading-relaxed text-muted-foreground">{locale === 'es' ? 'Consulta el pronóstico actualizado antes de viajar. Las condiciones del lago pueden cambiar durante el día.' : 'Check an updated forecast before traveling. Lake conditions can change throughout the day.'}</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{locale === 'es' ? 'Consulta el pronóstico y las condiciones del lago antes de viajar. Usa chaleco salvavidas en lancha.' : 'Check the forecast and lake conditions before traveling. Wear a life jacket on boats.'}</p>
+            {guide && <p className="mt-3 text-sm leading-6 text-muted-foreground">{guide.prep[es ? 0 : 1]}</p>}
           </section>
 
           <section className="rounded-2xl border border-cyan-400/20 bg-cyan-50/70 p-5 shadow-sm dark:bg-cyan-950/20">
@@ -124,12 +129,13 @@ export default function TownPracticalInfoPanel({
               <Landmark className="mr-2 h-4 w-4 text-primary" />
               {atmsTitle}
             </h4>
+            <p className="mb-3 text-sm leading-6 text-muted-foreground">{es ? 'Referencias, no disponibilidad en tiempo real. Lleva efectivo para lanchas y comercios pequeños.' : 'References, not live availability. Carry cash for boats and small shops.'}</p>
             {services.atms.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {services.atms.map((atm, index) => (
                   <span
                     key={`${atm}-${index}`}
-                    className="rounded-full border border-green-500/25 bg-green-500/10 px-3 py-1 text-sm font-medium text-green-700 dark:text-green-200"
+                    className="rounded-full border border-border bg-background px-3 py-1 text-sm text-foreground"
                   >
                     {atm}
                   </span>
@@ -157,6 +163,11 @@ export default function TownPracticalInfoPanel({
           </div>
         </div>
       </section>
+      <section className="rounded-2xl border border-border/80 bg-card p-5">
+        <h3 className="text-lg font-semibold">{es ? 'Ayuda al viajero' : 'Traveler assistance'}</h3>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">{es ? 'Para orientación turística, ASISTUR de INGUAT atiende en el 1500. Para atención médica, consulta con tu alojamiento o el centro de salud local; no asumimos disponibilidad ni horarios.' : 'For tourist guidance, INGUAT ASISTUR is available at 1500. For medical care, ask your accommodation or local health center; availability and hours are not assumed.'}</p>
+      </section>
+      <GuideSources locale={locale} sources={guide?.sources} />
     </div>
   );
 }
