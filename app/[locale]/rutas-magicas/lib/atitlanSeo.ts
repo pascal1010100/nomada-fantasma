@@ -38,7 +38,7 @@ const lakePath = '/rutas-magicas/lago-atitlan';
 
 export function atitlanSeo(slug: string, locale: string) {
   if (!Object.hasOwn(destinations, slug)) return null;
-  const language = locale === 'en' ? 'en' : 'es';
+  const language: 'es' | 'en' = locale === 'en' ? 'en' : 'es';
   const copy = destinations[slug][language];
   const path = slug === 'lago-atitlan' ? lakePath : `${lakePath}/${slug}`;
   return { ...copy, title: `${copy.title} | Nómada Fantasma`, language, path };
