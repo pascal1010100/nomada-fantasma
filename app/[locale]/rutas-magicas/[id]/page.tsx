@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { localizedMetadata } from '@/app/lib/seo';
+import { atitlanSeo, destinationJsonLd } from '../lib/atitlanSeo';
 import type { Route } from '../lib/types';
 import RouteDetailPageClient from './RouteDetailPageClient';
 import { getRecommendedToursFromDB, getTourBySlugFromDB, type SupabaseTour } from '@/app/lib/supabase/tours';
@@ -136,9 +137,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const editorial = getEditorialRouteBySlug(slug);
   if (editorial) {
     if (slug === 'lago-atitlan') {
-      return localizedMetadata(locale, route,
-        locale === 'en' ? 'Lake Atitlán | Nómada Fantasma' : 'Lago de Atitlán | Nómada Fantasma',
-        locale === 'en' ? 'Discover towns, routes and local experiences around Lake Atitlán.' : 'Descubre pueblos, rutas y experiencias locales alrededor del Lago de Atitlán.');
+      const seo = atitlanSeo(slug, locale)!;
+      return localizedMetadata(locale, route, seo.title, seo.description, { image: editorial.coverImage, imageAlt: seo.name });
     }
     return localizedMetadata(locale, route, `${editorial.title} | Nómada Fantasma`, editorial.summary, { image: editorial.coverImage });
   }
@@ -166,7 +166,10 @@ export default async function RouteDetailPage({ params }: { params: Promise<{ id
       buildRelatedRoutes(''),
     ]);
 
+    const jsonLd = destinationJsonLd('lago-atitlan', locale);
     return (
+      <>
+      {jsonLd && <script type="application/ld+json" data-atitlan-destination dangerouslySetInnerHTML={{ __html: jsonLd }} />}
       <RouteDetailPageClient
         route={atitlanRoute}
         isAtitlanPage={true}
@@ -175,6 +178,7 @@ export default async function RouteDetailPage({ params }: { params: Promise<{ id
         relatedRoutes={relatedRoutes}
         mapHref={`/${locale}/mapa`}
       />
+      </>
     );
   }
 
