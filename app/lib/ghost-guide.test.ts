@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_GHOST_POSITION, GHOST_SIZE, currentGuidePage, guideHelp, guideNudgePlacement, guidePanelPlacement, hasDragged, normalizeGhostPosition, pointFromPosition, positionFromPoint, routeGuideData, townGuideData } from './ghost-guide';
+import { DEFAULT_GHOST_POSITION, GHOST_SIZE, currentGuidePage, ghostViewportLayout, guideHelp, guideNudgePlacement, guidePanelPlacement, hasDragged, normalizeGhostPosition, pointFromPosition, positionFromPoint, routeGuideData, townGuideData } from './ghost-guide';
 
 describe('Ghost guide position', () => {
   const bounds = { left: 12, top: 76, right: 378, bottom: 832 };
@@ -30,6 +30,36 @@ describe('Ghost guide position', () => {
       expect(nudge.top+48).toBeLessThanOrEqual(bounds.bottom);
       expect(nudge.left+nudge.width<=point.left || nudge.left>=point.left+56 || nudge.top+48<=point.top || nudge.top>=point.top+56).toBe(true);
     }
+  });
+  it('never follows stale oversized visual geometry below the current fixed block', () => {
+    const fixed = {left:0,top:0,right:390,bottom:740};
+    const visual = {left:0,top:0,right:390,bottom:812};
+    const safe = {left:16,top:16,right:16,bottom:16};
+    const layout = ghostViewportLayout(fixed,visual,safe,72);
+    expect(pointFromPosition(DEFAULT_GHOST_POSITION,layout.bounds)).toEqual(layout.anchor);
+    expect(layout.bounds.bottom).toBe(724);
+  });
+  it('clamps to the visual viewport while the fixed containing block lags', () => {
+    const fixed = {left:0,top:0,right:430,bottom:900};
+    const visual = {left:20,top:35,right:410,bottom:730};
+    const safe = {left:16,top:16,right:22,bottom:30};
+    const layout = ghostViewportLayout(fixed,visual,safe,70);
+    for(const position of [DEFAULT_GHOST_POSITION,{x:0,y:0},{x:.5,y:.5}]){
+      const point=pointFromPosition(position,layout.bounds);
+      expect(point.left).toBeGreaterThanOrEqual(36);
+      expect(point.top).toBeGreaterThanOrEqual(86);
+      expect(point.left+GHOST_SIZE).toBeLessThanOrEqual(388);
+      expect(point.top+GHOST_SIZE).toBeLessThanOrEqual(700);
+    }
+    expect(pointFromPosition(DEFAULT_GHOST_POSITION,layout.bounds).top).toBeLessThan(layout.anchor.top);
+  });
+  it('avoids pushing the launcher below the viewport when the nav is tall', () => {
+    const box={left:0,top:0,right:390,bottom:200};
+    const safe={left:16,top:16,right:16,bottom:16};
+    const layout=ghostViewportLayout(box,box,safe,180);
+    const point=pointFromPosition(DEFAULT_GHOST_POSITION,layout.bounds);
+    expect(point.top+GHOST_SIZE).toBe(184);
+    expect(point.top).toBe(layout.anchor.top);
   });
   it('separates tap and drag', () => {
     expect(hasDragged(0, 0, 3, 3)).toBe(false);
