@@ -12,11 +12,32 @@
   background: radial-gradient(circle, hsl(var(--primary) / .24), transparent 68%);
 }
 
+/* An atmospheric halo behind the fixed button. Only the small decorative
+   layer animates; no position, target size, or layout animation. */
+.mist {
+  position: absolute;
+  z-index: -1;
+  inset: -9px;
+  pointer-events: none;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(ellipse at 35% 60%, transparent 32%, rgba(41, 223, 255, .24) 53%, transparent 74%), radial-gradient(ellipse at 70% 35%, transparent 42%, rgba(41, 223, 255, .20) 56%, transparent 73%);
+  filter: blur(3px);
+}
+.launcher[data-ghost-surface='closed'][data-ghost-idle='true'] .mist {
+  animation: ghost-mist 6s ease-in-out infinite;
+}
+@keyframes ghost-mist {
+  0%, 28%, 74%, 100% { opacity: 0; transform: scale(.96); }
+  45% { opacity: .48; }
+  52% { opacity: .75; transform: scale(1.05); }
+  65% { opacity: .25; }
+}
 .launcher[data-ghost-idle='true'] .mark {
-  animation: ghost-breath 9s ease-in-out infinite;
+  animation: ghost-breath 6s ease-in-out infinite;
 }
 .launcher[data-ghost-idle='true'] .haze {
-  animation: ghost-haze 9s ease-in-out infinite;
+  animation: ghost-haze 6s ease-in-out infinite;
 }
 
 /* Brief active phase surrounded by deliberate stillness. */
@@ -33,17 +54,19 @@
 
 .launcher:is(:focus-visible, :active) .mark,
 .launcher:is(:focus-visible, :active) .haze,
+.launcher:is(:focus-visible, :active) .mist,
 .launcher[data-ghost-paused='true'] .mark,
-.launcher[data-ghost-paused='true'] .haze {
+.launcher[data-ghost-paused='true'] .haze,
+.launcher[data-ghost-paused='true'] .mist {
   animation: none;
 }
 
 @media (hover: hover) {
-  .launcher:hover .mark, .launcher:hover .haze { animation: none; }
+  .launcher:hover .mark, .launcher:hover .haze, .launcher:hover .mist { animation: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .launcher .mark, .launcher .haze { animation: none !important; }
+  .launcher .mark, .launcher .haze, .launcher .mist { animation: none !important; }
 }
 
 /* Closed: cyan invitation. Open: dark neon, a distinct state in either theme. */

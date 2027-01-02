@@ -266,7 +266,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
         greeted.current = true;
         try { sessionStorage.setItem(NUDGE_KEY, "1"); } catch { /* session preference only */ }
         setGreeting(true);
-        greetingHideRef.current = setTimeout(() => setGreeting(false), 4200);
+        greetingHideRef.current = setTimeout(() => setGreeting(false), 1600);
       }, 2200);
     };
     const dismissOnInteraction = (event: Event) => {
@@ -445,6 +445,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
           }}
       >
         <span aria-hidden="true" data-ghost-inner-ring className="pointer-events-none absolute inset-1 rounded-full border border-primary/15" />
+        <span aria-hidden="true" className={styles.mist} data-ghost-mist />
         <span aria-hidden="true" className={styles.haze} data-ghost-haze />
         <span aria-hidden="true" className={styles.response} data-ghost-response />
         <motion.span aria-hidden="true" data-ghost-mark-feedback initial={false}
@@ -463,7 +464,7 @@ export default function ChatButton({ variant = "ghost", label }: ChatButtonProps
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 3 }}
             transition={{ duration: 0.22, ease: "easeOut" }}
-            className="pointer-events-none fixed z-30 rounded-xl border border-primary/35 bg-card px-3 py-2 text-sm font-medium leading-tight text-foreground shadow-[0_8px_20px_-8px_rgba(0,0,0,0.34)]"
+            className="pointer-events-none fixed z-30 rounded-2xl border border-primary/35 bg-card px-2 py-2 text-center text-sm font-semibold leading-tight text-foreground shadow-[0_8px_20px_-8px_rgba(0,0,0,0.34)]"
           >
             {t("guide.greeting")}
           </motion.div>

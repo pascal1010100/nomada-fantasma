@@ -78,8 +78,8 @@ export function guidePanelPlacement(point: GuidePoint, bounds: GuideBounds, view
 /** Small, non-interactive greeting avoids the launcher and the safe-area edges. */
 export function guideNudgePlacement(point: GuidePoint, bounds: GuideBounds) {
     const gap = 10;
-    const width = Math.min(172, Math.max(0, bounds.right - bounds.left));
-    const height = 48;
+    const width = Math.min(68, Math.max(0, bounds.right - bounds.left));
+    const height = 38;
     const leftRoom = point.left - bounds.left - gap;
     const rightRoom = bounds.right - point.left - GHOST_SIZE - gap;
     if (leftRoom >= width || rightRoom >= width) {
