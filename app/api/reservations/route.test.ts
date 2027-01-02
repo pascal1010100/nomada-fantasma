@@ -283,4 +283,25 @@ describe('POST /api/reservations', () => {
     expect(response.headers.get('Retry-After')).toBe('600');
     expect(mocks.from).not.toHaveBeenCalled();
   });
+
+  it.each(['provider throws', 'notification trace throws'])('keeps a saved tour successful when %s', async (failure) => {
+    const insertSpy = vi.fn();
+    const updateSpy = vi.fn();
+    const insertQuery = createInsertQuerySequence([{data:reservationRow,error:null}],insertSpy);
+    const updateQuery = createUpdateQuery({error:null},updateSpy);
+    mocks.from.mockImplementation((table:string) => {
+      if (table === 'reservations') return insertSpy.mock.calls.length === 0 ? insertQuery : updateQuery;
+      if (table === 'tours') return createTourLookupQuery();
+      throw new Error('Unexpected table '+table);
+    });
+    if (failure === 'provider throws') mocks.sendTourConfirmationEmails.mockRejectedValueOnce(new Error('simulated outage'));
+    else mocks.recordNotificationJobsForRecipients.mockRejectedValueOnce(new Error('simulated trace outage'));
+    const response = await POST(createRequest(validBody));
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({success:true,reservation:{id:'reservation-1'},email:{sent:failure !== 'provider throws'}});
+    expect(insertSpy).toHaveBeenCalledTimes(1);
+    expect(updateSpy).toHaveBeenCalledWith(expect.objectContaining({email_delivery_status:failure === 'provider throws'?'failed':'sent'}));
+    expect(mocks.sendTourConfirmationEmails).toHaveBeenCalledTimes(1);
+  });
+
 });
