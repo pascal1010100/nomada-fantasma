@@ -294,4 +294,27 @@ describe('POST /api/shuttles/reserve', () => {
     expect(response.headers.get('Retry-After')).toBe('600');
     expect(mocks.from).not.toHaveBeenCalled();
   });
+
+  it.each(['provider throws', 'notification trace throws'])('keeps a saved shuttle successful when %s', async (failure) => {
+    const insertSpy = vi.fn();
+    const updateSpy = vi.fn();
+    const routeId = 'new-catalog-route';
+    const routeQuery = createSelectQuery({ data: { id: routeId, agency_id: null, price: 435, schedule: [validBody.time] }, error: null });
+    const insertQuery = createInsertQuery({ data: { id:'booking-1', created_at:'2099-05-01T00:00:00Z', email_attempts:0 }, error:null }, insertSpy);
+    const updateQuery = createUpdateQuery({ error:null }, updateSpy);
+    mocks.from.mockImplementation((table: string) => {
+      if (table === 'shuttle_routes') return routeQuery;
+      if (table === 'shuttle_bookings') return insertSpy.mock.calls.length === 0 ? insertQuery : updateQuery;
+      throw new Error('Unexpected table ' + table);
+    });
+    if (failure === 'provider throws') mocks.sendShuttleConfirmationEmails.mockRejectedValueOnce(new Error('simulated outage'));
+    else mocks.recordNotificationJobsForRecipients.mockRejectedValueOnce(new Error('simulated trace outage'));
+    const response = await POST(createRequest({...validBody, routeId, displayedUnitPrice:435}));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({success:true,bookingId:'booking-1',email:{sent:failure !== 'provider throws'}});
+    expect(insertSpy).toHaveBeenCalledTimes(1);
+    expect(updateSpy).toHaveBeenCalledWith(expect.objectContaining({email_delivery_status:failure === 'provider throws' ? 'failed':'sent'}));
+    expect(mocks.sendShuttleConfirmationEmails).toHaveBeenCalledTimes(1);
+  });
+
 });

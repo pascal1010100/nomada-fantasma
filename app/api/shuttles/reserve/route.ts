@@ -302,6 +302,9 @@ export async function POST(request: Request) {
             createdAt: booking?.created_at ?? undefined,
             t: tEmail,
             locale,
+        }).catch((error: unknown) => {
+            logger.error('Shuttle saved; email outcome unavailable');
+            return { success: false, recipients: [], error };
         });
         const emailSent = result.success;
         const customerRecipient = result.recipients.find((recipient) => recipient.label === 'shuttle_customer');
@@ -325,41 +328,47 @@ export async function POST(request: Request) {
         }
 
         if (booking?.id) {
-            await recordNotificationJobsForRecipients({
-                requestKind: 'shuttle',
-                requestId: booking.id,
-                recipients: result.recipients,
-                templateForRecipient: (recipient) =>
-                    recipient.label.endsWith('_customer') ? 'booking_received_customer' : 'booking_received_ops',
-                triggeredBy: 'system',
-                payload: {
-                    locale,
-                    route_id: routeId,
-                    agency_id: agencyId,
-                },
-            });
-
-            for (const recipient of result.recipients) {
-                const recipientType =
-                    recipient.label.endsWith('_customer')
-                        ? 'customer'
-                        : recipient.label.endsWith('_admin')
-                            ? 'admin'
-                            : 'agency';
-                await recordInternalNotification({
+            try {
+                await recordNotificationJobsForRecipients({
                     requestKind: 'shuttle',
                     requestId: booking.id,
-                    recipientType,
-                    recipientEmail: recipient.to,
-                    template: recipient.label.endsWith('_customer') ? 'booking_received_customer' : 'booking_received_ops',
-                    deliveryStatus: recipient.success ? 'sent' : 'failed',
-                    subject: recipient.subject,
-                    providerMessageId: recipient.id,
-                    errorMessage: recipient.success
-                        ? null
-                        : getErrorMessage(recipient.error, `No se pudo enviar ${recipient.label}.`),
+                    recipients: result.recipients,
+                    templateForRecipient: (recipient) =>
+                        recipient.label.endsWith('_customer') ? 'booking_received_customer' : 'booking_received_ops',
                     triggeredBy: 'system',
+                    payload: {
+                        locale,
+                        route_id: routeId,
+                        agency_id: agencyId,
+                    },
                 });
+
+                for (const recipient of result.recipients) {
+                    const recipientType =
+                        recipient.label.endsWith('_customer')
+                            ? 'customer'
+                            : recipient.label.endsWith('_admin')
+                                ? 'admin'
+                                : 'agency';
+                    await recordInternalNotification({
+                        requestKind: 'shuttle',
+                        requestId: booking.id,
+                        recipientType,
+                        recipientEmail: recipient.to,
+                        template: recipient.label.endsWith('_customer') ? 'booking_received_customer' : 'booking_received_ops',
+                        deliveryStatus: recipient.success ? 'sent' : 'failed',
+                        subject: recipient.subject,
+                        providerMessageId: recipient.id,
+                        errorMessage: recipient.success
+                            ? null
+                            : getErrorMessage(recipient.error, `No se pudo enviar ${recipient.label}.`),
+                        triggeredBy: 'system',
+                    });
+                }
+            } catch {
+                // A logging outage cannot turn an already saved booking into
+                // a failed submission (which may prompt the traveler to retry).
+                logger.error('Shuttle saved; notification trace unavailable');
             }
 
             try {
